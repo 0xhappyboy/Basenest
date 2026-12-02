@@ -19,6 +19,7 @@ import java.time.LocalDateTime;
 public class TenantInfoDO {
     private Long id;
     private String name;
+    private String nameEn;
     private String code;
     private String contact;
     private String phone;

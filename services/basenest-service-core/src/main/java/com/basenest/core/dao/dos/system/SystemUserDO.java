@@ -23,6 +23,7 @@ public class SystemUserDO {
     private String username;
     private String password;
     private String nickname;
+    private String nicknameEn;
     private String realName;
     private String email;
     private String phone;

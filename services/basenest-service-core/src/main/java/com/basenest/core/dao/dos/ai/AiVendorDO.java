@@ -24,6 +24,7 @@ public class AiVendorDO {
     private String nameCn;
     private String nameEn;
     private String description;
+    private String descriptionEn;
     private String website;
     private Integer sortOrder;
     private Integer status;

@@ -20,19 +20,29 @@
     </insert>
 
     <select id="selectByRoleId" resultMap="BaseResultMap">
-        SELECT * FROM t_sys_role_permissions WHERE role_id = #{roleId} AND status = 1
+        SELECT *
+        FROM t_sys_role_permissions
+        WHERE role_id = #{roleId}
+          AND status = 1
     </select>
 
     <select id="selectByPermissionCode" resultMap="BaseResultMap">
-        SELECT * FROM t_sys_role_permissions WHERE permission_code = #{permissionCode} AND status = 1
+        SELECT *
+        FROM t_sys_role_permissions
+        WHERE permission_code = #{permissionCode}
+          AND status = 1
     </select>
 
     <delete id="deleteByRoleId">
-        DELETE FROM t_sys_role_permissions WHERE role_id = #{roleId}
+        DELETE
+        FROM t_sys_role_permissions
+        WHERE role_id = #{roleId}
     </delete>
 
     <delete id="deleteByRoleIdAndCode">
-        DELETE FROM t_sys_role_permissions
-        WHERE role_id = #{roleId} AND permission_code = #{permissionCode}
+        DELETE
+        FROM t_sys_role_permissions
+        WHERE role_id = #{roleId}
+          AND permission_code = #{permissionCode}
     </delete>
 </mapper>

@@ -19,37 +19,43 @@
     </resultMap>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="userLlmIntegralDO.id">
-        INSERT INTO t_user_llm_integral (
-            user_id, tenant_id, integral, total_recharge, total_consume,
-            first_recharge_time, last_recharge_time, status, is_deleted
-        ) VALUES (
-                     #{userLlmIntegralDO.userId}, #{userLlmIntegralDO.tenantId}, #{userLlmIntegralDO.integral},
-                     #{userLlmIntegralDO.totalRecharge}, #{userLlmIntegralDO.totalConsume},
-                     #{userLlmIntegralDO.firstRechargeTime}, #{userLlmIntegralDO.lastRechargeTime},
-                     #{userLlmIntegralDO.status}, #{userLlmIntegralDO.isDeleted}
-                 )
+        INSERT INTO t_user_llm_integral (user_id, tenant_id, integral, total_recharge, total_consume,
+                                         first_recharge_time, last_recharge_time, status, is_deleted)
+        VALUES (#{userLlmIntegralDO.userId}, #{userLlmIntegralDO.tenantId}, #{userLlmIntegralDO.integral},
+                #{userLlmIntegralDO.totalRecharge}, #{userLlmIntegralDO.totalConsume},
+                #{userLlmIntegralDO.firstRechargeTime}, #{userLlmIntegralDO.lastRechargeTime},
+                #{userLlmIntegralDO.status}, #{userLlmIntegralDO.isDeleted})
     </insert>
 
     <select id="selectById" resultMap="BaseResultMap">
-        SELECT * FROM t_user_llm_integral WHERE id = #{id} AND is_deleted = 0
+        SELECT *
+        FROM t_user_llm_integral
+        WHERE id = #{id}
+          AND is_deleted = 0
     </select>
 
     <select id="selectByUserId" resultMap="BaseResultMap">
-        SELECT * FROM t_user_llm_integral WHERE user_id = #{userId} AND is_deleted = 0
+        SELECT *
+        FROM t_user_llm_integral
+        WHERE user_id = #{userId}
+          AND is_deleted = 0
     </select>
 
     <update id="update">
         UPDATE t_user_llm_integral
-        SET integral = #{userLlmIntegralDO.integral},
-            total_recharge = #{userLlmIntegralDO.totalRecharge},
-            total_consume = #{userLlmIntegralDO.totalConsume},
+        SET integral            = #{userLlmIntegralDO.integral},
+            total_recharge      = #{userLlmIntegralDO.totalRecharge},
+            total_consume       = #{userLlmIntegralDO.totalConsume},
             first_recharge_time = #{userLlmIntegralDO.firstRechargeTime},
-            last_recharge_time = #{userLlmIntegralDO.lastRechargeTime},
-            status = #{userLlmIntegralDO.status}
-        WHERE id = #{userLlmIntegralDO.id} AND is_deleted = 0
+            last_recharge_time  = #{userLlmIntegralDO.lastRechargeTime},
+            status              = #{userLlmIntegralDO.status}
+        WHERE id = #{userLlmIntegralDO.id}
+          AND is_deleted = 0
     </update>
 
     <update id="delete">
-        UPDATE t_user_llm_integral SET is_deleted = 1 WHERE id = #{id}
+        UPDATE t_user_llm_integral
+        SET is_deleted = 1
+        WHERE id = #{id}
     </update>
 </mapper>

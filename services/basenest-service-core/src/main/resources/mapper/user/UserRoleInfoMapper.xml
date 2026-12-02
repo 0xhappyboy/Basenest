@@ -7,8 +7,10 @@
         <id column="id" property="id" jdbcType="BIGINT"/>
         <result column="tenant_id" property="tenantId" jdbcType="BIGINT"/>
         <result column="name" property="name" jdbcType="VARCHAR"/>
+        <result column="name_en" property="nameEn" jdbcType="VARCHAR"/>
         <result column="code" property="code" jdbcType="VARCHAR"/>
         <result column="description" property="description" jdbcType="VARCHAR"/>
+        <result column="description_en" property="descriptionEn" jdbcType="VARCHAR"/>
         <result column="is_system" property="isSystem" jdbcType="TINYINT"/>
         <result column="status" property="status" jdbcType="TINYINT"/>
         <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
@@ -16,33 +18,46 @@
     </resultMap>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="userRoleInfoDO.id">
-        INSERT INTO t_user_role_info (tenant_id, name, code, description, is_system, status)
-        VALUES (#{userRoleInfoDO.tenantId}, #{userRoleInfoDO.name}, #{userRoleInfoDO.code},
-                #{userRoleInfoDO.description}, #{userRoleInfoDO.isSystem}, #{userRoleInfoDO.status})
+        INSERT INTO t_user_role_info (tenant_id, name, name_en, code, description, description_en, is_system, status)
+        VALUES (#{userRoleInfoDO.tenantId}, #{userRoleInfoDO.name}, #{userRoleInfoDO.nameEn}, #{userRoleInfoDO.code},
+                #{userRoleInfoDO.description}, #{userRoleInfoDO.descriptionEn},
+                #{userRoleInfoDO.isSystem}, #{userRoleInfoDO.status})
     </insert>
 
     <select id="selectById" resultMap="BaseResultMap">
-        SELECT * FROM t_user_role_info WHERE id = #{id}
+        SELECT *
+        FROM t_user_role_info
+        WHERE id = #{id}
     </select>
 
     <select id="selectByTenantAndCode" resultMap="BaseResultMap">
-        SELECT * FROM t_user_role_info WHERE tenant_id = #{tenantId} AND code = #{code}
+        SELECT *
+        FROM t_user_role_info
+        WHERE tenant_id = #{tenantId}
+          AND code = #{code}
     </select>
 
     <select id="selectByTenantId" resultMap="BaseResultMap">
-        SELECT * FROM t_user_role_info WHERE tenant_id = #{tenantId} ORDER BY id DESC
+        SELECT *
+        FROM t_user_role_info
+        WHERE tenant_id = #{tenantId}
+        ORDER BY id DESC
     </select>
 
     <update id="update">
         UPDATE t_user_role_info
-        SET name = #{userRoleInfoDO.name},
-            code = #{userRoleInfoDO.code},
-            description = #{userRoleInfoDO.description},
-            status = #{userRoleInfoDO.status}
+        SET name           = #{userRoleInfoDO.name},
+            name_en        = #{userRoleInfoDO.nameEn},
+            code           = #{userRoleInfoDO.code},
+            description    = #{userRoleInfoDO.description},
+            description_en = #{userRoleInfoDO.descriptionEn},
+            status         = #{userRoleInfoDO.status}
         WHERE id = #{userRoleInfoDO.id}
     </update>
 
     <delete id="delete">
-        DELETE FROM t_user_role_info WHERE id = #{id}
+        DELETE
+        FROM t_user_role_info
+        WHERE id = #{id}
     </delete>
 </mapper>

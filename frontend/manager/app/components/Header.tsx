@@ -12,6 +12,8 @@ import {
   QrCode,
   PanelLeftClose,
   PanelLeftOpen,
+  LogOut,
+  User,
 } from "lucide-react";
 import { DiscordIcon } from "../icons/DiscordIcon";
 import { MediumIcon } from "../icons/MediumIcon";
@@ -27,8 +29,15 @@ import { RedditIcon } from "../icons/RedditIcon";
 interface HeaderProps {
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
+  username?: string;
+  onLogout?: () => void;
 }
-export default function Header({ sidebarOpen, onToggleSidebar }: HeaderProps) {
+export default function Header({
+  sidebarOpen,
+  onToggleSidebar,
+  username,
+  onLogout,
+}: HeaderProps) {
   const { locale, setLocale } = useI18n();
   const { theme, toggleTheme } = useTheme();
   const isZh = locale === "cn";
@@ -38,6 +47,8 @@ export default function Header({ sidebarOpen, onToggleSidebar }: HeaderProps) {
   const [showQQPopup, setShowQQPopup] = useState(false);
   const wechatTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const qqTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [showUserDropdown, setShowUserDropdown] = useState(false);
+  const userDropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [windowWidth, setWindowWidth] = useState(
     typeof window !== "undefined" ? window.innerWidth : 1200,
   );
@@ -58,6 +69,18 @@ export default function Header({ sidebarOpen, onToggleSidebar }: HeaderProps) {
   const handleLangMouseLeave = () => {
     dropdownTimeoutRef.current = setTimeout(() => {
       setShowLangDropdown(false);
+    }, 150);
+  };
+  const handleUserMouseEnter = () => {
+    if (userDropdownTimeoutRef.current) {
+      clearTimeout(userDropdownTimeoutRef.current);
+      userDropdownTimeoutRef.current = null;
+    }
+    setShowUserDropdown(true);
+  };
+  const handleUserMouseLeave = () => {
+    userDropdownTimeoutRef.current = setTimeout(() => {
+      setShowUserDropdown(false);
     }, 150);
   };
   const handleGithubClick = () => {
@@ -113,6 +136,12 @@ export default function Header({ sidebarOpen, onToggleSidebar }: HeaderProps) {
     qqTimeoutRef.current = setTimeout(() => {
       setShowQQPopup(false);
     }, 200);
+  };
+  const handleLogout = () => {
+    setShowUserDropdown(false);
+    if (onLogout) {
+      onLogout();
+    }
   };
   return (
     <header className="sticky top-0 z-50 bg-background/90 backdrop-blur-md border-b border-border">
@@ -388,6 +417,47 @@ export default function Header({ sidebarOpen, onToggleSidebar }: HeaderProps) {
               </div>
             )}
           </div>
+          {/* User avatar with dropdown menu */}
+          {username && (
+            <div
+              className="relative"
+              onMouseEnter={handleUserMouseEnter}
+              onMouseLeave={handleUserMouseLeave}
+            >
+              <button
+                type="button"
+                className="w-8 h-8 rounded-full bg-muted border border-border hover:border-muted-foreground transition-colors cursor-pointer flex items-center justify-center overflow-hidden"
+                aria-label="User menu"
+                title={username}
+              >
+                <User className="w-4 h-4 text-muted-foreground" />
+              </button>
+              {showUserDropdown && (
+                <div
+                  className="absolute right-0 mt-1 w-40 bg-card border border-border rounded-lg shadow-lg z-50 overflow-hidden"
+                  onMouseEnter={handleUserMouseEnter}
+                  onMouseLeave={handleUserMouseLeave}
+                >
+                  <div className="px-3 py-2 border-b border-border">
+                    <p className="text-xs font-medium text-foreground truncate">
+                      {username}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {isZh ? "已登录" : "Logged in"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    {isZh ? "退出登录" : "Sign out"}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </header>

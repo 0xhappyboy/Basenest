@@ -8,7 +8,9 @@
         <result column="app_key" property="appKey" jdbcType="VARCHAR"/>
         <result column="code" property="code" jdbcType="VARCHAR"/>
         <result column="name" property="name" jdbcType="VARCHAR"/>
+        <result column="name_en" property="nameEn" jdbcType="VARCHAR"/>
         <result column="description" property="description" jdbcType="VARCHAR"/>
+        <result column="description_en" property="descriptionEn" jdbcType="VARCHAR"/>
         <result column="platform" property="platform" jdbcType="VARCHAR"/>
         <result column="app_type" property="appType" jdbcType="VARCHAR"/>
         <result column="runtime" property="runtime" jdbcType="VARCHAR"/>
@@ -30,63 +32,77 @@
     </resultMap>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="appInfoDO.id">
-        INSERT INTO t_app_info (
-            app_key, code, name, description, platform, app_type, runtime,
-            bundle_id, icon_url, base_url, callback_url, app_secret, config_json,
-            owner_user_id, owner_tenant_id, category, sort_order, is_public, status, is_deleted
-        ) VALUES (
-                     #{appInfoDO.appKey}, #{appInfoDO.code}, #{appInfoDO.name}, #{appInfoDO.description},
-                     #{appInfoDO.platform}, #{appInfoDO.appType}, #{appInfoDO.runtime},
-                     #{appInfoDO.bundleId}, #{appInfoDO.iconUrl}, #{appInfoDO.baseUrl}, #{appInfoDO.callbackUrl},
-                     #{appInfoDO.appSecret}, #{appInfoDO.configJson},
-                     #{appInfoDO.ownerUserId}, #{appInfoDO.ownerTenantId}, #{appInfoDO.category},
-                     #{appInfoDO.sortOrder}, #{appInfoDO.isPublic}, #{appInfoDO.status}, #{appInfoDO.isDeleted}
-                 )
+        INSERT INTO t_app_info (app_key, code, name, name_en, description, description_en, platform, app_type, runtime,
+                                bundle_id, icon_url, base_url, callback_url, app_secret, config_json,
+                                owner_user_id, owner_tenant_id, category, sort_order, is_public, status, is_deleted)
+        VALUES (#{appInfoDO.appKey}, #{appInfoDO.code}, #{appInfoDO.name}, #{appInfoDO.nameEn},
+                #{appInfoDO.description}, #{appInfoDO.descriptionEn},
+                #{appInfoDO.platform}, #{appInfoDO.appType}, #{appInfoDO.runtime},
+                #{appInfoDO.bundleId}, #{appInfoDO.iconUrl}, #{appInfoDO.baseUrl}, #{appInfoDO.callbackUrl},
+                #{appInfoDO.appSecret}, #{appInfoDO.configJson},
+                #{appInfoDO.ownerUserId}, #{appInfoDO.ownerTenantId}, #{appInfoDO.category},
+                #{appInfoDO.sortOrder}, #{appInfoDO.isPublic}, #{appInfoDO.status}, #{appInfoDO.isDeleted})
     </insert>
 
     <select id="selectById" resultMap="BaseResultMap">
-        SELECT * FROM t_app_info WHERE id = #{id} AND is_deleted = 0
+        SELECT *
+        FROM t_app_info
+        WHERE id = #{id}
+          AND is_deleted = 0
     </select>
 
     <select id="selectByAppKey" resultMap="BaseResultMap">
-        SELECT * FROM t_app_info WHERE app_key = #{appKey} AND is_deleted = 0
+        SELECT *
+        FROM t_app_info
+        WHERE app_key = #{appKey}
+          AND is_deleted = 0
     </select>
 
     <select id="selectAll" resultMap="BaseResultMap">
-        SELECT * FROM t_app_info WHERE is_deleted = 0 ORDER BY sort_order ASC, id DESC
+        SELECT *
+        FROM t_app_info
+        WHERE is_deleted = 0
+        ORDER BY sort_order ASC, id DESC
     </select>
 
     <update id="update">
         UPDATE t_app_info
-        SET app_key = #{appInfoDO.appKey},
-            code = #{appInfoDO.code},
-            name = #{appInfoDO.name},
-            description = #{appInfoDO.description},
-            platform = #{appInfoDO.platform},
-            app_type = #{appInfoDO.appType},
-            runtime = #{appInfoDO.runtime},
-            bundle_id = #{appInfoDO.bundleId},
-            icon_url = #{appInfoDO.iconUrl},
-            base_url = #{appInfoDO.baseUrl},
-            callback_url = #{appInfoDO.callbackUrl},
-            app_secret = #{appInfoDO.appSecret},
-            config_json = #{appInfoDO.configJson},
-            owner_user_id = #{appInfoDO.ownerUserId},
+        SET app_key         = #{appInfoDO.appKey},
+            code            = #{appInfoDO.code},
+            name            = #{appInfoDO.name},
+            name_en         = #{appInfoDO.nameEn},
+            description     = #{appInfoDO.description},
+            description_en  = #{appInfoDO.descriptionEn},
+            platform        = #{appInfoDO.platform},
+            app_type        = #{appInfoDO.appType},
+            runtime         = #{appInfoDO.runtime},
+            bundle_id       = #{appInfoDO.bundleId},
+            icon_url        = #{appInfoDO.iconUrl},
+            base_url        = #{appInfoDO.baseUrl},
+            callback_url    = #{appInfoDO.callbackUrl},
+            app_secret      = #{appInfoDO.appSecret},
+            config_json     = #{appInfoDO.configJson},
+            owner_user_id   = #{appInfoDO.ownerUserId},
             owner_tenant_id = #{appInfoDO.ownerTenantId},
-            category = #{appInfoDO.category},
-            sort_order = #{appInfoDO.sortOrder},
-            is_public = #{appInfoDO.isPublic},
-            status = #{appInfoDO.status}
-        WHERE id = #{appInfoDO.id} AND is_deleted = 0
+            category        = #{appInfoDO.category},
+            sort_order      = #{appInfoDO.sortOrder},
+            is_public       = #{appInfoDO.isPublic},
+            status          = #{appInfoDO.status}
+        WHERE id = #{appInfoDO.id}
+          AND is_deleted = 0
     </update>
 
     <update id="delete">
-        UPDATE t_app_info SET is_deleted = 1 WHERE id = #{id}
+        UPDATE t_app_info
+        SET is_deleted = 1
+        WHERE id = #{id}
     </update>
 
     <select id="searchByName" resultMap="BaseResultMap">
-        SELECT * FROM t_app_info
-        WHERE is_deleted = 0 AND (name LIKE CONCAT('%', #{keyword}, '%') OR code LIKE CONCAT('%', #{keyword}, '%'))
+        SELECT *
+        FROM t_app_info
+        WHERE is_deleted = 0
+          AND (name LIKE CONCAT('%', #{keyword}, '%') OR code LIKE CONCAT('%', #{keyword}, '%'))
         ORDER BY sort_order ASC, id DESC
     </select>
 </mapper>

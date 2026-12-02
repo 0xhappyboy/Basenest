@@ -5,7 +5,6 @@ export interface SidebarUiState {
 }
 const EMPTY: SidebarUiState = { activeId: null, expanded: {} };
 const listeners = new Set<() => void>();
-/* Cache so getSnapshot returns a stable reference. */
 let cachedRaw: string | null = null;
 let cachedValue: SidebarUiState = EMPTY;
 function parse(raw: string | null): SidebarUiState {
@@ -61,7 +60,6 @@ export function writeState(next: SidebarUiState) {
     cachedRaw = null;
     listeners.forEach((l) => l());
 }
-/* Convenience helpers for partial updates. */
 export function setActiveId(id: string) {
     const current = readSnapshot();
     writeState({ ...current, activeId: id });

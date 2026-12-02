@@ -6,6 +6,7 @@
     <resultMap id="BaseResultMap" type="com.basenest.core.dao.dos.tenant.TenantInfoDO">
         <id column="id" property="id" jdbcType="BIGINT"/>
         <result column="name" property="name" jdbcType="VARCHAR"/>
+        <result column="name_en" property="nameEn" jdbcType="VARCHAR"/>
         <result column="code" property="code" jdbcType="VARCHAR"/>
         <result column="contact" property="contact" jdbcType="VARCHAR"/>
         <result column="phone" property="phone" jdbcType="VARCHAR"/>
@@ -18,8 +19,8 @@
     </resultMap>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="tenantInfoDO.id">
-        INSERT INTO t_tenant_info (name, code, contact, phone, status, plan_id, expire_time, is_deleted)
-        VALUES (#{tenantInfoDO.name}, #{tenantInfoDO.code}, #{tenantInfoDO.contact}, #{tenantInfoDO.phone},
+        INSERT INTO t_tenant_info (name, name_en, code, contact, phone, status, plan_id, expire_time, is_deleted)
+        VALUES (#{tenantInfoDO.name}, #{tenantInfoDO.nameEn}, #{tenantInfoDO.code}, #{tenantInfoDO.contact}, #{tenantInfoDO.phone},
                 #{tenantInfoDO.status}, #{tenantInfoDO.planId}, #{tenantInfoDO.expireTime}, #{tenantInfoDO.isDeleted})
     </insert>
 
@@ -37,14 +38,16 @@
 
     <update id="update">
         UPDATE t_tenant_info
-        SET name = #{tenantInfoDO.name},
-            code = #{tenantInfoDO.code},
-            contact = #{tenantInfoDO.contact},
-            phone = #{tenantInfoDO.phone},
-            status = #{tenantInfoDO.status},
-            plan_id = #{tenantInfoDO.planId},
+        SET name        = #{tenantInfoDO.name},
+            name_en     = #{tenantInfoDO.nameEn},
+            code        = #{tenantInfoDO.code},
+            contact     = #{tenantInfoDO.contact},
+            phone       = #{tenantInfoDO.phone},
+            status      = #{tenantInfoDO.status},
+            plan_id     = #{tenantInfoDO.planId},
             expire_time = #{tenantInfoDO.expireTime}
-        WHERE id = #{tenantInfoDO.id} AND is_deleted = 0
+        WHERE id = #{tenantInfoDO.id}
+          AND is_deleted = 0
     </update>
 
     <update id="delete">

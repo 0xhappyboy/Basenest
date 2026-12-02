@@ -6,12 +6,19 @@ async function request<T>(
     init?: RequestInit,
 ): Promise<T | null> {
     const url = path.startsWith("http") ? path : `${API_BASE_URL}${path}`;
+    // Get token from localStorage if available
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+        ...(init?.headers as Record<string, string> ?? {}),
+    };
+    // Add Authorization header if token exists
+    if (token) {
+        headers["Authorization"] = `Bearer ${token}`;
+    }
     const res = await fetch(url, {
         ...init,
-        headers: {
-            "Content-Type": "application/json",
-            ...(init?.headers ?? {}),
-        },
+        headers,
         cache: "no-store",
     });
     if (!res.ok) {

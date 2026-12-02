@@ -19,30 +19,37 @@
     </resultMap>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="userLlmUsageDO.id">
-        INSERT INTO t_user_llm_usage (
-            user_id, tenant_id, kind, provider_code, model_id, tokens, usage_type,
-            duration_ms, success, request_id, created_at
-        ) VALUES (
-                     #{userLlmUsageDO.userId}, #{userLlmUsageDO.tenantId}, #{userLlmUsageDO.kind},
-                     #{userLlmUsageDO.providerCode}, #{userLlmUsageDO.modelId}, #{userLlmUsageDO.tokens},
-                     #{userLlmUsageDO.usageType}, #{userLlmUsageDO.durationMs}, #{userLlmUsageDO.success},
-                     #{userLlmUsageDO.requestId}, #{userLlmUsageDO.createdAt}
-                 )
+        INSERT INTO t_user_llm_usage (user_id, tenant_id, kind, provider_code, model_id, tokens, usage_type,
+                                      duration_ms, success, request_id, created_at)
+        VALUES (#{userLlmUsageDO.userId}, #{userLlmUsageDO.tenantId}, #{userLlmUsageDO.kind},
+                #{userLlmUsageDO.providerCode}, #{userLlmUsageDO.modelId}, #{userLlmUsageDO.tokens},
+                #{userLlmUsageDO.usageType}, #{userLlmUsageDO.durationMs}, #{userLlmUsageDO.success},
+                #{userLlmUsageDO.requestId}, #{userLlmUsageDO.createdAt})
     </insert>
 
     <select id="selectById" resultMap="BaseResultMap">
-        SELECT * FROM t_user_llm_usage WHERE id = #{id}
+        SELECT *
+        FROM t_user_llm_usage
+        WHERE id = #{id}
     </select>
 
     <select id="selectByUserId" resultMap="BaseResultMap">
-        SELECT * FROM t_user_llm_usage WHERE user_id = #{userId} ORDER BY created_at DESC
+        SELECT *
+        FROM t_user_llm_usage
+        WHERE user_id = #{userId}
+        ORDER BY created_at DESC
     </select>
 
     <select id="selectByTenantId" resultMap="BaseResultMap">
-        SELECT * FROM t_user_llm_usage WHERE tenant_id = #{tenantId} ORDER BY created_at DESC
+        SELECT *
+        FROM t_user_llm_usage
+        WHERE tenant_id = #{tenantId}
+        ORDER BY created_at DESC
     </select>
 
     <delete id="delete">
-        DELETE FROM t_user_llm_usage WHERE id = #{id}
+        DELETE
+        FROM t_user_llm_usage
+        WHERE id = #{id}
     </delete>
 </mapper>

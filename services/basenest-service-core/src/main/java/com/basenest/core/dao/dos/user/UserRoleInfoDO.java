@@ -20,8 +20,10 @@ public class UserRoleInfoDO {
     private Long id;
     private Long tenantId;
     private String name;
+    private String nameEn;
     private String code;
     private String description;
+    private String descriptionEn;
     private Integer isSystem;
     private Integer status;
     private LocalDateTime createTime;

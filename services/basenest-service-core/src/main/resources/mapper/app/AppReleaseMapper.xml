@@ -16,6 +16,7 @@
         <result column="package_hash" property="packageHash" jdbcType="VARCHAR"/>
         <result column="package_size" property="packageSize" jdbcType="BIGINT"/>
         <result column="release_notes" property="releaseNotes" jdbcType="LONGVARCHAR"/>
+        <result column="release_notes_en" property="releaseNotesEn" jdbcType="LONGVARCHAR"/>
         <result column="is_latest" property="isLatest" jdbcType="TINYINT"/>
         <result column="status" property="status" jdbcType="TINYINT"/>
         <result column="release_time" property="releaseTime" jdbcType="TIMESTAMP"/>
@@ -26,13 +27,13 @@
     <insert id="insert" useGeneratedKeys="true" keyProperty="appReleaseDO.id">
         INSERT INTO t_app_release (
             app_id, platform, arch, version, release_channel, min_supported_version,
-            force_update, package_url, package_hash, package_size, release_notes,
+            force_update, package_url, package_hash, package_size, release_notes, release_notes_en,
             is_latest, status, release_time
         ) VALUES (
                      #{appReleaseDO.appId}, #{appReleaseDO.platform}, #{appReleaseDO.arch},
                      #{appReleaseDO.version}, #{appReleaseDO.releaseChannel}, #{appReleaseDO.minSupportedVersion},
                      #{appReleaseDO.forceUpdate}, #{appReleaseDO.packageUrl}, #{appReleaseDO.packageHash},
-                     #{appReleaseDO.packageSize}, #{appReleaseDO.releaseNotes},
+                     #{appReleaseDO.packageSize}, #{appReleaseDO.releaseNotes}, #{appReleaseDO.releaseNotesEn},
                      #{appReleaseDO.isLatest}, #{appReleaseDO.status}, #{appReleaseDO.releaseTime}
                  )
     </insert>
@@ -64,6 +65,7 @@
             package_hash = #{appReleaseDO.packageHash},
             package_size = #{appReleaseDO.packageSize},
             release_notes = #{appReleaseDO.releaseNotes},
+            release_notes_en = #{appReleaseDO.releaseNotesEn},
             is_latest = #{appReleaseDO.isLatest},
             status = #{appReleaseDO.status},
             release_time = #{appReleaseDO.releaseTime}
@@ -71,7 +73,9 @@
     </update>
 
     <delete id="delete">
-        DELETE FROM t_app_release WHERE id = #{id}
+        DELETE
+        FROM t_app_release
+        WHERE id = #{id}
     </delete>
 
     <update id="clearLatest">

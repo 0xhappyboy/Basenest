@@ -23,9 +23,11 @@ public class AiModelDO {
     private Long vendorId;
     private String modelCode;
     private String modelName;
+    private String modelNameEn;
     private String modality;
     private String providerCode;
     private String description;
+    private String descriptionEn;
     private Integer sortOrder;
     private Integer status;
     private Integer isDeleted;

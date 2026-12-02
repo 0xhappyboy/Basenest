@@ -23,7 +23,9 @@ public class AppInfoDO {
     private String appKey;
     private String code;
     private String name;
+    private String nameEn;
     private String description;
+    private String descriptionEn;
     private String platform;
     private String appType;
     private String runtime;

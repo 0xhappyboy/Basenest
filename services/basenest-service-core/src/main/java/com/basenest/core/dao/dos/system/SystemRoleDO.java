@@ -21,8 +21,10 @@ import java.time.LocalDateTime;
 public class SystemRoleDO {
     private Long id;
     private String name;
+    private String nameEn;
     private String code;
     private String description;
+    private String descriptionEn;
     private Integer dataScope;
     private Integer isSystem;
     private Integer sortOrder;

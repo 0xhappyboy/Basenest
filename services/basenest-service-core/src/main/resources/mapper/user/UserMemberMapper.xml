@@ -21,20 +21,30 @@
     </insert>
 
     <select id="selectById" resultMap="BaseResultMap">
-        SELECT * FROM t_user_member WHERE id = #{id} AND is_deleted = 0
+        SELECT *
+        FROM t_user_member
+        WHERE id = #{id}
+          AND is_deleted = 0
     </select>
 
     <select id="selectByUserId" resultMap="BaseResultMap">
-        SELECT * FROM t_user_member WHERE user_id = #{userId} AND is_deleted = 0
+        SELECT *
+        FROM t_user_member
+        WHERE user_id = #{userId}
+          AND is_deleted = 0
     </select>
 
     <update id="update">
         UPDATE t_user_member
-        SET expire_at = #{userMemberDO.expireAt}, status = #{userMemberDO.status}
-        WHERE id = #{userMemberDO.id} AND is_deleted = 0
+        SET expire_at = #{userMemberDO.expireAt},
+            status    = #{userMemberDO.status}
+        WHERE id = #{userMemberDO.id}
+          AND is_deleted = 0
     </update>
 
     <update id="delete">
-        UPDATE t_user_member SET is_deleted = 1 WHERE id = #{id}
+        UPDATE t_user_member
+        SET is_deleted = 1
+        WHERE id = #{id}
     </update>
 </mapper>

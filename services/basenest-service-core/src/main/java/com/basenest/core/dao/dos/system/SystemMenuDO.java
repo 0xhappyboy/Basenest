@@ -25,8 +25,8 @@ public class SystemMenuDO {
     private Long parentId;
     private Integer level;
     private String name;
+    private String nameEn;
     private String code;
-    private String type;
     private String icon;
     private String permission;
     private Integer sortOrder;

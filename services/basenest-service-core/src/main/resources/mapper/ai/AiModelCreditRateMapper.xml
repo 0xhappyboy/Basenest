@@ -16,48 +16,59 @@
     </resultMap>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="aiModelCreditRateDO.id">
-        INSERT INTO t_sys_ai_model_credit_rate (
-            model_id, credit_per_unit, effective_from, effective_to, status, is_deleted
-        ) VALUES (
-                     #{aiModelCreditRateDO.modelId}, #{aiModelCreditRateDO.creditPerUnit},
-                     #{aiModelCreditRateDO.effectiveFrom}, #{aiModelCreditRateDO.effectiveTo},
-                     #{aiModelCreditRateDO.status}, #{aiModelCreditRateDO.isDeleted}
-                 )
+        INSERT INTO t_sys_ai_model_credit_rate (model_id, credit_per_unit, effective_from, effective_to, status,
+                                                is_deleted)
+        VALUES (#{aiModelCreditRateDO.modelId}, #{aiModelCreditRateDO.creditPerUnit},
+                #{aiModelCreditRateDO.effectiveFrom}, #{aiModelCreditRateDO.effectiveTo},
+                #{aiModelCreditRateDO.status}, #{aiModelCreditRateDO.isDeleted})
     </insert>
 
     <select id="selectById" resultMap="BaseResultMap">
-        SELECT * FROM t_sys_ai_model_credit_rate WHERE id = #{id} AND is_deleted = 0
+        SELECT *
+        FROM t_sys_ai_model_credit_rate
+        WHERE id = #{id}
+          AND is_deleted = 0
     </select>
 
     <select id="selectActiveByModelId" resultMap="BaseResultMap">
-        SELECT * FROM t_sys_ai_model_credit_rate
-        WHERE model_id = #{modelId} AND is_deleted = 0 AND status = 1
+        SELECT *
+        FROM t_sys_ai_model_credit_rate
+        WHERE model_id = #{modelId}
+          AND is_deleted = 0
+          AND status = 1
           AND effective_to IS NULL
-        ORDER BY effective_from DESC
-            LIMIT 1
+        ORDER BY effective_from DESC LIMIT 1
     </select>
 
     <select id="selectAll" resultMap="BaseResultMap">
-        SELECT * FROM t_sys_ai_model_credit_rate WHERE is_deleted = 0 ORDER BY id DESC
+        SELECT *
+        FROM t_sys_ai_model_credit_rate
+        WHERE is_deleted = 0
+        ORDER BY id DESC
     </select>
 
     <select id="selectByModelId" resultMap="BaseResultMap">
-        SELECT * FROM t_sys_ai_model_credit_rate
-        WHERE model_id = #{modelId} AND is_deleted = 0
+        SELECT *
+        FROM t_sys_ai_model_credit_rate
+        WHERE model_id = #{modelId}
+          AND is_deleted = 0
         ORDER BY effective_from DESC
     </select>
 
     <update id="update">
         UPDATE t_sys_ai_model_credit_rate
-        SET model_id = #{aiModelCreditRateDO.modelId},
+        SET model_id        = #{aiModelCreditRateDO.modelId},
             credit_per_unit = #{aiModelCreditRateDO.creditPerUnit},
-            effective_from = #{aiModelCreditRateDO.effectiveFrom},
-            effective_to = #{aiModelCreditRateDO.effectiveTo},
-            status = #{aiModelCreditRateDO.status}
-        WHERE id = #{aiModelCreditRateDO.id} AND is_deleted = 0
+            effective_from  = #{aiModelCreditRateDO.effectiveFrom},
+            effective_to    = #{aiModelCreditRateDO.effectiveTo},
+            status          = #{aiModelCreditRateDO.status}
+        WHERE id = #{aiModelCreditRateDO.id}
+          AND is_deleted = 0
     </update>
 
     <update id="delete">
-        UPDATE t_sys_ai_model_credit_rate SET is_deleted = 1 WHERE id = #{id}
+        UPDATE t_sys_ai_model_credit_rate
+        SET is_deleted = 1
+        WHERE id = #{id}
     </update>
 </mapper>

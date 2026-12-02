@@ -3,6 +3,7 @@ import { useState, useEffect, useSyncExternalStore } from "react";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import Sidebar from "./components/Sidebar";
+import LoginPanel from "./components/LoginPanel";
 import { ArrowUp } from "lucide-react";
 import { DEFAULT_MENU_ID, MENU_COMPONENTS } from "./menu/MenuRegistry";
 import {
@@ -11,9 +12,29 @@ import {
   setActiveId,
   subscribe,
 } from "./menu/MenuStorage";
+function getInitialAuthState(): {
+  isLoggedIn: boolean;
+  token: string | null;
+  username: string;
+} {
+  if (typeof window === "undefined") {
+    return { isLoggedIn: false, token: null, username: "" };
+  }
+  const token = localStorage.getItem("auth_token");
+  const savedUsername = localStorage.getItem("auth_username");
+  return {
+    isLoggedIn: !!token,
+    token: token,
+    username: savedUsername || "",
+  };
+}
 export default function HomePage() {
+  const initialAuth = getInitialAuthState();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(initialAuth.isLoggedIn);
+  const [authToken, setAuthToken] = useState<string | null>(initialAuth.token);
+  const [username, setUsername] = useState<string>(initialAuth.username);
   const uiState = useSyncExternalStore(
     subscribe,
     readSnapshot,
@@ -38,13 +59,34 @@ export default function HomePage() {
       });
     }
   };
+  const handleLogin = (token: string, user: string) => {
+    setAuthToken(token);
+    setUsername(user);
+    setIsLoggedIn(true);
+  };
+  const handleLogout = () => {
+    localStorage.removeItem("auth_token");
+    localStorage.removeItem("auth_username");
+    setAuthToken(null);
+    setUsername("");
+    setIsLoggedIn(false);
+  };
   const ActivePanel =
     MENU_COMPONENTS[activeMenuId] ?? MENU_COMPONENTS[DEFAULT_MENU_ID];
+  if (!isLoggedIn) {
+    return (
+      <div className="h-screen bg-background text-foreground overflow-hidden">
+        <LoginPanel onLogin={handleLogin} />
+      </div>
+    );
+  }
   return (
     <div className="h-screen bg-background text-foreground flex flex-col overflow-hidden">
       <Header
         sidebarOpen={sidebarOpen}
         onToggleSidebar={() => setSidebarOpen((v) => !v)}
+        username={username}
+        onLogout={handleLogout}
       />
       <div className="flex-1 flex overflow-hidden">
         {sidebarOpen && (

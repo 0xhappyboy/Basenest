@@ -2,6 +2,7 @@ package com.basenest.core.service;
 
 import com.basenest.core.dao.dos.system.SystemRoleDO;
 import com.basenest.core.dao.dos.system.SystemUserDO;
+import com.basenest.core.pojo.dto.RegisterRequest;
 
 import java.util.List;
 
@@ -46,4 +47,9 @@ public interface ISystemUserService {
     boolean removeUserPermission(Long userId, String permissionCode);
 
     List<SystemRoleDO> getRolesByUserId(Long userId);
+
+    // ----- authentication -----
+    Long authenticate(String username, String password);
+
+    Long registerUser(RegisterRequest request);
 }

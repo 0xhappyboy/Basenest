@@ -22,9 +22,11 @@ public class SystemPermissionCodeDO {
     private Long id;
     private String code;
     private String name;
+    private String nameEn;
     private String module;
     private String type;
     private String description;
+    private String descriptionEn;
     private Integer sortOrder;
     private Integer status;
     private Integer isDeleted;

@@ -22,6 +22,7 @@ public class UserInfoDO {
     private String username;
     private String password;
     private String nickname;
+    private String nicknameEn;
     private String email;
     private String phone;
     private String avatar;
@@ -29,6 +30,7 @@ public class UserInfoDO {
     private Integer gender;
     private LocalDate birthday;
     private String signature;
+    private String signatureEn;
     private String realName;
     private String idCardNo;
     private String country;

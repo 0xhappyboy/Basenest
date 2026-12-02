@@ -31,6 +31,7 @@ public class AppReleaseDO {
     private String packageHash;
     private Long packageSize;
     private String releaseNotes;
+    private String releaseNotesEn;
     private Integer isLatest;
     private Integer status;
     private LocalDateTime releaseTime;

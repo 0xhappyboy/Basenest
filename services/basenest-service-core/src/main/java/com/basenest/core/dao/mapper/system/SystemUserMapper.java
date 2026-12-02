@@ -4,6 +4,7 @@ import com.basenest.core.dao.dos.system.SystemUserDO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -15,7 +16,8 @@ import java.util.List;
  */
 @Mapper
 public interface SystemUserMapper {
-    int insert(SystemUserDO user);
+
+    int insert(@Param("systemUserDO") SystemUserDO systemUserDO);
 
     SystemUserDO selectById(@Param("id") Long id);
 
@@ -25,13 +27,11 @@ public interface SystemUserMapper {
 
     List<SystemUserDO> search(@Param("keyword") String keyword);
 
-    int update(SystemUserDO user);
+    int update(@Param("systemUserDO") SystemUserDO systemUserDO);
 
     int updatePassword(@Param("id") Long id, @Param("password") String password);
 
-    int updateLastLogin(@Param("id") Long id,
-                        @Param("ip") String ip,
-                        @Param("time") java.time.LocalDateTime time);
+    int updateLastLogin(@Param("id") Long id, @Param("time") LocalDateTime time, @Param("ip") String ip);
 
     int delete(@Param("id") Long id);
 }

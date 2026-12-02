@@ -16,7 +16,9 @@ CREATE TABLE
         `app_key` VARCHAR(64) NOT NULL COMMENT 'Application unique key, used by clients to identify themselves',
         `code` VARCHAR(64) NOT NULL COMMENT 'Application unique code, e.g. desktop-pro / mobile-ios',
         `name` VARCHAR(128) NOT NULL COMMENT 'Application display name',
+        `name_en` VARCHAR(128) DEFAULT NULL COMMENT 'Application display name (English)',
         `description` VARCHAR(512) DEFAULT NULL COMMENT 'Application description',
+        `description_en` VARCHAR(512) DEFAULT NULL COMMENT 'Application description (English)',
         `platform` VARCHAR(32) NOT NULL DEFAULT 'unknown' COMMENT 'Platform: windows / macos / linux / ios / android / web / cloud / mini_program / unknown',
         `app_type` VARCHAR(32) NOT NULL DEFAULT 'desktop' COMMENT 'Type: desktop / mobile / web / cloud / mini_program / service / plugin',
         `runtime` VARCHAR(32) DEFAULT NULL COMMENT 'Runtime: tauri / electron / native / flutter / react_native / browser / jvm / other',
@@ -67,6 +69,7 @@ CREATE TABLE
         `package_hash` VARCHAR(128) DEFAULT NULL COMMENT 'Package checksum (sha256)',
         `package_size` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Package size in bytes, 0 = unknown',
         `release_notes` TEXT DEFAULT NULL COMMENT 'Release notes',
+        `release_notes_en` TEXT DEFAULT NULL COMMENT 'Release notes (English)',
         `is_latest` TINYINT NOT NULL DEFAULT 0 COMMENT 'Is latest for this app+platform+arch+channel',
         `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status: 0-disabled 1-enabled',
         `release_time` DATETIME DEFAULT NULL COMMENT 'Release time',
@@ -149,6 +152,7 @@ CREATE TABLE
         `username` VARCHAR(64) NOT NULL COMMENT 'Username',
         `password` VARCHAR(255) NOT NULL COMMENT 'Password (bcrypt hash)',
         `nickname` VARCHAR(64) DEFAULT NULL COMMENT 'Nickname',
+        `nickname_en` VARCHAR(64) DEFAULT NULL COMMENT 'Nickname (English)',
         `email` VARCHAR(128) DEFAULT NULL COMMENT 'Email',
         `phone` VARCHAR(20) DEFAULT NULL COMMENT 'Phone number',
         -- ----- Profile -----
@@ -157,6 +161,7 @@ CREATE TABLE
         `gender` TINYINT NOT NULL DEFAULT 0 COMMENT 'Gender: 0-unknown 1-male 2-female 3-other',
         `birthday` DATE DEFAULT NULL COMMENT 'Birthday',
         `signature` VARCHAR(255) DEFAULT NULL COMMENT 'Personal signature / bio',
+        `signature_en` VARCHAR(255) DEFAULT NULL COMMENT 'Personal signature / bio (English)',
         `real_name` VARCHAR(64) DEFAULT NULL COMMENT 'Real name',
         `id_card_no` VARCHAR(64) DEFAULT NULL COMMENT 'ID card number (encrypted)',
         -- ----- Locale -----
@@ -198,6 +203,7 @@ CREATE TABLE
     IF NOT EXISTS `t_tenant_info` (
         `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
         `name` VARCHAR(128) NOT NULL COMMENT 'Tenant name',
+        `name_en` VARCHAR(128) DEFAULT NULL COMMENT 'Tenant name (English)',
         `code` VARCHAR(64) NOT NULL COMMENT 'Tenant unique code',
         `contact` VARCHAR(64) DEFAULT NULL COMMENT 'Contact person',
         `phone` VARCHAR(20) DEFAULT NULL COMMENT 'Contact phone',
@@ -246,8 +252,10 @@ CREATE TABLE
         `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
         `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Tenant id, 0 = system built-in',
         `name` VARCHAR(64) NOT NULL COMMENT 'Role name',
+        `name_en` VARCHAR(64) DEFAULT NULL COMMENT 'Role name (English)',
         `code` VARCHAR(64) NOT NULL COMMENT 'Role code',
         `description` VARCHAR(255) DEFAULT NULL COMMENT 'Role description',
+        `description_en` VARCHAR(255) DEFAULT NULL COMMENT 'Role description (English)',
         `is_system` TINYINT NOT NULL DEFAULT 0 COMMENT 'Is system role: 0-no 1-yes',
         `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status: 0-disabled 1-enabled',
         `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
@@ -376,12 +384,13 @@ CREATE TABLE
 -- Default tenant
 -- ------------------------------------------------------------
 INSERT INTO
-    `t_tenant_info` (`id`, `name`, `code`, `contact`, `phone`, `status`, `plan_id`, `expire_time`, `is_deleted`)
+    `t_tenant_info` (`id`, `name`, `name_en`, `code`, `contact`, `phone`, `status`, `plan_id`, `expire_time`, `is_deleted`)
 VALUES
-    (1, 'Default Tenant', 'default', 'admin', '13800000000', 1, 0, NULL, 0) ON DUPLICATE KEY
+    (1, '默认租户', 'Default Tenant', 'default', 'admin', '13800000000', 1, 0, NULL, 0) ON DUPLICATE KEY
 UPDATE `name` =
 VALUES
     (`name`);
+
 
 -- ------------------------------------------------------------
 -- System built-in roles (tenant_id = 0)
@@ -390,11 +399,11 @@ VALUES
 -- TENANT_USER : normal tenant member
 -- ------------------------------------------------------------
 INSERT INTO
-    `t_user_role_info` (`id`, `tenant_id`, `name`, `code`, `description`, `is_system`, `status`)
+    `t_user_role_info` (`id`, `tenant_id`, `name`, `name_en`, `code`, `description`, `description_en`, `is_system`, `status`)
 VALUES
-    (1, 0, 'Super Admin', 'SUPER_ADMIN', 'Platform super administrator', 1, 1),
-    (2, 0, 'Tenant Admin', 'TENANT_ADMIN', 'Tenant administrator', 1, 1),
-    (3, 0, 'Tenant User', 'TENANT_USER', 'Normal tenant member', 1, 1) ON DUPLICATE KEY
+    (1, 0, '超级管理员', 'Super Admin', 'SUPER_ADMIN', '平台超级管理员', 'Platform super administrator', 1, 1),
+    (2, 0, '租户管理员', 'Tenant Admin', 'TENANT_ADMIN', '租户管理员', 'Tenant administrator', 1, 1),
+    (3, 0, '租户用户', 'Tenant User', 'TENANT_USER', '普通租户成员', 'Normal tenant member', 1, 1) ON DUPLICATE KEY
 UPDATE `name` =
 VALUES
     (`name`);

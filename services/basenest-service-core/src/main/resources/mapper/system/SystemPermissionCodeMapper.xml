@@ -7,9 +7,11 @@
         <id column="id" property="id" jdbcType="BIGINT"/>
         <result column="code" property="code" jdbcType="VARCHAR"/>
         <result column="name" property="name" jdbcType="VARCHAR"/>
+        <result column="name_en" property="nameEn" jdbcType="VARCHAR"/>
         <result column="module" property="module" jdbcType="VARCHAR"/>
         <result column="type" property="type" jdbcType="VARCHAR"/>
         <result column="description" property="description" jdbcType="VARCHAR"/>
+        <result column="description_en" property="descriptionEn" jdbcType="VARCHAR"/>
         <result column="sort_order" property="sortOrder" jdbcType="INTEGER"/>
         <result column="status" property="status" jdbcType="TINYINT"/>
         <result column="is_deleted" property="isDeleted" jdbcType="TINYINT"/>
@@ -19,11 +21,13 @@
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="systemPermissionCodeDO.id">
         INSERT INTO t_sys_permission_code (
-            code, name, module, type, description, sort_order, status, is_deleted
+            code, name, name_en, module, type, description, description_en,
+            sort_order, status, is_deleted
         ) VALUES (
                      #{systemPermissionCodeDO.code}, #{systemPermissionCodeDO.name},
-                     #{systemPermissionCodeDO.module}, #{systemPermissionCodeDO.type},
-                     #{systemPermissionCodeDO.description}, #{systemPermissionCodeDO.sortOrder},
+                     #{systemPermissionCodeDO.nameEn}, #{systemPermissionCodeDO.module},
+                     #{systemPermissionCodeDO.type}, #{systemPermissionCodeDO.description},
+                     #{systemPermissionCodeDO.descriptionEn}, #{systemPermissionCodeDO.sortOrder},
                      #{systemPermissionCodeDO.status}, #{systemPermissionCodeDO.isDeleted}
                  )
     </insert>
@@ -54,14 +58,17 @@
 
     <update id="update">
         UPDATE t_sys_permission_code
-        SET code = #{systemPermissionCodeDO.code},
-            name = #{systemPermissionCodeDO.name},
-            module = #{systemPermissionCodeDO.module},
-            type = #{systemPermissionCodeDO.type},
-            description = #{systemPermissionCodeDO.description},
-            sort_order = #{systemPermissionCodeDO.sortOrder},
-            status = #{systemPermissionCodeDO.status}
-        WHERE id = #{systemPermissionCodeDO.id} AND is_deleted = 0
+        SET code           = #{systemPermissionCodeDO.code},
+            name           = #{systemPermissionCodeDO.name},
+            name_en        = #{systemPermissionCodeDO.nameEn},
+            module         = #{systemPermissionCodeDO.module},
+            type           = #{systemPermissionCodeDO.type},
+            description    = #{systemPermissionCodeDO.description},
+            description_en = #{systemPermissionCodeDO.descriptionEn},
+            sort_order     = #{systemPermissionCodeDO.sortOrder},
+            status         = #{systemPermissionCodeDO.status}
+        WHERE id = #{systemPermissionCodeDO.id}
+          AND is_deleted = 0
     </update>
 
     <update id="delete">

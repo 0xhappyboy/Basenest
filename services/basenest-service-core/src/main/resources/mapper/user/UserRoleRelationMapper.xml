@@ -20,18 +20,27 @@
     </insert>
 
     <select id="selectById" resultMap="BaseResultMap">
-        SELECT * FROM t_user_role_relation WHERE id = #{id}
+        SELECT *
+        FROM t_user_role_relation
+        WHERE id = #{id}
     </select>
 
     <select id="selectByTenantAndUser" resultMap="BaseResultMap">
-        SELECT * FROM t_user_role_relation WHERE tenant_id = #{tenantId} AND user_id = #{userId}
+        SELECT *
+        FROM t_user_role_relation
+        WHERE tenant_id = #{tenantId}
+          AND user_id = #{userId}
     </select>
 
     <update id="update">
-        UPDATE t_user_role_relation SET status = #{userRoleRelationDO.status} WHERE id = #{userRoleRelationDO.id}
+        UPDATE t_user_role_relation
+        SET status = #{userRoleRelationDO.status}
+        WHERE id = #{userRoleRelationDO.id}
     </update>
 
     <delete id="delete">
-        DELETE FROM t_user_role_relation WHERE id = #{id}
+        DELETE
+        FROM t_user_role_relation
+        WHERE id = #{id}
     </delete>
 </mapper>

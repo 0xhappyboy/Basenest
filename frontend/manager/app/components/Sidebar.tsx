@@ -1,14 +1,45 @@
 "use client";
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore, useEffect, useState } from "react";
 import { useI18n } from "../providers/I18nProvider";
 import { ChevronDown, ChevronRight } from "lucide-react";
-import { MENU_TREE, MenuNode } from "../menu/MenuRegistry";
+import { get } from "../api/client";
+import { API_PATHS } from "../api/paths";
 import {
   getServerSnapshot,
   readSnapshot,
   subscribe,
   toggleExpanded,
 } from "../menu/MenuStorage";
+interface MenuNode {
+  id: number;
+  parentId: number;
+  level: number;
+  name: string;
+  nameEn: string;
+  code: string;
+  type: string;
+  icon?: string;
+  permission?: string;
+  sortOrder: number;
+  children?: MenuNode[];
+}
+interface AuthResponse {
+  code: number;
+  message: string;
+  userId?: number;
+  username?: string;
+}
+interface SystemUser {
+  id: number;
+  username: string;
+  nickname?: string;
+  isSuper?: number;
+}
+interface SystemRole {
+  id: number;
+  name: string;
+  code: string;
+}
 interface SidebarProps {
   activeId: string;
   onSelect: (id: string) => void;
@@ -21,24 +52,143 @@ export default function Sidebar({ activeId, onSelect }: SidebarProps) {
     readSnapshot,
     getServerSnapshot,
   );
+  const [menuTree, setMenuTree] = useState<MenuNode[]>([]);
+  const [loading, setLoading] = useState(true);
+  const buildMenuTree = (menus: MenuNode[]): MenuNode[] => {
+    const map = new Map<number, MenuNode>();
+    const roots: MenuNode[] = [];
+    menus.forEach((menu) => {
+      map.set(menu.id, { ...menu, children: [] });
+    });
+    menus.forEach((menu) => {
+      const node = map.get(menu.id)!;
+      if (menu.parentId === 0) {
+        roots.push(node);
+      } else {
+        const parent = map.get(menu.parentId);
+        if (parent) {
+          parent.children!.push(node);
+        }
+      }
+    });
+    const sortTree = (nodes: MenuNode[]) => {
+      nodes.sort((a, b) => a.sortOrder - b.sortOrder);
+      nodes.forEach((node) => {
+        if (node.children && node.children.length > 0) {
+          sortTree(node.children);
+        }
+      });
+    };
+    sortTree(roots);
+    return roots;
+  };
+  const filterMenusByPermission = (
+    menus: MenuNode[],
+    permissions: string[],
+  ): MenuNode[] => {
+    return menus
+      .filter((menu) => {
+        if (!menu.permission) return true;
+        return permissions.includes(menu.permission);
+      })
+      .map((menu) => ({
+        ...menu,
+        children: menu.children
+          ? filterMenusByPermission(menu.children, permissions)
+          : [],
+      }))
+      .filter((menu) => {
+        if (menu.children && menu.children.length > 0) return true;
+        if (!menu.permission) return true;
+        return permissions.includes(menu.permission);
+      });
+  };
+  useEffect(() => {
+    const fetchMenus = async () => {
+      try {
+        const token = localStorage.getItem("auth_token");
+        if (!token) {
+          setLoading(false);
+          return;
+        }
+        // Step 1: Verify token and get userId
+        const verifyResult = await get<AuthResponse>(API_PATHS.auth.verify);
+        if (
+          !verifyResult ||
+          verifyResult.code !== 200 ||
+          !verifyResult.userId
+        ) {
+          setLoading(false);
+          return;
+        }
+        const userId = verifyResult.userId;
+        // Step 2: Get user info to check isSuper
+        const userResult = await get<SystemUser>(
+          API_PATHS.systemUser.byId(userId),
+        );
+        if (!userResult) {
+          setLoading(false);
+          return;
+        }
+        const isSuper = userResult.isSuper === 1;
+        let permissions: string[] = [];
+        // Step 3: If not super admin, get roles and permissions
+        if (!isSuper) {
+          const rolesResult = await get<SystemRole[]>(
+            API_PATHS.systemUser.roleDetails(userId),
+          );
+          if (rolesResult && rolesResult.length > 0) {
+            for (const role of rolesResult) {
+              const rolePermissions = await get<string[]>(
+                API_PATHS.systemRole.permissions(role.id),
+              );
+              if (rolePermissions) {
+                permissions = [...permissions, ...rolePermissions];
+              }
+            }
+          }
+        }
+        // Step 4: Get all menus
+        const menusResult = await get<MenuNode[]>(API_PATHS.systemMenu.list);
+        if (menusResult) {
+          let filteredMenus = menusResult;
+          // Step 5: Filter menus by permissions if not super admin
+          if (!isSuper) {
+            filteredMenus = filterMenusByPermission(menusResult, permissions);
+          }
+          const tree = buildMenuTree(filteredMenus);
+          setMenuTree(tree);
+        }
+      } catch (error) {
+        console.error("Failed to load menus:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchMenus();
+  }, []);
   const isExpanded = useCallback(
     (nodeId: string) => {
       if (nodeId in uiState.expanded) return uiState.expanded[nodeId];
-      return MENU_TREE.some(
-        (n) => n.id === nodeId && n.children?.some((c) => c.id === activeId),
+      return menuTree.some(
+        (n) =>
+          n.code === nodeId && n.children?.some((c) => c.code === activeId),
       );
     },
-    [uiState.expanded, activeId],
+    [uiState.expanded, activeId, menuTree],
   );
   const handleToggle = (id: string) => {
     toggleExpanded(id, isExpanded(id));
   };
+  const getLabel = (node: MenuNode) => {
+    return isCn ? node.name : node.nameEn || node.name;
+  };
   const renderNode = (node: MenuNode, depth: number) => {
     const hasChildren = !!node.children?.length;
-    const isActive = activeId === node.id;
+    const isActive = activeId === node.code;
     const isParentActive =
-      hasChildren && node.children!.some((c) => c.id === activeId);
-    const open = isExpanded(node.id);
+      hasChildren && node.children!.some((c) => c.code === activeId);
+    const open = isExpanded(node.code);
     const baseClass =
       "w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded text-xs cursor-pointer";
     const stateClass = isActive
@@ -52,15 +202,15 @@ export default function Sidebar({ activeId, onSelect }: SidebarProps) {
           type="button"
           onClick={() => {
             if (hasChildren) {
-              handleToggle(node.id);
+              handleToggle(node.code);
             } else {
-              onSelect(node.id);
+              onSelect(node.code);
             }
           }}
           className={`${baseClass} ${stateClass}`}
           style={{ paddingLeft: 8 + depth * 12 }}
         >
-          <span className="truncate">{node.label[locale]}</span>
+          <span className="truncate">{getLabel(node)}</span>
           {hasChildren &&
             (open ? (
               <ChevronDown className="w-3 h-3 shrink-0" />
@@ -76,6 +226,22 @@ export default function Sidebar({ activeId, onSelect }: SidebarProps) {
       </div>
     );
   };
+  if (loading) {
+    return (
+      <aside className="h-full w-48 shrink-0 border-r border-border bg-background flex flex-col">
+        <div className="px-2.5 py-2 border-b border-border">
+          <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+            {isCn ? "菜单" : "Menu"}
+          </span>
+        </div>
+        <div className="flex-1 flex items-center justify-center">
+          <span className="text-xs text-muted-foreground">
+            {isCn ? "加载中..." : "Loading..."}
+          </span>
+        </div>
+      </aside>
+    );
+  }
   return (
     <aside className="h-full w-48 shrink-0 border-r border-border bg-background flex flex-col">
       <div className="px-2.5 py-2 border-b border-border">
@@ -84,7 +250,7 @@ export default function Sidebar({ activeId, onSelect }: SidebarProps) {
         </span>
       </div>
       <nav className="flex-1 overflow-y-auto p-1.5 space-y-0.5">
-        {MENU_TREE.map((node) => renderNode(node, 0))}
+        {menuTree.map((node) => renderNode(node, 0))}
       </nav>
     </aside>
   );

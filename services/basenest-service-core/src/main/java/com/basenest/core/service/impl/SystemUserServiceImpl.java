@@ -10,8 +10,11 @@ import com.basenest.core.dao.mapper.system.SystemRoleMapper;
 import com.basenest.core.dao.mapper.system.SystemUserMapper;
 import com.basenest.core.dao.mapper.system.SystemUserPermissionMapper;
 import com.basenest.core.dao.mapper.system.SystemUserRoleMapper;
+import com.basenest.core.pojo.dto.RegisterRequest;
 import com.basenest.core.service.ISystemUserService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,6 +51,14 @@ public class SystemUserServiceImpl implements ISystemUserService {
 
     @Autowired
     private SystemPermissionCodeMapper systemPermissionCodeMapper;
+
+    @Value("${app.auth.login-max-failed}")
+    private Integer loginMaxFailed;
+
+    @Value("${app.auth.login-lock-minutes}")
+    private Integer loginLockMinutes;
+
+    private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Override
     public Long addUser(SystemUserDO user) {
@@ -90,8 +101,8 @@ public class SystemUserServiceImpl implements ISystemUserService {
 
     @Override
     public boolean changePassword(Long id, String rawPassword) {
-        // NOTE: caller should pass an already-hashed value in real usage
-        return systemUserMapper.updatePassword(id, rawPassword) > 0;
+        String hashedPassword = passwordEncoder.encode(rawPassword);
+        return systemUserMapper.updatePassword(id, hashedPassword) > 0;
     }
 
     @Override
@@ -219,5 +230,87 @@ public class SystemUserServiceImpl implements ISystemUserService {
             if (role != null) roles.add(role);
         }
         return roles;
+    }
+
+    // ----- authentication -----
+
+    @Override
+    public Long authenticate(String username, String password) {
+        SystemUserDO user = systemUserMapper.selectByUsername(username);
+        if (user == null) {
+            return null;
+        }
+
+        // Check if account is disabled
+        if (user.getStatus() != null && user.getStatus() == 0) {
+            return null;
+        }
+
+        // Check if account is locked
+        if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(LocalDateTime.now())) {
+            return null;
+        }
+
+        // Verify password with BCrypt
+        if (user.getPassword() != null && passwordEncoder.matches(password, user.getPassword())) {
+            // Reset failed count and update last login
+            systemUserMapper.updateLastLogin(user.getId(), LocalDateTime.now(), "127.0.0.1");
+            return user.getId();
+        }
+
+        // Increment failed login count
+        Integer failCount = user.getLoginFailCount() != null ? user.getLoginFailCount() + 1 : 1;
+        user.setLoginFailCount(failCount);
+
+        // Lock account if exceeded max failed attempts
+        if (failCount >= loginMaxFailed) {
+            user.setLockedUntil(LocalDateTime.now().plusMinutes(loginLockMinutes));
+        }
+
+        systemUserMapper.update(user);
+        return null;
+    }
+
+    @Override
+    public Long registerUser(RegisterRequest request) {
+        // Check if username already exists
+        SystemUserDO existing = systemUserMapper.selectByUsername(request.getUsername());
+        if (existing != null) {
+            throw new IllegalArgumentException("Username already exists: " + request.getUsername());
+        }
+
+        // Create new user with hashed password
+        SystemUserDO user = new SystemUserDO();
+        user.setUsername(request.getUsername());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setNickname(request.getNickname() != null ? request.getNickname() : request.getUsername());
+
+        // Set email to null if empty to avoid unique constraint issues
+        if (request.getEmail() != null && !request.getEmail().trim().isEmpty()) {
+            user.setEmail(request.getEmail());
+        } else {
+            user.setEmail(null);
+        }
+
+        // Set phone to null if empty
+        if (request.getPhone() != null && !request.getPhone().trim().isEmpty()) {
+            user.setPhone(request.getPhone());
+        } else {
+            user.setPhone(null);
+        }
+
+        user.setRealName(null);
+        user.setAvatar(null);
+        user.setDept(null);
+        user.setJobTitle(null);
+        user.setIsSuper(0);
+        user.setStatus(1);
+        user.setIsDeleted(0);
+        user.setLoginFailCount(0);
+        // Set gender to 0 (unknown) instead of null to match database schema
+        user.setGender(0);
+
+        systemUserMapper.insert(user);
+        return user.getId();
     }
 }

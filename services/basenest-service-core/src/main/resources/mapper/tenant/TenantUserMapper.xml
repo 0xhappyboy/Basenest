@@ -19,28 +19,42 @@
     </insert>
 
     <select id="selectById" resultMap="BaseResultMap">
-        SELECT * FROM t_tenant_user WHERE id = #{id}
+        SELECT *
+        FROM t_tenant_user
+        WHERE id = #{id}
     </select>
 
     <select id="selectByTenantAndUser" resultMap="BaseResultMap">
-        SELECT * FROM t_tenant_user WHERE tenant_id = #{tenantId} AND user_id = #{userId}
+        SELECT *
+        FROM t_tenant_user
+        WHERE tenant_id = #{tenantId}
+          AND user_id = #{userId}
     </select>
 
     <select id="selectByTenantId" resultMap="BaseResultMap">
-        SELECT * FROM t_tenant_user WHERE tenant_id = #{tenantId} ORDER BY id DESC
+        SELECT *
+        FROM t_tenant_user
+        WHERE tenant_id = #{tenantId}
+        ORDER BY id DESC
     </select>
 
     <select id="selectByUserId" resultMap="BaseResultMap">
-        SELECT * FROM t_tenant_user WHERE user_id = #{userId} ORDER BY id DESC
+        SELECT *
+        FROM t_tenant_user
+        WHERE user_id = #{userId}
+        ORDER BY id DESC
     </select>
 
     <update id="update">
         UPDATE t_tenant_user
-        SET is_owner = #{tenantUserDO.isOwner}, status = #{tenantUserDO.status}
+        SET is_owner = #{tenantUserDO.isOwner},
+            status   = #{tenantUserDO.status}
         WHERE id = #{tenantUserDO.id}
     </update>
 
     <delete id="delete">
-        DELETE FROM t_tenant_user WHERE id = #{id}
+        DELETE
+        FROM t_tenant_user
+        WHERE id = #{id}
     </delete>
 </mapper>

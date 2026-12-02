@@ -23,6 +23,7 @@ public class CurrencyExchangeRateDO {
     private Long id;
     private String currencyCode;
     private String currencyName;
+    private String currencyNameEn;
     private String symbol;
     private BigDecimal creditPerUnit;
     private LocalDateTime effectiveFrom;
