@@ -1,0 +1,21 @@
+[project]
+name = "mock"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "0xhappyboy",email = "superhappyboy1995@gmail.com"}
+]
+requires-python = ">=3.12"
+dependencies = [
+    "pymysql>=1.1.0",
+]
+
+[project.scripts]
+mock-data = "mock_data:main"
+
+[tool.poetry]
+packages = [{include = "mock_data.py"}]
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"

@@ -1,0 +1,427 @@
+import random
+from datetime import datetime, timedelta
+from decimal import Decimal
+import pymysql
+# Database configuration
+DB_CONFIG = {
+    "service": {
+        "host": "127.0.0.1",
+        "port": 3306,
+        "user": "root",
+        "password": "root123456",
+        "database": "basenest-service",
+        "charset": "utf8mb4",
+    },
+    "system": {
+        "host": "127.0.0.1",
+        "port": 3306,
+        "user": "root",
+        "password": "root123456",
+        "database": "basenest-system",
+        "charset": "utf8mb4",
+    },
+}
+def get_connection(db_name: str) -> pymysql.Connection:
+    """Get database connection."""
+    return pymysql.connect(**DB_CONFIG[db_name])
+def random_date(days_ago: int = 365) -> datetime:
+    """Generate random datetime within past N days."""
+    return datetime.now() - timedelta(
+        days=random.randint(0, days_ago),
+        hours=random.randint(0, 23),
+        minutes=random.randint(0, 59),
+    )
+def random_phone() -> str:
+    """Generate random phone number."""
+    prefixes = ["138", "139", "150", "151", "152", "186", "187", "188"]
+    return random.choice(prefixes) + "".join([str(random.randint(0, 9)) for _ in range(8)])
+def random_email(username: str) -> str:
+    """Generate random email."""
+    domains = ["gmail.com", "qq.com", "163.com", "outlook.com", "basenest.local"]
+    return f"{username}@{random.choice(domains)}"
+# basenest-service database mocks
+def mock_user_info(conn: pymysql.Connection, count: int = 50) -> None:
+    """Insert mock user data."""
+    cursor = conn.cursor()
+    usernames = set()
+    for i in range(2, count + 2):  # Start from 2, admin is 1
+        username = f"user{i:04d}"
+        while username in usernames:
+            i += 1
+            username = f"user{i:04d}"
+        usernames.add(username)
+        nickname = f"用户{i:04d}"
+        nickname_en = f"User {i:04d}"
+        email = random_email(username)
+        phone = random_phone()
+        gender = random.choice([0, 1, 2])
+        status = random.choice([1, 1, 1, 0])  # 75% active
+        source = random.choice(["web", "tauri", "ios", "android"])
+        last_login = random_date(30) if status == 1 else None
+        cursor.execute(
+            """
+            INSERT INTO t_user_info 
+            (username, password, nickname, nickname_en, email, phone, gender, 
+             status, source, last_login_time, last_login_ip, create_time)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            ON DUPLICATE KEY UPDATE nickname=VALUES(nickname)
+            """,
+            (
+                username,
+                "$2a$10$TotG3xHI4b9K3Ql0SZCcPuu47DPvDZjYj3q3WI35VnWEepo96AJZe",  # Admin@123
+                nickname,
+                nickname_en,
+                email,
+                phone,
+                gender,
+                status,
+                source,
+                last_login,
+                f"192.168.1.{random.randint(1, 255)}",
+                random_date(365),
+            ),
+        )
+    conn.commit()
+    cursor.close()
+    print(f"Mocked {count} users in t_user_info")
+def mock_tenant_info(conn: pymysql.Connection, count: int = 10) -> None:
+    """Insert mock tenant data."""
+    cursor = conn.cursor()
+    tenants = [
+        ("默认租户", "Default Tenant", "default"),
+        ("科技企业", "Tech Corp", "tech-corp"),
+        ("创新实验室", "Innovation Lab", "innovation-lab"),
+        ("云服务公司", "Cloud Services", "cloud-services"),
+        ("数据智能", "Data Intelligence", "data-intel"),
+        ("人工智能公司", "AI Company", "ai-company"),
+        ("电商平台", "E-Commerce Platform", "ecommerce"),
+        ("金融科技", "FinTech", "fintech"),
+        ("教育科技", "EdTech", "edtech"),
+        ("医疗健康", "Healthcare", "healthcare"),
+    ]
+    for i, (name, name_en, code) in enumerate(tenants[:count], 1):
+        cursor.execute(
+            """
+            INSERT INTO t_tenant_info 
+            (id, name, name_en, code, contact, phone, status, expire_time, is_deleted)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 0)
+            ON DUPLICATE KEY UPDATE name=VALUES(name)
+            """,
+            (
+                i,
+                name,
+                name_en,
+                code,
+                f"联系人{i}",
+                random_phone(),
+                random.choice([1, 1, 1, 0]),
+                datetime.now() + timedelta(days=random.randint(30, 365)),
+            ),
+        )
+    conn.commit()
+    cursor.close()
+    print(f"Mocked {min(count, len(tenants))} tenants in t_tenant_info")
+def mock_tenant_user(conn: pymysql.Connection) -> None:
+    """Insert mock tenant-user relations."""
+    cursor = conn.cursor()
+    # Get existing users and tenants
+    cursor.execute("SELECT id FROM t_user_info WHERE is_deleted = 0 LIMIT 50")
+    users = [row[0] for row in cursor.fetchall()]
+    cursor.execute("SELECT id FROM t_tenant_info WHERE is_deleted = 0")
+    tenants = [row[0] for row in cursor.fetchall()]
+    for user_id in users:
+        # Each user belongs to 1-3 random tenants
+        user_tenants = random.sample(tenants, min(random.randint(1, 3), len(tenants)))
+        for idx, tenant_id in enumerate(user_tenants):
+            cursor.execute(
+                """
+                INSERT INTO t_tenant_user 
+                (tenant_id, user_id, is_owner, status)
+                VALUES (%s, %s, %s, 1)
+                ON DUPLICATE KEY UPDATE status=1
+                """,
+                (tenant_id, user_id, 1 if idx == 0 else 0),
+            )
+    conn.commit()
+    cursor.close()
+    print("Mocked tenant-user relations in t_tenant_user")
+def mock_user_llm_usage(conn: pymysql.Connection, count: int = 200) -> None:
+    """Insert mock LLM usage records."""
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM t_user_info WHERE is_deleted = 0 LIMIT 50")
+    users = [row[0] for row in cursor.fetchall()]
+    kinds = ["chat", "image", "video", "audio"]
+    providers = ["OpenAI", "Anthropic", "Google", "DeepSeek", "Alibaba"]
+    models = {
+        "chat": ["gpt-4o", "claude-sonnet-4", "gemini-2.5-pro", "deepseek-chat"],
+        "image": ["dall-e-3", "midjourney-v6", "stable-diffusion-3"],
+        "video": ["sora-1", "runway-gen-3", "pika-1.5"],
+        "audio": ["eleven-v3", "openai-tts", "azure-tts"],
+    }
+    for _ in range(count):
+        user_id = random.choice(users)
+        kind = random.choice(kinds)
+        provider = random.choice(providers)
+        model = random.choice(models[kind])
+        tokens = random.randint(100, 100000) if kind == "chat" else random.randint(1, 100)
+        usage_type = random.choice(["input", "output"]) if kind == "chat" else None
+        duration = random.randint(100, 30000)
+        success = random.choice([1, 1, 1, 1, 0])  # 80% success rate
+        cursor.execute(
+            """
+            INSERT INTO t_user_llm_usage 
+            (user_id, tenant_id, kind, provider_code, model_id, tokens, 
+             usage_type, duration_ms, success, request_id, created_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """,
+            (
+                user_id,
+                random.randint(1, 10),
+                kind,
+                provider,
+                model,
+                tokens,
+                usage_type,
+                duration,
+                success,
+                f"req-{random.randint(100000, 999999)}",
+                random_date(90),
+            ),
+        )
+    conn.commit()
+    cursor.close()
+    print(f"Mocked {count} LLM usage records in t_user_llm_usage")
+def mock_user_llm_integral(conn: pymysql.Connection) -> None:
+    """Insert mock user integral data."""
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM t_user_info WHERE is_deleted = 0 LIMIT 50")
+    users = [row[0] for row in cursor.fetchall()]
+    for user_id in users:
+        integral = random.randint(0, 100000)
+        total_recharge = integral + random.randint(0, 50000)
+        total_consume = total_recharge - integral
+        cursor.execute(
+            """
+            INSERT INTO t_user_llm_integral 
+            (user_id, tenant_id, integral, total_recharge, total_consume,
+             first_recharge_time, last_recharge_time, status)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, 1)
+            ON DUPLICATE KEY UPDATE 
+            integral=VALUES(integral),
+            total_recharge=VALUES(total_recharge),
+            total_consume=VALUES(total_consume)
+            """,
+            (
+                user_id,
+                random.randint(1, 10),
+                integral,
+                total_recharge,
+                total_consume,
+                random_date(365),
+                random_date(30),
+            ),
+        )
+    conn.commit()
+    cursor.close()
+    print("Mocked user integrals in t_user_llm_integral")
+def mock_user_member(conn: pymysql.Connection) -> None:
+    """Insert mock user member data."""
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM t_user_info WHERE is_deleted = 0 LIMIT 50")
+    users = [row[0] for row in cursor.fetchall()]
+    for user_id in users:
+        # 60% users are members
+        if random.random() < 0.6:
+            expire_at = int((datetime.now() + timedelta(days=random.randint(1, 365))).timestamp())
+        else:
+            expire_at = 0
+        cursor.execute(
+            """
+            INSERT INTO t_user_member 
+            (user_id, tenant_id, expire_at, status)
+            VALUES (%s, %s, %s, 1)
+            ON DUPLICATE KEY UPDATE expire_at=VALUES(expire_at)
+            """,
+            (user_id, random.randint(1, 10), expire_at),
+        )
+    conn.commit()
+    cursor.close()
+    print("Mocked user members in t_user_member")
+def mock_app_info(conn: pymysql.Connection) -> None:
+    """Insert mock app info data."""
+    cursor = conn.cursor()
+    apps = [
+        ("basenest-desktop", "desktop-pro", "Basenest Desktop", "桌面客户端"),
+        ("basenest-mobile", "mobile-ios", "Basenest Mobile", "移动应用"),
+        ("basenest-web", "web-app", "Basenest Web", "Web 应用"),
+        ("basenest-cli", "cli-tool", "Basenest CLI", "命令行工具"),
+        ("basenest-api", "api-service", "Basenest API", "API 服务"),
+    ]
+    platforms = ["windows", "macos", "linux", "ios", "android", "web"]
+    app_types = ["desktop", "mobile", "web", "cli", "service"]
+    for i, (app_key, code, name, desc) in enumerate(apps, 1):
+        cursor.execute(
+            """
+            INSERT INTO t_app_info 
+            (id, app_key, code, name, name_en, description, description_en,
+             platform, app_type, status, is_public)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 1, 1)
+            ON DUPLICATE KEY UPDATE name=VALUES(name)
+            """,
+            (
+                i,
+                app_key,
+                code,
+                name,
+                name,
+                desc,
+                f"{name} Application",
+                random.choice(platforms),
+                random.choice(app_types),
+            ),
+        )
+    conn.commit()
+    cursor.close()
+    print(f"Mocked {len(apps)} apps in t_app_info")
+def mock_user_model_cost_record(conn: pymysql.Connection, count: int = 100) -> None:
+    """Insert mock cost records."""
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM t_user_info WHERE is_deleted = 0 LIMIT 50")
+    users = [row[0] for row in cursor.fetchall()]
+    modalities = ["chat", "image", "video", "audio"]
+    vendors = list(range(1, 48))  # Vendor IDs 1-47
+    for i in range(count):
+        record_no = f"COST-{datetime.now().strftime('%Y%m%d')}-{i+1:06d}"
+        user_id = random.choice(users)
+        vendor_id = random.choice(vendors)
+        model_id = random.randint(1, 42)
+        modality = random.choice(modalities)
+        cursor.execute(
+            """
+            INSERT INTO t_user_model_cost_record 
+            (record_no, user_id, tenant_id, vendor_id, model_id, modality, status)
+            VALUES (%s, %s, %s, %s, %s, %s, 1)
+            ON DUPLICATE KEY UPDATE status=1
+            """,
+            (record_no, user_id, random.randint(1, 10), vendor_id, model_id, modality),
+        )
+    conn.commit()
+    cursor.close()
+    print(f"Mocked {count} cost records in t_user_model_cost_record")
+# basenest-system database mocks
+def mock_system_user(conn: pymysql.Connection, count: int = 20) -> None:
+    """Insert mock system users."""
+    cursor = conn.cursor()
+    departments = ["技术部", "产品部", "运营部", "市场部", "人事部"]
+    job_titles = ["工程师", "高级工程师", "产品经理", "运营专员", "总监"]
+    for i in range(2, count + 2):  # Start from 2, admin is 1
+        username = f"sysuser{i:03d}"
+        nickname = f"系统用户{i:03d}"
+        dept = random.choice(departments)
+        job_title = random.choice(job_titles)
+        status = random.choice([1, 1, 1, 0])
+        cursor.execute(
+            """
+            INSERT INTO t_sys_user 
+            (username, password, nickname, nickname_en, real_name, email, phone,
+             dept, job_title, is_super, status, last_login_time)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 0, %s, %s)
+            ON DUPLICATE KEY UPDATE nickname=VALUES(nickname)
+            """,
+            (
+                username,
+                "$2a$10$TotG3xHI4b9K3Ql0SZCcPuu47DPvDZjYj3q3WI35VnWEepo96AJZe",
+                nickname,
+                f"System User {i:03d}",
+                f"用户{i:03d}",
+                random_email(username),
+                random_phone(),
+                dept,
+                job_title,
+                status,
+                random_date(30) if status == 1 else None,
+            ),
+        )
+    conn.commit()
+    cursor.close()
+    print(f"Mocked {count} system users in t_sys_user")
+def mock_system_user_role(conn: pymysql.Connection) -> None:
+    """Assign roles to system users."""
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM t_sys_user WHERE is_deleted = 0 AND id > 1")
+    users = [row[0] for row in cursor.fetchall()]
+    for user_id in users:
+        # Assign random role (1=SUPER_ADMIN, 2=ADMIN, 3=USER)
+        role_id = random.choice([2, 2, 3, 3, 3])  # More admins and users
+        cursor.execute(
+            """
+            INSERT INTO t_sys_user_role (user_id, role_id, status)
+            VALUES (%s, %s, 1)
+            ON DUPLICATE KEY UPDATE status=1
+            """,
+            (user_id, role_id),
+        )
+    conn.commit()
+    cursor.close()
+    print("Mocked system user roles in t_sys_user_role")
+def mock_system_user_login(conn: pymysql.Connection, count: int = 100) -> None:
+    """Insert mock login records."""
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM t_sys_user WHERE is_deleted = 0")
+    users = [row[0] for row in cursor.fetchall()]
+    for _ in range(count):
+        user_id = random.choice(users)
+        token = f"mock_token_{user_id}_{random.randint(100000, 999999)}"
+        expire_time = datetime.now() + timedelta(days=7)
+        cursor.execute(
+            """
+            INSERT INTO t_sys_user_login 
+            (user_id, token, expire_time, ip_address, user_agent, status)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            """,
+            (
+                user_id,
+                token,
+                expire_time,
+                f"192.168.1.{random.randint(1, 255)}",
+                random.choice(["Mozilla/5.0", "Chrome/120.0", "Safari/17.0"]),
+                random.choice([1, 1, 1, 0]),
+            ),
+        )
+    conn.commit()
+    cursor.close()
+    print(f"Mocked {count} login records in t_sys_user_login")
+# Main execution
+def main() -> None:
+    """Run all mock data generators."""
+    print("=" * 50)
+    print("Starting mock data generation...")
+    print("=" * 50)
+    # Mock basenest-service database
+    print("\n[basenest-service]")
+    service_conn = get_connection("service")
+    try:
+        mock_user_info(service_conn, count=50)
+        mock_tenant_info(service_conn, count=10)
+        mock_tenant_user(service_conn)
+        mock_user_llm_usage(service_conn, count=200)
+        mock_user_llm_integral(service_conn)
+        mock_user_member(service_conn)
+        mock_app_info(service_conn)
+        mock_user_model_cost_record(service_conn, count=100)
+    finally:
+        service_conn.close()
+    # Mock basenest-system database
+    print("\n[basenest-system]")
+    system_conn = get_connection("system")
+    try:
+        mock_system_user(system_conn, count=20)
+        mock_system_user_role(system_conn)
+        mock_system_user_login(system_conn, count=100)
+    finally:
+        system_conn.close()
+    print("\n" + "=" * 50)
+    print("Mock data generation completed!")
+    print("=" * 50)
+if __name__ == "__main__":
+    main()
