@@ -56,6 +56,12 @@ const IMPORT_COLUMNS = [
   { key: "sortOrder", label: "sortOrder", example: "1" },
   { key: "status", label: "status", example: "1" },
 ];
+const CRUD_OPERATIONS = [
+  { key: "list", label: "查", labelEn: "Query" },
+  { key: "create", label: "增", labelEn: "Create" },
+  { key: "update", label: "改", labelEn: "Update" },
+  { key: "delete", label: "删", labelEn: "Delete" },
+];
 export default function SystemRolePanel() {
   const { locale } = useI18n();
   const isCn = locale === "cn";
@@ -76,6 +82,12 @@ export default function SystemRolePanel() {
   const [menuTree, setMenuTree] = useState<MenuNode[]>([]);
   const [selectedPerms, setSelectedPerms] = useState<Set<string>>(new Set());
   const [expandedNodes, setExpandedNodes] = useState<Set<string>>(new Set());
+  const [selectedRowKeys, setSelectedRowKeys] = useState<(number | string)[]>(
+    [],
+  );
+  const [userPermissions, setUserPermissions] = useState<Set<string>>(
+    new Set(),
+  );
   const loadData = async () => {
     try {
       setLoading(true);
@@ -94,10 +106,54 @@ export default function SystemRolePanel() {
       setLoading(false);
     }
   };
+  const loadUserPermissions = async () => {
+    try {
+      const token = localStorage.getItem("auth_token");
+      if (!token) return;
+      const verifyResult = await get<{ code: number; userId?: number }>(
+        API_PATHS.auth.verify,
+      );
+      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId) {
+        return;
+      }
+      const userId = verifyResult.userId;
+      const userResult = await get<{ isSuper?: number }>(
+        API_PATHS.systemUser.byId(userId),
+      );
+      if (!userResult) return;
+      const isSuper = userResult.isSuper === 1;
+      if (isSuper) {
+        setUserPermissions(new Set(["*"]));
+        return;
+      }
+      const rolesResult = await get<{ id: number }[]>(
+        API_PATHS.systemUser.roleDetails(userId),
+      );
+      if (!rolesResult) return;
+      const allPerms = new Set<string>();
+      for (const role of rolesResult) {
+        const rolePerms = await get<string[]>(
+          API_PATHS.systemRole.permissions(role.id),
+        );
+        if (rolePerms) {
+          rolePerms.forEach((p) => allPerms.add(p));
+        }
+      }
+      setUserPermissions(allPerms);
+    } catch (err) {
+      console.error("Failed to load user permissions:", err);
+    }
+  };
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadData();
+    loadUserPermissions();
   }, [page, pageSize]);
+  const hasPermission = (operation: string) => {
+    if (userPermissions.has("*")) return true;
+    const basePerm = "system:role";
+    return userPermissions.has(`${basePerm}:${operation}`);
+  };
   const handleDelete = async (id: number) => {
     const confirmed = await confirm({
       title: isCn ? "删除角色" : "Delete Role",
@@ -123,6 +179,46 @@ export default function SystemRolePanel() {
       error(
         isCn ? "删除失败" : "Delete Failed",
         isCn ? "无法删除角色" : "Failed to delete role",
+      );
+    }
+  };
+  const handleBatchDelete = async () => {
+    if (selectedRowKeys.length === 0) {
+      error(
+        isCn ? "未选择" : "No Selection",
+        isCn ? "请先选择要删除的角色" : "Please select roles to delete first",
+      );
+      return;
+    }
+    const confirmed = await confirm({
+      title: isCn ? "批量删除" : "Batch Delete",
+      titleEn: "Batch Delete",
+      message: isCn
+        ? `确定要删除选中的 ${selectedRowKeys.length} 个角色吗？`
+        : `Are you sure you want to delete ${selectedRowKeys.length} selected roles?`,
+      messageEn: isCn ? "删除后无法恢复" : "This action cannot be undone",
+      type: "danger",
+      confirmText: isCn ? "删除" : "Delete",
+      cancelText: isCn ? "取消" : "Cancel",
+    });
+    if (!confirmed) return;
+    try {
+      for (const id of selectedRowKeys) {
+        await del(API_PATHS.systemRole.byId(Number(id)));
+      }
+      success(
+        isCn ? "删除成功" : "Deleted",
+        isCn
+          ? `已删除 ${selectedRowKeys.length} 个角色`
+          : `Deleted ${selectedRowKeys.length} roles`,
+      );
+      setSelectedRowKeys([]);
+      loadData();
+    } catch (err) {
+      console.error("Failed to batch delete roles:", err);
+      error(
+        isCn ? "删除失败" : "Delete Failed",
+        isCn ? "无法删除角色" : "Failed to delete roles",
       );
     }
   };
@@ -335,6 +431,20 @@ export default function SystemRolePanel() {
     }
     return perms;
   };
+  const getBasePermissionCode = (permission?: string): string => {
+    if (!permission) return "";
+    const parts = permission.split(":");
+    if (parts.length >= 3) {
+      return parts.slice(0, -1).join(":");
+    }
+    return permission;
+  };
+  const getCrudPermissionCode = (
+    baseCode: string,
+    operation: string,
+  ): string => {
+    return `${baseCode}:${operation}`;
+  };
   const openPermModal = async (role: SystemRole) => {
     setPermRole(role);
     setPermModalOpen(true);
@@ -417,6 +527,20 @@ export default function SystemRolePanel() {
     const selectedCount = allPerms.filter((p) => selectedPerms.has(p)).length;
     return selectedCount > 0 && selectedCount < allPerms.length;
   };
+  const isCrudOperationSelected = (
+    baseCode: string,
+    operation: string,
+  ): boolean => {
+    const permCode = getCrudPermissionCode(baseCode, operation);
+    return selectedPerms.has(permCode);
+  };
+  const toggleCrudOperation = (baseCode: string, operation: string) => {
+    const permCode = getCrudPermissionCode(baseCode, operation);
+    togglePerm(permCode);
+  };
+  const isLeafNode = (node: MenuNode): boolean => {
+    return !node.children || node.children.length === 0;
+  };
   const savePerms = async (): Promise<boolean> => {
     if (!permRole) return false;
     try {
@@ -438,6 +562,32 @@ export default function SystemRolePanel() {
       );
       return false;
     }
+  };
+  const renderCrudSelector = (node: MenuNode) => {
+    if (!isLeafNode(node) || !node.permission) return null;
+    const baseCode = getBasePermissionCode(node.permission);
+    return (
+      <div className="flex items-center gap-1 ml-2">
+        {CRUD_OPERATIONS.map((op) => {
+          const isSelected = isCrudOperationSelected(baseCode, op.key);
+          return (
+            <button
+              key={op.key}
+              type="button"
+              onClick={() => toggleCrudOperation(baseCode, op.key)}
+              className={`px-2 py-0.5 text-[10px] rounded border transition-colors ${
+                isSelected
+                  ? "bg-foreground text-background border-foreground"
+                  : "bg-muted text-muted-foreground border-border hover:bg-muted/80"
+              }`}
+              title={isCn ? op.label : op.labelEn}
+            >
+              {isCn ? op.label : op.labelEn}
+            </button>
+          );
+        })}
+      </div>
+    );
   };
   const renderMenuNode = (node: MenuNode, depth: number) => {
     const hasChildren = !!node.children?.length;
@@ -482,6 +632,7 @@ export default function SystemRolePanel() {
               {node.permission}
             </code>
           )}
+          {renderCrudSelector(node)}
         </div>
         {hasChildren && isExpanded && (
           <div>
@@ -492,10 +643,11 @@ export default function SystemRolePanel() {
     );
   };
   const columns = [
-    { key: "id", title: "ID" },
+    { key: "id", title: "ID", sortable: true },
     {
       key: "name",
       title: isCn ? "角色名称" : "Role Name",
+      sortable: true,
       render: (item: SystemRole) => (
         <div>
           <div className="font-medium">
@@ -509,8 +661,8 @@ export default function SystemRolePanel() {
         </div>
       ),
     },
-    { key: "code", title: isCn ? "角色编码" : "Role Code" },
-    { key: "sortOrder", title: isCn ? "排序" : "Sort Order" },
+    { key: "code", title: isCn ? "角色编码" : "Role Code", sortable: true },
+    { key: "sortOrder", title: isCn ? "排序" : "Sort Order", sortable: true },
     {
       key: "status",
       title: isCn ? "状态" : "Status",
@@ -542,27 +694,33 @@ export default function SystemRolePanel() {
       title: isCn ? "操作" : "Actions",
       render: (item: SystemRole) => (
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => openPermModal(item)}
-            className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
-            title={isCn ? "分配权限" : "Assign Permissions"}
-          >
-            <Key className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={() => handleEdit(item)}
-            className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
-            title={isCn ? "编辑" : "Edit"}
-          >
-            <Edit className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={() => handleDelete(item.id)}
-            className="p-1.5 rounded-md border border-border hover:bg-muted hover:text-red-500 transition-colors"
-            title={isCn ? "删除" : "Delete"}
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+          {hasPermission("update") && (
+            <button
+              onClick={() => openPermModal(item)}
+              className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
+              title={isCn ? "分配权限" : "Assign Permissions"}
+            >
+              <Key className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {hasPermission("update") && (
+            <button
+              onClick={() => handleEdit(item)}
+              className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
+              title={isCn ? "编辑" : "Edit"}
+            >
+              <Edit className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {hasPermission("delete") && (
+            <button
+              onClick={() => handleDelete(item.id)}
+              className="p-1.5 rounded-md border border-border hover:bg-muted hover:text-red-500 transition-colors"
+              title={isCn ? "删除" : "Delete"}
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       ),
     },
@@ -574,27 +732,44 @@ export default function SystemRolePanel() {
           {isCn ? "角色管理" : "Role Management"}
         </h1>
         <div className="flex items-center gap-2">
-          <button
-            onClick={handleExport}
-            className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-          >
-            <Download className="w-4 h-4" />
-            {isCn ? "导出" : "Export"}
-          </button>
-          <button
-            onClick={() => setImportOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-          >
-            <Upload className="w-4 h-4" />
-            {isCn ? "导入" : "Import"}
-          </button>
-          <button
-            onClick={handleCreate}
-            className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            {isCn ? "新增角色" : "Add Role"}
-          </button>
+          {hasPermission("list") && (
+            <button
+              onClick={handleExport}
+              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
+            >
+              <Download className="w-4 h-4" />
+              {isCn ? "导出" : "Export"}
+            </button>
+          )}
+          {hasPermission("update") && (
+            <button
+              onClick={() => setImportOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
+            >
+              <Upload className="w-4 h-4" />
+              {isCn ? "导入" : "Import"}
+            </button>
+          )}
+          {hasPermission("delete") && selectedRowKeys.length > 0 && (
+            <button
+              onClick={handleBatchDelete}
+              className="flex items-center gap-2 px-4 py-2 border border-red-500 text-red-500 rounded-lg text-sm font-medium hover:bg-red-500/10 transition-colors"
+            >
+              <Trash2 className="w-4 h-4" />
+              {isCn
+                ? `删除 (${selectedRowKeys.length})`
+                : `Delete (${selectedRowKeys.length})`}
+            </button>
+          )}
+          {hasPermission("create") && (
+            <button
+              onClick={handleCreate}
+              className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              {isCn ? "新增角色" : "Add Role"}
+            </button>
+          )}
         </div>
       </div>
       <DataTable
@@ -607,6 +782,9 @@ export default function SystemRolePanel() {
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
         emptyText={isCn ? "暂无数据" : "No data"}
+        selectable
+        selectedRowKeys={selectedRowKeys}
+        onSelect={setSelectedRowKeys}
       />
       <PupopModalWindow
         open={modalOpen}
@@ -649,7 +827,7 @@ export default function SystemRolePanel() {
         onSubmit={savePerms}
         submitText={isCn ? "保存" : "Save"}
         submitTextEn="Save"
-        width="max-w-xl"
+        width="max-w-2xl"
       >
         <div className="border-b border-border pb-2 mb-3">
           <span className="text-xs font-medium text-muted-foreground">

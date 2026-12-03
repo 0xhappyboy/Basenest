@@ -81,7 +81,7 @@ export default function HomePage() {
   }
   if (!isLoggedIn) {
     return (
-      <div className="h-screen bg-background text-foreground overflow-hidden">
+      <div className="h-screen bg-background text-foreground overflow-hidden custom-scrollbar">
         <LoginPanel onLogin={handleLogin} />
       </div>
     );
@@ -127,6 +127,61 @@ export default function HomePage() {
       >
         <ArrowUp className="w-5 h-5" />
       </button>
+      <style jsx global>{`
+        /* Custom scrollbar for all scrollable elements */
+        ::-webkit-scrollbar {
+          width: 5px;
+          height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+          background: var(--border);
+          border-radius: 5px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+          background: var(--muted-foreground);
+        }
+        ::-webkit-scrollbar-corner {
+          background: transparent;
+        }
+        /* Firefox scrollbar */
+        * {
+          scrollbar-width: thin;
+          scrollbar-color: var(--border) transparent;
+        }
+        /* Custom scrollbar class for specific elements */
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 5px;
+          height: 5px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: var(--border);
+          border-radius: 5px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: var(--muted-foreground);
+        }
+        /* Scrollable content area */
+        .scrollable-content::-webkit-scrollbar {
+          width: 5px;
+          height: 5px;
+        }
+        .scrollable-content::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .scrollable-content::-webkit-scrollbar-thumb {
+          background: var(--border);
+          border-radius: 5px;
+        }
+        .scrollable-content::-webkit-scrollbar-thumb:hover {
+          background: var(--muted-foreground);
+        }
+      `}</style>
     </div>
   );
 }

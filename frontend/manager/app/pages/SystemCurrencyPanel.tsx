@@ -32,40 +32,87 @@ export default function SystemCurrencyPanel() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const [total, setTotal] = useState(0);
-  useEffect(() => {
-    const fetchCurrencies = async () => {
-      try {
-        setLoading(true);
-        const result = await get<ExchangeRate[]>(API_PATHS.aiCurrencyRate.list);
-        if (result) {
-          // Extract unique currencies
-          const uniqueCurrencies = result.reduce(
-            (acc: Currency[], curr: ExchangeRate) => {
-              if (!acc.find((c) => c.currencyCode === curr.currencyCode)) {
-                acc.push({
-                  id: curr.id,
-                  currencyCode: curr.currencyCode,
-                  currencyName: curr.currencyName,
-                  currencyNameEn: curr.currencyNameEn,
-                  symbol: curr.symbol,
-                  status: curr.status,
-                });
-              }
-              return acc;
-            },
-            [],
-          );
-          setCurrencies(uniqueCurrencies);
-          setTotal(uniqueCurrencies.length);
-        }
-      } catch (error) {
-        console.error("Failed to load currencies:", error);
-      } finally {
-        setLoading(false);
+  const [userPermissions, setUserPermissions] = useState<Set<string>>(
+    new Set(),
+  );
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const result = await get<ExchangeRate[]>(API_PATHS.aiCurrencyRate.list);
+      if (result) {
+        const uniqueCurrencies = result.reduce(
+          (acc: Currency[], curr: ExchangeRate) => {
+            if (!acc.find((c) => c.currencyCode === curr.currencyCode)) {
+              acc.push({
+                id: curr.id,
+                currencyCode: curr.currencyCode,
+                currencyName: curr.currencyName,
+                currencyNameEn: curr.currencyNameEn,
+                symbol: curr.symbol,
+                status: curr.status,
+              });
+            }
+            return acc;
+          },
+          [],
+        );
+        setCurrencies(uniqueCurrencies);
+        setTotal(uniqueCurrencies.length);
       }
-    };
-    fetchCurrencies();
+    } catch (error) {
+      console.error("Failed to load currencies:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const loadUserPermissions = async () => {
+    try {
+      const token = localStorage.getItem("auth_token");
+      if (!token) return;
+      const verifyResult = await get<{ code: number; userId?: number }>(
+        API_PATHS.auth.verify,
+      );
+      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId) {
+        return;
+      }
+      const userId = verifyResult.userId;
+      const userResult = await get<{ isSuper?: number }>(
+        API_PATHS.systemUser.byId(userId),
+      );
+      if (!userResult) return;
+      const isSuper = userResult.isSuper === 1;
+      if (isSuper) {
+        setUserPermissions(new Set(["*"]));
+        return;
+      }
+      const rolesResult = await get<{ id: number }[]>(
+        API_PATHS.systemUser.roleDetails(userId),
+      );
+      if (!rolesResult) return;
+      const allPerms = new Set<string>();
+      for (const role of rolesResult) {
+        const rolePerms = await get<string[]>(
+          API_PATHS.systemRole.permissions(role.id),
+        );
+        if (rolePerms) {
+          rolePerms.forEach((p) => allPerms.add(p));
+        }
+      }
+      setUserPermissions(allPerms);
+    } catch (err) {
+      console.error("Failed to load user permissions:", err);
+    }
+  };
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadData();
+    loadUserPermissions();
   }, [page, pageSize]);
+  const hasPermission = (operation: string) => {
+    if (userPermissions.has("*")) return true;
+    const basePerm = "system:economy:currency";
+    return userPermissions.has(`${basePerm}:${operation}`);
+  };
   const columns = [
     { key: "id", title: "ID" },
     {
@@ -124,12 +171,14 @@ export default function SystemCurrencyPanel() {
       title: isCn ? "操作" : "Actions",
       render: (item: Currency) => (
         <div className="flex items-center gap-2">
-          <button
-            className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
-            title={isCn ? "编辑" : "Edit"}
-          >
-            <Edit className="w-3.5 h-3.5" />
-          </button>
+          {hasPermission("update") && (
+            <button
+              className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
+              title={isCn ? "编辑" : "Edit"}
+            >
+              <Edit className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       ),
     },
@@ -140,10 +189,12 @@ export default function SystemCurrencyPanel() {
         <h1 className="text-lg font-semibold text-foreground">
           {isCn ? "货币管理" : "Currency Management"}
         </h1>
-        <button className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors">
-          <Plus className="w-4 h-4" />
-          {isCn ? "新增货币" : "Add Currency"}
-        </button>
+        {hasPermission("create") && (
+          <button className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors">
+            <Plus className="w-4 h-4" />
+            {isCn ? "新增货币" : "Add Currency"}
+          </button>
+        )}
       </div>
       <DataTable
         columns={columns}

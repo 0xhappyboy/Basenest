@@ -20,14 +20,14 @@
         <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
     </resultMap>
 
-    <insert id="insert" useGeneratedKeys="true" keyProperty="systemMenuDO.id">
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO t_sys_menu (parent_id, level, name, name_en, code, icon, permission,
                                 sort_order, visible, status, is_deleted)
-        VALUES (#{systemMenuDO.parentId}, #{systemMenuDO.level}, #{systemMenuDO.name},
-                #{systemMenuDO.nameEn}, #{systemMenuDO.code},
-                #{systemMenuDO.icon}, #{systemMenuDO.permission},
-                #{systemMenuDO.sortOrder}, #{systemMenuDO.visible},
-                #{systemMenuDO.status}, #{systemMenuDO.isDeleted})
+        VALUES (#{parentId}, #{level}, #{name},
+                #{nameEn}, #{code},
+                #{icon}, #{permission},
+                #{sortOrder}, #{visible},
+                #{status}, #{isDeleted})
     </insert>
 
     <select id="selectById" resultMap="BaseResultMap">
@@ -69,17 +69,17 @@
 
     <update id="update">
         UPDATE t_sys_menu
-        SET parent_id  = #{systemMenuDO.parentId},
-            level      = #{systemMenuDO.level},
-            name       = #{systemMenuDO.name},
-            name_en    = #{systemMenuDO.nameEn},
-            code       = #{systemMenuDO.code},
-            icon       = #{systemMenuDO.icon},
-            permission = #{systemMenuDO.permission},
-            sort_order = #{systemMenuDO.sortOrder},
-            visible    = #{systemMenuDO.visible},
-            status     = #{systemMenuDO.status}
-        WHERE id = #{systemMenuDO.id}
+        SET parent_id  = #{parentId},
+            level      = #{level},
+            name       = #{name},
+            name_en    = #{nameEn},
+            code       = #{code},
+            icon       = #{icon},
+            permission = #{permission},
+            sort_order = #{sortOrder},
+            visible    = #{visible},
+            status     = #{status}
+        WHERE id = #{id}
           AND is_deleted = 0
     </update>
 

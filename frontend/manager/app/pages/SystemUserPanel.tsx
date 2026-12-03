@@ -75,6 +75,12 @@ export default function SystemUserPanel() {
   const [editingItem, setEditingItem] = useState<SystemUser | null>(null);
   const [editingRoleIds, setEditingRoleIds] = useState<number[]>([]);
   const [importOpen, setImportOpen] = useState(false);
+  const [selectedRowKeys, setSelectedRowKeys] = useState<(number | string)[]>(
+    [],
+  );
+  const [userPermissions, setUserPermissions] = useState<Set<string>>(
+    new Set(),
+  );
   const loadData = async () => {
     try {
       setLoading(true);
@@ -146,14 +152,58 @@ export default function SystemUserPanel() {
       );
     }
   };
+  const loadUserPermissions = async () => {
+    try {
+      const token = localStorage.getItem("auth_token");
+      if (!token) return;
+      const verifyResult = await get<{ code: number; userId?: number }>(
+        API_PATHS.auth.verify,
+      );
+      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId) {
+        return;
+      }
+      const userId = verifyResult.userId;
+      const userResult = await get<{ isSuper?: number }>(
+        API_PATHS.systemUser.byId(userId),
+      );
+      if (!userResult) return;
+      const isSuper = userResult.isSuper === 1;
+      if (isSuper) {
+        setUserPermissions(new Set(["*"]));
+        return;
+      }
+      const rolesResult = await get<{ id: number }[]>(
+        API_PATHS.systemUser.roleDetails(userId),
+      );
+      if (!rolesResult) return;
+      const allPerms = new Set<string>();
+      for (const role of rolesResult) {
+        const rolePerms = await get<string[]>(
+          API_PATHS.systemRole.permissions(role.id),
+        );
+        if (rolePerms) {
+          rolePerms.forEach((p) => allPerms.add(p));
+        }
+      }
+      setUserPermissions(allPerms);
+    } catch (err) {
+      console.error("Failed to load user permissions:", err);
+    }
+  };
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadOptions();
+    loadUserPermissions();
   }, []);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadData();
   }, [page, pageSize, searchKeyword, roles]);
+  const hasPermission = (operation: string) => {
+    if (userPermissions.has("*")) return true;
+    const basePerm = "system:user";
+    return userPermissions.has(`${basePerm}:${operation}`);
+  };
   const handleSearch = () => {
     setSearchKeyword(keyword);
     setPage(1);
@@ -183,6 +233,46 @@ export default function SystemUserPanel() {
       error(
         isCn ? "删除失败" : "Delete Failed",
         isCn ? "无法删除用户" : "Failed to delete user",
+      );
+    }
+  };
+  const handleBatchDelete = async () => {
+    if (selectedRowKeys.length === 0) {
+      error(
+        isCn ? "未选择" : "No Selection",
+        isCn ? "请先选择要删除的用户" : "Please select users to delete first",
+      );
+      return;
+    }
+    const confirmed = await confirm({
+      title: isCn ? "批量删除" : "Batch Delete",
+      titleEn: "Batch Delete",
+      message: isCn
+        ? `确定要删除选中的 ${selectedRowKeys.length} 个用户吗？`
+        : `Are you sure you want to delete ${selectedRowKeys.length} selected users?`,
+      messageEn: isCn ? "删除后无法恢复" : "This action cannot be undone",
+      type: "danger",
+      confirmText: isCn ? "删除" : "Delete",
+      cancelText: isCn ? "取消" : "Cancel",
+    });
+    if (!confirmed) return;
+    try {
+      for (const id of selectedRowKeys) {
+        await del(API_PATHS.systemUser.byId(Number(id)));
+      }
+      success(
+        isCn ? "删除成功" : "Deleted",
+        isCn
+          ? `已删除 ${selectedRowKeys.length} 个用户`
+          : `Deleted ${selectedRowKeys.length} users`,
+      );
+      setSelectedRowKeys([]);
+      loadData();
+    } catch (err) {
+      console.error("Failed to batch delete users:", err);
+      error(
+        isCn ? "删除失败" : "Delete Failed",
+        isCn ? "无法删除用户" : "Failed to delete users",
       );
     }
   };
@@ -434,8 +524,8 @@ export default function SystemUserPanel() {
     return isCn ? "未知" : "Unknown";
   };
   const columns = [
-    { key: "id", title: "ID" },
-    { key: "username", title: isCn ? "用户名" : "Username" },
+    { key: "id", title: "ID", sortable: true },
+    { key: "username", title: isCn ? "用户名" : "Username", sortable: true },
     {
       key: "nickname",
       title: isCn ? "昵称" : "Nickname",
@@ -511,20 +601,24 @@ export default function SystemUserPanel() {
       title: isCn ? "操作" : "Actions",
       render: (item: SystemUser) => (
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => handleEdit(item)}
-            className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
-            title={isCn ? "编辑" : "Edit"}
-          >
-            <Edit className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={() => handleDelete(item.id)}
-            className="p-1.5 rounded-md border border-border hover:bg-muted hover:text-red-500 transition-colors"
-            title={isCn ? "删除" : "Delete"}
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+          {hasPermission("update") && (
+            <button
+              onClick={() => handleEdit(item)}
+              className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
+              title={isCn ? "编辑" : "Edit"}
+            >
+              <Edit className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {hasPermission("delete") && (
+            <button
+              onClick={() => handleDelete(item.id)}
+              className="p-1.5 rounded-md border border-border hover:bg-muted hover:text-red-500 transition-colors"
+              title={isCn ? "删除" : "Delete"}
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       ),
     },
@@ -536,27 +630,44 @@ export default function SystemUserPanel() {
           {isCn ? "用户管理" : "User Management"}
         </h1>
         <div className="flex items-center gap-2">
-          <button
-            onClick={handleExport}
-            className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-          >
-            <Download className="w-4 h-4" />
-            {isCn ? "导出" : "Export"}
-          </button>
-          <button
-            onClick={() => setImportOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-          >
-            <Upload className="w-4 h-4" />
-            {isCn ? "导入" : "Import"}
-          </button>
-          <button
-            onClick={handleCreate}
-            className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            {isCn ? "新增用户" : "Add User"}
-          </button>
+          {hasPermission("list") && (
+            <button
+              onClick={handleExport}
+              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
+            >
+              <Download className="w-4 h-4" />
+              {isCn ? "导出" : "Export"}
+            </button>
+          )}
+          {hasPermission("update") && (
+            <button
+              onClick={() => setImportOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
+            >
+              <Upload className="w-4 h-4" />
+              {isCn ? "导入" : "Import"}
+            </button>
+          )}
+          {hasPermission("delete") && selectedRowKeys.length > 0 && (
+            <button
+              onClick={handleBatchDelete}
+              className="flex items-center gap-2 px-4 py-2 border border-red-500 text-red-500 rounded-lg text-sm font-medium hover:bg-red-500/10 transition-colors"
+            >
+              <Trash2 className="w-4 h-4" />
+              {isCn
+                ? `删除 (${selectedRowKeys.length})`
+                : `Delete (${selectedRowKeys.length})`}
+            </button>
+          )}
+          {hasPermission("create") && (
+            <button
+              onClick={handleCreate}
+              className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              {isCn ? "新增用户" : "Add User"}
+            </button>
+          )}
         </div>
       </div>
       <div className="flex items-center gap-4">
@@ -591,6 +702,9 @@ export default function SystemUserPanel() {
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
         emptyText={isCn ? "暂无数据" : "No data"}
+        selectable
+        selectedRowKeys={selectedRowKeys}
+        onSelect={setSelectedRowKeys}
       />
       <PupopModalWindow
         open={modalOpen}

@@ -11,6 +11,7 @@ import {
   toggleExpanded,
 } from "../menu/MenuStorage";
 import { dispatchSelectMenu } from "./TabPanel";
+import { getMenuIcon } from "../pages/SystemMenuPanel/menuIcons";
 interface MenuNode {
   id: number;
   parentId: number;
@@ -94,23 +95,19 @@ export default function Sidebar({
     menus: MenuNode[],
     permissions: string[],
   ): MenuNode[] => {
-    // Step 1: Filter leaf menus by permission
     const leafMenus = menus.filter((m) => m.level > 1);
     const parentMenus = menus.filter((m) => m.level === 1);
     const filteredLeafMenus = leafMenus.filter((menu) => {
       if (!menu.permission) return true;
       return permissions.includes(menu.permission);
     });
-    // Step 2: Get parent IDs that have at least one visible child
     const visibleParentIds = new Set<number>();
     filteredLeafMenus.forEach((menu) => {
       visibleParentIds.add(menu.parentId);
     });
-    // Step 3: Filter parent menus - only keep those with visible children
     const filteredParentMenus = parentMenus.filter((menu) =>
       visibleParentIds.has(menu.id),
     );
-    // Step 4: Combine and rebuild tree
     const allFilteredMenus = [...filteredParentMenus, ...filteredLeafMenus];
     return buildMenuTree(allFilteredMenus);
   };
@@ -225,8 +222,9 @@ export default function Sidebar({
     const isParentActive =
       hasChildren && node.children!.some((c) => c.code === activeId);
     const open = isExpanded(node.code);
+    const IconComponent = getMenuIcon(node.icon);
     const baseClass =
-      "w-full flex items-center justify-between gap-1.5 px-2 py-1.5 rounded text-sm cursor-pointer";
+      "w-full flex items-center gap-2 px-2 py-1.5 rounded text-sm cursor-pointer";
     const stateClass = isActive
       ? "bg-foreground text-background font-medium"
       : isParentActive
@@ -240,7 +238,8 @@ export default function Sidebar({
           className={`${baseClass} ${stateClass}`}
           style={{ paddingLeft: 8 + depth * 12 }}
         >
-          <span className="truncate">{getLabel(node)}</span>
+          {IconComponent && <IconComponent className="w-4 h-4 shrink-0" />}
+          <span className="truncate flex-1 text-left">{getLabel(node)}</span>
           {hasChildren &&
             (open ? (
               <ChevronDown className="w-3.5 h-3.5 shrink-0" />

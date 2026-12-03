@@ -42,27 +42,74 @@ export default function SystemVendorPanel() {
   const [expandedRowKeys, setExpandedRowKeys] = useState<(number | string)[]>(
     [],
   );
-  // Store filter state per vendor
   const [vendorFilters, setVendorFilters] = useState<
     Map<number, ModalityFilter>
   >(new Map());
-  useEffect(() => {
-    const fetchVendors = async () => {
-      try {
-        setLoading(true);
-        const result = await get<AiVendor[]>(API_PATHS.aiVendor.list);
-        if (result) {
-          setVendors(result);
-          setTotal(result.length);
-        }
-      } catch (error) {
-        console.error("Failed to load vendors:", error);
-      } finally {
-        setLoading(false);
+  const [userPermissions, setUserPermissions] = useState<Set<string>>(
+    new Set(),
+  );
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const result = await get<AiVendor[]>(API_PATHS.aiVendor.list);
+      if (result) {
+        setVendors(result);
+        setTotal(result.length);
       }
-    };
-    fetchVendors();
+    } catch (error) {
+      console.error("Failed to load vendors:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const loadUserPermissions = async () => {
+    try {
+      const token = localStorage.getItem("auth_token");
+      if (!token) return;
+      const verifyResult = await get<{ code: number; userId?: number }>(
+        API_PATHS.auth.verify,
+      );
+      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId) {
+        return;
+      }
+      const userId = verifyResult.userId;
+      const userResult = await get<{ isSuper?: number }>(
+        API_PATHS.systemUser.byId(userId),
+      );
+      if (!userResult) return;
+      const isSuper = userResult.isSuper === 1;
+      if (isSuper) {
+        setUserPermissions(new Set(["*"]));
+        return;
+      }
+      const rolesResult = await get<{ id: number }[]>(
+        API_PATHS.systemUser.roleDetails(userId),
+      );
+      if (!rolesResult) return;
+      const allPerms = new Set<string>();
+      for (const role of rolesResult) {
+        const rolePerms = await get<string[]>(
+          API_PATHS.systemRole.permissions(role.id),
+        );
+        if (rolePerms) {
+          rolePerms.forEach((p) => allPerms.add(p));
+        }
+      }
+      setUserPermissions(allPerms);
+    } catch (err) {
+      console.error("Failed to load user permissions:", err);
+    }
+  };
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadData();
+    loadUserPermissions();
   }, [page, pageSize]);
+  const hasPermission = (operation: string) => {
+    if (userPermissions.has("*")) return true;
+    const basePerm = "system:vendor";
+    return userPermissions.has(`${basePerm}:${operation}`);
+  };
   const fetchModelsByVendor = async (vendorId: number) => {
     try {
       const result = await get<AiModel[]>(
@@ -78,7 +125,6 @@ export default function SystemVendorPanel() {
   const handleExpand = (item: AiVendor, expanded: boolean) => {
     if (expanded) {
       setExpandedRowKeys((prev) => [...prev, item.id]);
-      // Set default filter for this vendor if not set
       if (!vendorFilters.has(item.id)) {
         setVendorFilters((prev) => new Map(prev).set(item.id, "all"));
       }
@@ -232,18 +278,22 @@ export default function SystemVendorPanel() {
       title: isCn ? "操作" : "Actions",
       render: (item: AiVendor) => (
         <div className="flex items-center gap-2">
-          <button
-            className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
-            title={isCn ? "编辑" : "Edit"}
-          >
-            <Edit className="w-3.5 h-3.5" />
-          </button>
-          <button
-            className="p-1.5 rounded-md border border-border hover:bg-muted hover:text-red-500 transition-colors"
-            title={isCn ? "删除" : "Delete"}
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+          {hasPermission("update") && (
+            <button
+              className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
+              title={isCn ? "编辑" : "Edit"}
+            >
+              <Edit className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {hasPermission("delete") && (
+            <button
+              className="p-1.5 rounded-md border border-border hover:bg-muted hover:text-red-500 transition-colors"
+              title={isCn ? "删除" : "Delete"}
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       ),
     },
@@ -261,10 +311,12 @@ export default function SystemVendorPanel() {
         <h1 className="text-lg font-semibold text-foreground">
           {isCn ? "供应商管理" : "Vendor Management"}
         </h1>
-        <button className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors">
-          <Plus className="w-4 h-4" />
-          {isCn ? "新增供应商" : "Add Vendor"}
-        </button>
+        {hasPermission("create") && (
+          <button className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors">
+            <Plus className="w-4 h-4" />
+            {isCn ? "新增供应商" : "Add Vendor"}
+          </button>
+        )}
       </div>
       <DataTable
         columns={columns}

@@ -5,6 +5,8 @@ import { get, post, put, del } from "../api/client";
 import { API_PATHS } from "../api/paths";
 import DataTable from "../components/DataTable";
 import PupopModalWindow, { FieldDef } from "../components/PupopModalWindow";
+import { useConfirmDialog } from "../components/ConfirmDialog";
+import { useToast } from "../components/Toast";
 import { Plus, Trash2, Edit, Download, Upload } from "lucide-react";
 interface SystemDept {
   id: number;
@@ -33,6 +35,8 @@ const IMPORT_COLUMNS = [
 export default function SystemDeptPanel() {
   const { locale } = useI18n();
   const isCn = locale === "cn";
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
+  const { success, error, toastContainer } = useToast();
   const [depts, setDepts] = useState<SystemDept[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -42,6 +46,12 @@ export default function SystemDeptPanel() {
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
   const [editingItem, setEditingItem] = useState<SystemDept | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [selectedRowKeys, setSelectedRowKeys] = useState<(number | string)[]>(
+    [],
+  );
+  const [userPermissions, setUserPermissions] = useState<Set<string>>(
+    new Set(),
+  );
   const loadData = async () => {
     try {
       setLoading(true);
@@ -50,28 +60,132 @@ export default function SystemDeptPanel() {
         setDepts(result);
         setTotal(result.length);
       }
-    } catch (error) {
-      console.error("Failed to load depts:", error);
+    } catch (err) {
+      console.error("Failed to load depts:", err);
+      error(
+        isCn ? "加载失败" : "Load Failed",
+        isCn ? "无法加载部门列表" : "Failed to load department list",
+      );
     } finally {
       setLoading(false);
+    }
+  };
+  const loadUserPermissions = async () => {
+    try {
+      const token = localStorage.getItem("auth_token");
+      if (!token) return;
+      const verifyResult = await get<{ code: number; userId?: number }>(
+        API_PATHS.auth.verify,
+      );
+      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId) {
+        return;
+      }
+      const userId = verifyResult.userId;
+      const userResult = await get<{ isSuper?: number }>(
+        API_PATHS.systemUser.byId(userId),
+      );
+      if (!userResult) return;
+      const isSuper = userResult.isSuper === 1;
+      if (isSuper) {
+        setUserPermissions(new Set(["*"]));
+        return;
+      }
+      const rolesResult = await get<{ id: number }[]>(
+        API_PATHS.systemUser.roleDetails(userId),
+      );
+      if (!rolesResult) return;
+      const allPerms = new Set<string>();
+      for (const role of rolesResult) {
+        const rolePerms = await get<string[]>(
+          API_PATHS.systemRole.permissions(role.id),
+        );
+        if (rolePerms) {
+          rolePerms.forEach((p) => allPerms.add(p));
+        }
+      }
+      setUserPermissions(allPerms);
+    } catch (err) {
+      console.error("Failed to load user permissions:", err);
     }
   };
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadData();
+    loadUserPermissions();
   }, [page, pageSize]);
+  const hasPermission = (operation: string) => {
+    if (userPermissions.has("*")) return true;
+    const basePerm = "system:dept";
+    return userPermissions.has(`${basePerm}:${operation}`);
+  };
   const handleDelete = async (id: number) => {
-    if (
-      !confirm(
-        isCn ? "确定删除该部门吗？" : "Are you sure to delete this department?",
-      )
-    )
-      return;
+    const confirmed = await confirm({
+      title: isCn ? "删除部门" : "Delete Department",
+      titleEn: "Delete Department",
+      message: isCn
+        ? "确定要删除该部门吗？"
+        : "Are you sure you want to delete this department?",
+      messageEn: isCn ? "删除后无法恢复" : "This action cannot be undone",
+      type: "danger",
+      confirmText: isCn ? "删除" : "Delete",
+      cancelText: isCn ? "取消" : "Cancel",
+    });
+    if (!confirmed) return;
     try {
       await del(API_PATHS.systemDept.byId(id));
+      success(
+        isCn ? "删除成功" : "Deleted",
+        isCn ? "部门已删除" : "Department has been deleted",
+      );
       loadData();
-    } catch (error) {
-      console.error("Failed to delete dept:", error);
+    } catch (err) {
+      console.error("Failed to delete dept:", err);
+      error(
+        isCn ? "删除失败" : "Delete Failed",
+        isCn ? "无法删除部门" : "Failed to delete department",
+      );
+    }
+  };
+  const handleBatchDelete = async () => {
+    if (selectedRowKeys.length === 0) {
+      error(
+        isCn ? "未选择" : "No Selection",
+        isCn
+          ? "请先选择要删除的部门"
+          : "Please select departments to delete first",
+      );
+      return;
+    }
+    const confirmed = await confirm({
+      title: isCn ? "批量删除" : "Batch Delete",
+      titleEn: "Batch Delete",
+      message: isCn
+        ? `确定要删除选中的 ${selectedRowKeys.length} 个部门吗？`
+        : `Are you sure you want to delete ${selectedRowKeys.length} selected departments?`,
+      messageEn: isCn ? "删除后无法恢复" : "This action cannot be undone",
+      type: "danger",
+      confirmText: isCn ? "删除" : "Delete",
+      cancelText: isCn ? "取消" : "Cancel",
+    });
+    if (!confirmed) return;
+    try {
+      for (const id of selectedRowKeys) {
+        await del(API_PATHS.systemDept.byId(Number(id)));
+      }
+      success(
+        isCn ? "删除成功" : "Deleted",
+        isCn
+          ? `已删除 ${selectedRowKeys.length} 个部门`
+          : `Deleted ${selectedRowKeys.length} departments`,
+      );
+      setSelectedRowKeys([]);
+      loadData();
+    } catch (err) {
+      console.error("Failed to batch delete depts:", err);
+      error(
+        isCn ? "删除失败" : "Delete Failed",
+        isCn ? "无法删除部门" : "Failed to delete departments",
+      );
     }
   };
   const handleExport = () => {
@@ -100,6 +214,10 @@ export default function SystemDeptPanel() {
     a.download = "system_departments.csv";
     a.click();
     URL.revokeObjectURL(url);
+    success(
+      isCn ? "导出成功" : "Exported",
+      isCn ? "部门数据已导出" : "Department data has been exported",
+    );
   };
   const parentDeptOptions = [
     { value: 0, label: isCn ? "根部门" : "Root", labelEn: "Root" },
@@ -188,6 +306,10 @@ export default function SystemDeptPanel() {
           status: Number(values.status),
           isDeleted: 0,
         });
+        success(
+          isCn ? "创建成功" : "Created",
+          isCn ? "部门已创建" : "Department has been created",
+        );
       } else if (editingItem) {
         await put(API_PATHS.systemDept.byId(editingItem.id), {
           id: editingItem.id,
@@ -202,11 +324,19 @@ export default function SystemDeptPanel() {
           status: Number(values.status),
           isDeleted: 0,
         });
+        success(
+          isCn ? "更新成功" : "Updated",
+          isCn ? "部门已更新" : "Department has been updated",
+        );
       }
       loadData();
       return true;
-    } catch (error) {
-      console.error("Failed to save dept:", error);
+    } catch (err) {
+      console.error("Failed to save dept:", err);
+      error(
+        isCn ? "保存失败" : "Save Failed",
+        isCn ? "无法保存部门" : "Failed to save department",
+      );
       return false;
     }
   };
@@ -214,6 +344,7 @@ export default function SystemDeptPanel() {
     rows: Record<string, string>[],
   ): Promise<boolean> => {
     try {
+      let imported = 0;
       for (const row of rows) {
         if (!row.name || !row.code) continue;
         await post(API_PATHS.systemDept.list, {
@@ -228,11 +359,20 @@ export default function SystemDeptPanel() {
           status: row.status ? Number(row.status) : 1,
           isDeleted: 0,
         });
+        imported++;
       }
+      success(
+        isCn ? "导入成功" : "Import Successful",
+        isCn ? `已导入 ${imported} 条记录` : `Imported ${imported} records`,
+      );
       loadData();
       return true;
-    } catch (error) {
-      console.error("Failed to import depts:", error);
+    } catch (err) {
+      console.error("Failed to import depts:", err);
+      error(
+        isCn ? "导入失败" : "Import Failed",
+        isCn ? "无法导入部门数据" : "Failed to import department data",
+      );
       return false;
     }
   };
@@ -242,17 +382,18 @@ export default function SystemDeptPanel() {
     return parent ? (isCn ? parent.name : parent.nameEn || parent.name) : "-";
   };
   const columns = [
-    { key: "id", title: "ID" },
+    { key: "id", title: "ID", sortable: true },
     {
       key: "name",
       title: isCn ? "部门名称" : "Department Name",
+      sortable: true,
       render: (item: SystemDept) => (
         <div className="font-medium">
           {isCn ? item.name : item.nameEn || item.name}
         </div>
       ),
     },
-    { key: "code", title: isCn ? "部门编码" : "Code" },
+    { key: "code", title: isCn ? "部门编码" : "Code", sortable: true },
     {
       key: "parentId",
       title: isCn ? "上级部门" : "Parent Dept",
@@ -273,7 +414,7 @@ export default function SystemDeptPanel() {
       title: isCn ? "邮箱" : "Email",
       render: (item: SystemDept) => item.email || "-",
     },
-    { key: "sortOrder", title: isCn ? "排序" : "Sort Order" },
+    { key: "sortOrder", title: isCn ? "排序" : "Sort Order", sortable: true },
     {
       key: "status",
       title: isCn ? "状态" : "Status",
@@ -300,20 +441,24 @@ export default function SystemDeptPanel() {
       title: isCn ? "操作" : "Actions",
       render: (item: SystemDept) => (
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => handleEdit(item)}
-            className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
-            title={isCn ? "编辑" : "Edit"}
-          >
-            <Edit className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={() => handleDelete(item.id)}
-            className="p-1.5 rounded-md border border-border hover:bg-muted hover:text-red-500 transition-colors"
-            title={isCn ? "删除" : "Delete"}
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+          {hasPermission("update") && (
+            <button
+              onClick={() => handleEdit(item)}
+              className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
+              title={isCn ? "编辑" : "Edit"}
+            >
+              <Edit className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {hasPermission("delete") && (
+            <button
+              onClick={() => handleDelete(item.id)}
+              className="p-1.5 rounded-md border border-border hover:bg-muted hover:text-red-500 transition-colors"
+              title={isCn ? "删除" : "Delete"}
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       ),
     },
@@ -325,27 +470,44 @@ export default function SystemDeptPanel() {
           {isCn ? "部门管理" : "Department Management"}
         </h1>
         <div className="flex items-center gap-2">
-          <button
-            onClick={handleExport}
-            className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-          >
-            <Download className="w-4 h-4" />
-            {isCn ? "导出" : "Export"}
-          </button>
-          <button
-            onClick={() => setImportOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-          >
-            <Upload className="w-4 h-4" />
-            {isCn ? "导入" : "Import"}
-          </button>
-          <button
-            onClick={handleCreate}
-            className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            {isCn ? "新增部门" : "Add Department"}
-          </button>
+          {hasPermission("list") && (
+            <button
+              onClick={handleExport}
+              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
+            >
+              <Download className="w-4 h-4" />
+              {isCn ? "导出" : "Export"}
+            </button>
+          )}
+          {hasPermission("update") && (
+            <button
+              onClick={() => setImportOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
+            >
+              <Upload className="w-4 h-4" />
+              {isCn ? "导入" : "Import"}
+            </button>
+          )}
+          {hasPermission("delete") && selectedRowKeys.length > 0 && (
+            <button
+              onClick={handleBatchDelete}
+              className="flex items-center gap-2 px-4 py-2 border border-red-500 text-red-500 rounded-lg text-sm font-medium hover:bg-red-500/10 transition-colors"
+            >
+              <Trash2 className="w-4 h-4" />
+              {isCn
+                ? `删除 (${selectedRowKeys.length})`
+                : `Delete (${selectedRowKeys.length})`}
+            </button>
+          )}
+          {hasPermission("create") && (
+            <button
+              onClick={handleCreate}
+              className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              {isCn ? "新增部门" : "Add Department"}
+            </button>
+          )}
         </div>
       </div>
       <DataTable
@@ -358,6 +520,9 @@ export default function SystemDeptPanel() {
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
         emptyText={isCn ? "暂无数据" : "No data"}
+        selectable
+        selectedRowKeys={selectedRowKeys}
+        onSelect={setSelectedRowKeys}
       />
       <PupopModalWindow
         open={modalOpen}
@@ -391,6 +556,8 @@ export default function SystemDeptPanel() {
         submitText={isCn ? "关闭" : "Close"}
         submitTextEn="Close"
       />
+      {confirmDialog}
+      {toastContainer}
     </div>
   );
 }

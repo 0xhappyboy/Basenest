@@ -1,7 +1,8 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useI18n } from "../providers/I18nProvider";
-import { API_BASE_URL } from "../api/paths";
+import { get } from "../api/client";
+import { API_BASE_URL, API_PATHS } from "../api/paths";
 import DataTable from "../components/DataTable";
 interface CurrencyExchangeRate {
   id: number;
@@ -22,31 +23,76 @@ export default function SystemBillingPanel() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const [total, setTotal] = useState(0);
-  useEffect(() => {
-    const fetchRates = async () => {
-      try {
-        setLoading(true);
-        const result = await fetch(
-          `${API_BASE_URL}/system/currency-exchange-rate`,
-        );
-        if (result.ok) {
-          const data = await result.json();
-          setRates(data);
-          setTotal(data.length);
-        }
-      } catch (error) {
-        console.error("Failed to load rates:", error);
-      } finally {
-        setLoading(false);
+  const [userPermissions, setUserPermissions] = useState<Set<string>>(
+    new Set(),
+  );
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const result = await fetch(
+        `${API_BASE_URL}/system/currency-exchange-rate`,
+      );
+      if (result.ok) {
+        const data = await result.json();
+        setRates(data);
+        setTotal(data.length);
       }
-    };
-    fetchRates();
+    } catch (error) {
+      console.error("Failed to load rates:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const loadUserPermissions = async () => {
+    try {
+      const token = localStorage.getItem("auth_token");
+      if (!token) return;
+      const verifyResult = await get<{ code: number; userId?: number }>(
+        API_PATHS.auth.verify,
+      );
+      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId) {
+        return;
+      }
+      const userId = verifyResult.userId;
+      const userResult = await get<{ isSuper?: number }>(
+        API_PATHS.systemUser.byId(userId),
+      );
+      if (!userResult) return;
+      const isSuper = userResult.isSuper === 1;
+      if (isSuper) {
+        setUserPermissions(new Set(["*"]));
+        return;
+      }
+      const rolesResult = await get<{ id: number }[]>(
+        API_PATHS.systemUser.roleDetails(userId),
+      );
+      if (!rolesResult) return;
+      const allPerms = new Set<string>();
+      for (const role of rolesResult) {
+        const rolePerms = await get<string[]>(
+          API_PATHS.systemRole.permissions(role.id),
+        );
+        if (rolePerms) {
+          rolePerms.forEach((p) => allPerms.add(p));
+        }
+      }
+      setUserPermissions(allPerms);
+    } catch (err) {
+      console.error("Failed to load user permissions:", err);
+    }
+  };
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadData();
+    loadUserPermissions();
   }, [page, pageSize]);
+  const hasPermission = (operation: string) => {
+    if (userPermissions.has("*")) return true;
+    const basePerm = "system:economy:billing";
+    return userPermissions.has(`${basePerm}:${operation}`);
+  };
   const columns = [
-    {
-      key: "id",
-      title: "ID",
-    },
+    { key: "id", title: "ID" },
     {
       key: "currencyCode",
       title: isCn ? "货币代码" : "Currency Code",

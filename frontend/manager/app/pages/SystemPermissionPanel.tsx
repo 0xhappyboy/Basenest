@@ -5,6 +5,8 @@ import { get, post, put, del } from "../api/client";
 import { API_PATHS } from "../api/paths";
 import DataTable from "../components/DataTable";
 import PupopModalWindow, { FieldDef } from "../components/PupopModalWindow";
+import { useConfirmDialog } from "../components/ConfirmDialog";
+import { useToast } from "../components/Toast";
 import { Plus, Trash2, Edit, Download, Upload } from "lucide-react";
 interface SystemPermissionCode {
   id: number;
@@ -32,6 +34,8 @@ const IMPORT_COLUMNS = [
 export default function SystemPermissionPanel() {
   const { locale } = useI18n();
   const isCn = locale === "cn";
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
+  const { success, error, toastContainer } = useToast();
   const [permissions, setPermissions] = useState<SystemPermissionCode[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -43,6 +47,12 @@ export default function SystemPermissionPanel() {
     null,
   );
   const [importOpen, setImportOpen] = useState(false);
+  const [selectedRowKeys, setSelectedRowKeys] = useState<(number | string)[]>(
+    [],
+  );
+  const [userPermissions, setUserPermissions] = useState<Set<string>>(
+    new Set(),
+  );
   const loadData = async () => {
     try {
       setLoading(true);
@@ -53,28 +63,132 @@ export default function SystemPermissionPanel() {
         setPermissions(result);
         setTotal(result.length);
       }
-    } catch (error) {
-      console.error("Failed to load permissions:", error);
+    } catch (err) {
+      console.error("Failed to load permissions:", err);
+      error(
+        isCn ? "加载失败" : "Load Failed",
+        isCn ? "无法加载权限列表" : "Failed to load permission list",
+      );
     } finally {
       setLoading(false);
+    }
+  };
+  const loadUserPermissions = async () => {
+    try {
+      const token = localStorage.getItem("auth_token");
+      if (!token) return;
+      const verifyResult = await get<{ code: number; userId?: number }>(
+        API_PATHS.auth.verify,
+      );
+      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId) {
+        return;
+      }
+      const userId = verifyResult.userId;
+      const userResult = await get<{ isSuper?: number }>(
+        API_PATHS.systemUser.byId(userId),
+      );
+      if (!userResult) return;
+      const isSuper = userResult.isSuper === 1;
+      if (isSuper) {
+        setUserPermissions(new Set(["*"]));
+        return;
+      }
+      const rolesResult = await get<{ id: number }[]>(
+        API_PATHS.systemUser.roleDetails(userId),
+      );
+      if (!rolesResult) return;
+      const allPerms = new Set<string>();
+      for (const role of rolesResult) {
+        const rolePerms = await get<string[]>(
+          API_PATHS.systemRole.permissions(role.id),
+        );
+        if (rolePerms) {
+          rolePerms.forEach((p) => allPerms.add(p));
+        }
+      }
+      setUserPermissions(allPerms);
+    } catch (err) {
+      console.error("Failed to load user permissions:", err);
     }
   };
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadData();
+    loadUserPermissions();
   }, [page, pageSize]);
+  const hasPermission = (operation: string) => {
+    if (userPermissions.has("*")) return true;
+    const basePerm = "system:permission";
+    return userPermissions.has(`${basePerm}:${operation}`);
+  };
   const handleDelete = async (id: number) => {
-    if (
-      !confirm(
-        isCn ? "确定删除该权限吗？" : "Are you sure to delete this permission?",
-      )
-    )
-      return;
+    const confirmed = await confirm({
+      title: isCn ? "删除权限" : "Delete Permission",
+      titleEn: "Delete Permission",
+      message: isCn
+        ? "确定要删除该权限吗？"
+        : "Are you sure you want to delete this permission?",
+      messageEn: isCn ? "删除后无法恢复" : "This action cannot be undone",
+      type: "danger",
+      confirmText: isCn ? "删除" : "Delete",
+      cancelText: isCn ? "取消" : "Cancel",
+    });
+    if (!confirmed) return;
     try {
       await del(API_PATHS.systemPermissionCode.byId(id));
+      success(
+        isCn ? "删除成功" : "Deleted",
+        isCn ? "权限已删除" : "Permission has been deleted",
+      );
       loadData();
-    } catch (error) {
-      console.error("Failed to delete permission:", error);
+    } catch (err) {
+      console.error("Failed to delete permission:", err);
+      error(
+        isCn ? "删除失败" : "Delete Failed",
+        isCn ? "无法删除权限" : "Failed to delete permission",
+      );
+    }
+  };
+  const handleBatchDelete = async () => {
+    if (selectedRowKeys.length === 0) {
+      error(
+        isCn ? "未选择" : "No Selection",
+        isCn
+          ? "请先选择要删除的权限"
+          : "Please select permissions to delete first",
+      );
+      return;
+    }
+    const confirmed = await confirm({
+      title: isCn ? "批量删除" : "Batch Delete",
+      titleEn: "Batch Delete",
+      message: isCn
+        ? `确定要删除选中的 ${selectedRowKeys.length} 个权限吗？`
+        : `Are you sure you want to delete ${selectedRowKeys.length} selected permissions?`,
+      messageEn: isCn ? "删除后无法恢复" : "This action cannot be undone",
+      type: "danger",
+      confirmText: isCn ? "删除" : "Delete",
+      cancelText: isCn ? "取消" : "Cancel",
+    });
+    if (!confirmed) return;
+    try {
+      for (const id of selectedRowKeys) {
+        await del(API_PATHS.systemPermissionCode.byId(Number(id)));
+      }
+      success(
+        isCn ? "删除成功" : "Deleted",
+        isCn
+          ? `已删除 ${selectedRowKeys.length} 个权限`
+          : `Deleted ${selectedRowKeys.length} permissions`,
+      );
+      setSelectedRowKeys([]);
+      loadData();
+    } catch (err) {
+      console.error("Failed to batch delete permissions:", err);
+      error(
+        isCn ? "删除失败" : "Delete Failed",
+        isCn ? "无法删除权限" : "Failed to delete permissions",
+      );
     }
   };
   const handleExport = () => {
@@ -102,6 +216,10 @@ export default function SystemPermissionPanel() {
     a.download = "system_permissions.csv";
     a.click();
     URL.revokeObjectURL(url);
+    success(
+      isCn ? "导出成功" : "Exported",
+      isCn ? "权限数据已导出" : "Permission data has been exported",
+    );
   };
   const formFields: FieldDef[] = [
     {
@@ -191,6 +309,10 @@ export default function SystemPermissionPanel() {
           status: Number(values.status),
           isDeleted: 0,
         });
+        success(
+          isCn ? "创建成功" : "Created",
+          isCn ? "权限已创建" : "Permission has been created",
+        );
       } else if (editingItem) {
         await put(API_PATHS.systemPermissionCode.byId(editingItem.id), {
           id: editingItem.id,
@@ -204,11 +326,19 @@ export default function SystemPermissionPanel() {
           status: Number(values.status),
           isDeleted: 0,
         });
+        success(
+          isCn ? "更新成功" : "Updated",
+          isCn ? "权限已更新" : "Permission has been updated",
+        );
       }
       loadData();
       return true;
-    } catch (error) {
-      console.error("Failed to save permission:", error);
+    } catch (err) {
+      console.error("Failed to save permission:", err);
+      error(
+        isCn ? "保存失败" : "Save Failed",
+        isCn ? "无法保存权限" : "Failed to save permission",
+      );
       return false;
     }
   };
@@ -216,6 +346,7 @@ export default function SystemPermissionPanel() {
     rows: Record<string, string>[],
   ): Promise<boolean> => {
     try {
+      let imported = 0;
       for (const row of rows) {
         if (!row.code || !row.name || !row.module) continue;
         await post(API_PATHS.systemPermissionCode.list, {
@@ -229,11 +360,20 @@ export default function SystemPermissionPanel() {
           status: row.status ? Number(row.status) : 1,
           isDeleted: 0,
         });
+        imported++;
       }
+      success(
+        isCn ? "导入成功" : "Import Successful",
+        isCn ? `已导入 ${imported} 条记录` : `Imported ${imported} records`,
+      );
       loadData();
       return true;
-    } catch (error) {
-      console.error("Failed to import permissions:", error);
+    } catch (err) {
+      console.error("Failed to import permissions:", err);
+      error(
+        isCn ? "导入失败" : "Import Failed",
+        isCn ? "无法导入权限数据" : "Failed to import permission data",
+      );
       return false;
     }
   };
@@ -247,10 +387,11 @@ export default function SystemPermissionPanel() {
     return colors[type] || "bg-gray-500/10 text-gray-500";
   };
   const columns = [
-    { key: "id", title: "ID" },
+    { key: "id", title: "ID", sortable: true },
     {
       key: "code",
       title: isCn ? "权限编码" : "Permission Code",
+      sortable: true,
       render: (item: SystemPermissionCode) => (
         <code className="px-2 py-1 bg-muted rounded text-xs">{item.code}</code>
       ),
@@ -258,6 +399,7 @@ export default function SystemPermissionPanel() {
     {
       key: "name",
       title: isCn ? "权限名称" : "Permission Name",
+      sortable: true,
       render: (item: SystemPermissionCode) => (
         <div>
           <div className="font-medium">
@@ -291,7 +433,7 @@ export default function SystemPermissionPanel() {
         </span>
       ),
     },
-    { key: "sortOrder", title: isCn ? "排序" : "Sort Order" },
+    { key: "sortOrder", title: isCn ? "排序" : "Sort Order", sortable: true },
     {
       key: "status",
       title: isCn ? "状态" : "Status",
@@ -318,20 +460,24 @@ export default function SystemPermissionPanel() {
       title: isCn ? "操作" : "Actions",
       render: (item: SystemPermissionCode) => (
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => handleEdit(item)}
-            className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
-            title={isCn ? "编辑" : "Edit"}
-          >
-            <Edit className="w-3.5 h-3.5" />
-          </button>
-          <button
-            onClick={() => handleDelete(item.id)}
-            className="p-1.5 rounded-md border border-border hover:bg-muted hover:text-red-500 transition-colors"
-            title={isCn ? "删除" : "Delete"}
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+          {hasPermission("update") && (
+            <button
+              onClick={() => handleEdit(item)}
+              className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
+              title={isCn ? "编辑" : "Edit"}
+            >
+              <Edit className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {hasPermission("delete") && (
+            <button
+              onClick={() => handleDelete(item.id)}
+              className="p-1.5 rounded-md border border-border hover:bg-muted hover:text-red-500 transition-colors"
+              title={isCn ? "删除" : "Delete"}
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       ),
     },
@@ -343,27 +489,44 @@ export default function SystemPermissionPanel() {
           {isCn ? "权限管理" : "Permission Management"}
         </h1>
         <div className="flex items-center gap-2">
-          <button
-            onClick={handleExport}
-            className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-          >
-            <Download className="w-4 h-4" />
-            {isCn ? "导出" : "Export"}
-          </button>
-          <button
-            onClick={() => setImportOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-          >
-            <Upload className="w-4 h-4" />
-            {isCn ? "导入" : "Import"}
-          </button>
-          <button
-            onClick={handleCreate}
-            className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            {isCn ? "新增权限" : "Add Permission"}
-          </button>
+          {hasPermission("list") && (
+            <button
+              onClick={handleExport}
+              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
+            >
+              <Download className="w-4 h-4" />
+              {isCn ? "导出" : "Export"}
+            </button>
+          )}
+          {hasPermission("update") && (
+            <button
+              onClick={() => setImportOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
+            >
+              <Upload className="w-4 h-4" />
+              {isCn ? "导入" : "Import"}
+            </button>
+          )}
+          {hasPermission("delete") && selectedRowKeys.length > 0 && (
+            <button
+              onClick={handleBatchDelete}
+              className="flex items-center gap-2 px-4 py-2 border border-red-500 text-red-500 rounded-lg text-sm font-medium hover:bg-red-500/10 transition-colors"
+            >
+              <Trash2 className="w-4 h-4" />
+              {isCn
+                ? `删除 (${selectedRowKeys.length})`
+                : `Delete (${selectedRowKeys.length})`}
+            </button>
+          )}
+          {hasPermission("create") && (
+            <button
+              onClick={handleCreate}
+              className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              {isCn ? "新增权限" : "Add Permission"}
+            </button>
+          )}
         </div>
       </div>
       <DataTable
@@ -376,6 +539,9 @@ export default function SystemPermissionPanel() {
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
         emptyText={isCn ? "暂无数据" : "No data"}
+        selectable
+        selectedRowKeys={selectedRowKeys}
+        onSelect={setSelectedRowKeys}
       />
       <PupopModalWindow
         open={modalOpen}
@@ -409,6 +575,8 @@ export default function SystemPermissionPanel() {
         submitText={isCn ? "关闭" : "Close"}
         submitTextEn="Close"
       />
+      {confirmDialog}
+      {toastContainer}
     </div>
   );
 }

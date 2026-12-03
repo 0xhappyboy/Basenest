@@ -28,33 +28,79 @@ export default function SystemCreditRatePanel() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const [total, setTotal] = useState(0);
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        // Fetch models
-        const modelsData = await get<AiModel[]>(API_PATHS.aiModel.list);
-        if (modelsData) {
-          const modelMap = new Map<number, AiModel>();
-          modelsData.forEach((m) => modelMap.set(m.id, m));
-          setModels(modelMap);
-        }
-        // Fetch credit rates
-        const ratesData = await get<CreditRate[]>(
-          API_PATHS.aiModelCreditRate.list,
-        );
-        if (ratesData) {
-          setRates(ratesData);
-          setTotal(ratesData.length);
-        }
-      } catch (error) {
-        console.error("Failed to load data:", error);
-      } finally {
-        setLoading(false);
+  const [userPermissions, setUserPermissions] = useState<Set<string>>(
+    new Set(),
+  );
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const modelsData = await get<AiModel[]>(API_PATHS.aiModel.list);
+      if (modelsData) {
+        const modelMap = new Map<number, AiModel>();
+        modelsData.forEach((m) => modelMap.set(m.id, m));
+        setModels(modelMap);
       }
-    };
-    fetchData();
+      const ratesData = await get<CreditRate[]>(
+        API_PATHS.aiModelCreditRate.list,
+      );
+      if (ratesData) {
+        setRates(ratesData);
+        setTotal(ratesData.length);
+      }
+    } catch (error) {
+      console.error("Failed to load data:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const loadUserPermissions = async () => {
+    try {
+      const token = localStorage.getItem("auth_token");
+      if (!token) return;
+      const verifyResult = await get<{ code: number; userId?: number }>(
+        API_PATHS.auth.verify,
+      );
+      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId) {
+        return;
+      }
+      const userId = verifyResult.userId;
+      const userResult = await get<{ isSuper?: number }>(
+        API_PATHS.systemUser.byId(userId),
+      );
+      if (!userResult) return;
+      const isSuper = userResult.isSuper === 1;
+      if (isSuper) {
+        setUserPermissions(new Set(["*"]));
+        return;
+      }
+      const rolesResult = await get<{ id: number }[]>(
+        API_PATHS.systemUser.roleDetails(userId),
+      );
+      if (!rolesResult) return;
+      const allPerms = new Set<string>();
+      for (const role of rolesResult) {
+        const rolePerms = await get<string[]>(
+          API_PATHS.systemRole.permissions(role.id),
+        );
+        if (rolePerms) {
+          rolePerms.forEach((p) => allPerms.add(p));
+        }
+      }
+      setUserPermissions(allPerms);
+    } catch (err) {
+      console.error("Failed to load user permissions:", err);
+    }
+  };
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadData();
+    loadUserPermissions();
   }, [page, pageSize]);
+  const hasPermission = (operation: string) => {
+    if (userPermissions.has("*")) return true;
+    const basePerm = "system:economy:credit-rate";
+    return userPermissions.has(`${basePerm}:${operation}`);
+  };
   const getModelName = (modelId: number) => {
     const model = models.get(modelId);
     return model
@@ -121,12 +167,14 @@ export default function SystemCreditRatePanel() {
       title: isCn ? "操作" : "Actions",
       render: (item: CreditRate) => (
         <div className="flex items-center gap-2">
-          <button
-            className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
-            title={isCn ? "编辑" : "Edit"}
-          >
-            <Edit className="w-3.5 h-3.5" />
-          </button>
+          {hasPermission("update") && (
+            <button
+              className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
+              title={isCn ? "编辑" : "Edit"}
+            >
+              <Edit className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
       ),
     },
@@ -137,10 +185,12 @@ export default function SystemCreditRatePanel() {
         <h1 className="text-lg font-semibold text-foreground">
           {isCn ? "积分汇率" : "Credit Rate"}
         </h1>
-        <button className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors">
-          <Plus className="w-4 h-4" />
-          {isCn ? "新增汇率" : "Add Rate"}
-        </button>
+        {hasPermission("create") && (
+          <button className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors">
+            <Plus className="w-4 h-4" />
+            {isCn ? "新增汇率" : "Add Rate"}
+          </button>
+        )}
       </div>
       <DataTable
         columns={columns}

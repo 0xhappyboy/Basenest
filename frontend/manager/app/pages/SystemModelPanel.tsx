@@ -33,6 +33,47 @@ export default function SystemModelPanel() {
   const [pageSize, setPageSize] = useState(50);
   const [total, setTotal] = useState(0);
   const [modalityFilter, setModalityFilter] = useState("");
+  const [userPermissions, setUserPermissions] = useState<Set<string>>(
+    new Set(),
+  );
+  const loadUserPermissions = async () => {
+    try {
+      const token = localStorage.getItem("auth_token");
+      if (!token) return;
+      const verifyResult = await get<{ code: number; userId?: number }>(
+        API_PATHS.auth.verify,
+      );
+      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId) {
+        return;
+      }
+      const userId = verifyResult.userId;
+      const userResult = await get<{ isSuper?: number }>(
+        API_PATHS.systemUser.byId(userId),
+      );
+      if (!userResult) return;
+      const isSuper = userResult.isSuper === 1;
+      if (isSuper) {
+        setUserPermissions(new Set(["*"]));
+        return;
+      }
+      const rolesResult = await get<{ id: number }[]>(
+        API_PATHS.systemUser.roleDetails(userId),
+      );
+      if (!rolesResult) return;
+      const allPerms = new Set<string>();
+      for (const role of rolesResult) {
+        const rolePerms = await get<string[]>(
+          API_PATHS.systemRole.permissions(role.id),
+        );
+        if (rolePerms) {
+          rolePerms.forEach((p) => allPerms.add(p));
+        }
+      }
+      setUserPermissions(allPerms);
+    } catch (err) {
+      console.error("Failed to load user permissions:", err);
+    }
+  };
   useEffect(() => {
     const fetchVendors = async () => {
       try {
@@ -49,6 +90,8 @@ export default function SystemModelPanel() {
       }
     };
     fetchVendors();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadUserPermissions();
   }, []);
   useEffect(() => {
     const fetchModels = async () => {
@@ -74,6 +117,11 @@ export default function SystemModelPanel() {
     };
     fetchModels();
   }, [page, pageSize, modalityFilter]);
+  const hasPermission = (operation: string) => {
+    if (userPermissions.has("*")) return true;
+    const basePerm = "system:vendor:model";
+    return userPermissions.has(`${basePerm}:${operation}`);
+  };
   const getVendorName = (vendorId: number) => {
     const vendor = vendors.get(vendorId);
     if (!vendor) return "-";
