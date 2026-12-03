@@ -12,11 +12,11 @@
         <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
     </resultMap>
 
-    <insert id="insert" useGeneratedKeys="true" keyProperty="systemRolePermissionDO.id">
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO t_sys_role_permissions (role_id, permission_code, status)
-        VALUES (#{systemRolePermissionDO.roleId},
-                #{systemRolePermissionDO.permissionCode},
-                #{systemRolePermissionDO.status})
+        VALUES (#{roleId},
+                #{permissionCode},
+                #{status})
     </insert>
 
     <select id="selectByRoleId" resultMap="BaseResultMap">

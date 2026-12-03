@@ -94,22 +94,25 @@ export default function Sidebar({
     menus: MenuNode[],
     permissions: string[],
   ): MenuNode[] => {
-    return menus
-      .filter((menu) => {
-        if (!menu.permission) return true;
-        return permissions.includes(menu.permission);
-      })
-      .map((menu) => ({
-        ...menu,
-        children: menu.children
-          ? filterMenusByPermission(menu.children, permissions)
-          : [],
-      }))
-      .filter((menu) => {
-        if (menu.children && menu.children.length > 0) return true;
-        if (!menu.permission) return true;
-        return permissions.includes(menu.permission);
-      });
+    // Step 1: Filter leaf menus by permission
+    const leafMenus = menus.filter((m) => m.level > 1);
+    const parentMenus = menus.filter((m) => m.level === 1);
+    const filteredLeafMenus = leafMenus.filter((menu) => {
+      if (!menu.permission) return true;
+      return permissions.includes(menu.permission);
+    });
+    // Step 2: Get parent IDs that have at least one visible child
+    const visibleParentIds = new Set<number>();
+    filteredLeafMenus.forEach((menu) => {
+      visibleParentIds.add(menu.parentId);
+    });
+    // Step 3: Filter parent menus - only keep those with visible children
+    const filteredParentMenus = parentMenus.filter((menu) =>
+      visibleParentIds.has(menu.id),
+    );
+    // Step 4: Combine and rebuild tree
+    const allFilteredMenus = [...filteredParentMenus, ...filteredLeafMenus];
+    return buildMenuTree(allFilteredMenus);
   };
   useEffect(() => {
     const fetchMenus = async () => {
@@ -158,9 +161,10 @@ export default function Sidebar({
           let filteredMenus = menusResult;
           if (!isSuper) {
             filteredMenus = filterMenusByPermission(menusResult, permissions);
+          } else {
+            filteredMenus = buildMenuTree(menusResult);
           }
-          const tree = buildMenuTree(filteredMenus);
-          setMenuTree(tree);
+          setMenuTree(filteredMenus);
           const flattenTree = (
             nodes: MenuNode[],
           ): {
@@ -180,7 +184,7 @@ export default function Sidebar({
             ]);
           };
           if (onMenuTreeLoaded) {
-            onMenuTreeLoaded(flattenTree(tree));
+            onMenuTreeLoaded(flattenTree(filteredMenus));
           }
         }
       } catch (error) {
@@ -222,7 +226,7 @@ export default function Sidebar({
       hasChildren && node.children!.some((c) => c.code === activeId);
     const open = isExpanded(node.code);
     const baseClass =
-      "w-full flex items-center justify-between gap-1.5 px-2 py-1 rounded text-xs cursor-pointer";
+      "w-full flex items-center justify-between gap-1.5 px-2 py-1.5 rounded text-sm cursor-pointer";
     const stateClass = isActive
       ? "bg-foreground text-background font-medium"
       : isParentActive
@@ -239,9 +243,9 @@ export default function Sidebar({
           <span className="truncate">{getLabel(node)}</span>
           {hasChildren &&
             (open ? (
-              <ChevronDown className="w-3 h-3 shrink-0" />
+              <ChevronDown className="w-3.5 h-3.5 shrink-0" />
             ) : (
-              <ChevronRight className="w-3 h-3 shrink-0" />
+              <ChevronRight className="w-3.5 h-3.5 shrink-0" />
             ))}
         </button>
         {hasChildren && open && (
@@ -256,12 +260,12 @@ export default function Sidebar({
     return (
       <aside className="h-full w-48 shrink-0 border-r border-border bg-background flex flex-col">
         <div className="px-2.5 py-2 border-b border-border">
-          <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
             {isCn ? "菜单" : "Menu"}
           </span>
         </div>
         <div className="flex-1 flex items-center justify-center">
-          <span className="text-xs text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             {isCn ? "加载中..." : "Loading..."}
           </span>
         </div>
@@ -271,7 +275,7 @@ export default function Sidebar({
   return (
     <aside className="h-full w-48 shrink-0 border-r border-border bg-background flex flex-col">
       <div className="px-2.5 py-2 border-b border-border">
-        <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+        <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
           {isCn ? "菜单" : "Menu"}
         </span>
       </div>

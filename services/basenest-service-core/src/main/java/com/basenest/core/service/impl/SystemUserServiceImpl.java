@@ -75,9 +75,15 @@ public class SystemUserServiceImpl implements ISystemUserService {
         if (existing != null) {
             throw new IllegalArgumentException("Username already exists: " + user.getUsername());
         }
+        // Hash password before storing
+        if (user.getPassword() != null && !user.getPassword().isEmpty()) {
+            user.setPassword(passwordEncoder.encode(user.getPassword()));
+        }
         if (user.getIsSuper() == null) user.setIsSuper(0);
         if (user.getStatus() == null) user.setStatus(1);
         if (user.getIsDeleted() == null) user.setIsDeleted(0);
+        if (user.getLoginFailCount() == null) user.setLoginFailCount(0);
+        if (user.getGender() == null) user.setGender(0);
         systemUserMapper.insert(user);
         return user.getId();
     }

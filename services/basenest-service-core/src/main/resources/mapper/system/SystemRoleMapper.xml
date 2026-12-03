@@ -10,8 +10,6 @@
         <result column="code" property="code" jdbcType="VARCHAR"/>
         <result column="description" property="description" jdbcType="VARCHAR"/>
         <result column="description_en" property="descriptionEn" jdbcType="VARCHAR"/>
-        <result column="data_scope" property="dataScope" jdbcType="TINYINT"/>
-        <result column="is_system" property="isSystem" jdbcType="TINYINT"/>
         <result column="sort_order" property="sortOrder" jdbcType="INTEGER"/>
         <result column="status" property="status" jdbcType="TINYINT"/>
         <result column="is_deleted" property="isDeleted" jdbcType="TINYINT"/>
@@ -22,11 +20,10 @@
     <insert id="insert" useGeneratedKeys="true" keyProperty="systemRoleDO.id">
         INSERT INTO t_sys_role (
             name, name_en, code, description, description_en,
-            data_scope, is_system, sort_order, status, is_deleted
+            sort_order, status, is_deleted
         ) VALUES (
                      #{systemRoleDO.name}, #{systemRoleDO.nameEn}, #{systemRoleDO.code},
                      #{systemRoleDO.description}, #{systemRoleDO.descriptionEn},
-                     #{systemRoleDO.dataScope}, #{systemRoleDO.isSystem},
                      #{systemRoleDO.sortOrder}, #{systemRoleDO.status}, #{systemRoleDO.isDeleted}
                  )
     </insert>
@@ -50,7 +47,6 @@
             code           = #{systemRoleDO.code},
             description    = #{systemRoleDO.description},
             description_en = #{systemRoleDO.descriptionEn},
-            data_scope     = #{systemRoleDO.dataScope},
             sort_order     = #{systemRoleDO.sortOrder},
             status         = #{systemRoleDO.status}
         WHERE id = #{systemRoleDO.id}

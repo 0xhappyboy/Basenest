@@ -12,9 +12,9 @@
         <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
     </resultMap>
 
-    <insert id="insert" useGeneratedKeys="true" keyProperty="systemUserRoleDO.id">
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO t_sys_user_role (user_id, role_id, status)
-        VALUES (#{systemUserRoleDO.userId}, #{systemUserRoleDO.roleId}, #{systemUserRoleDO.status})
+        VALUES (#{userId}, #{roleId}, #{status})
     </insert>
 
     <select id="selectByUserId" resultMap="BaseResultMap">

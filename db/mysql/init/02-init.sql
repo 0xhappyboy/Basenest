@@ -121,8 +121,6 @@ CREATE TABLE
         `code` VARCHAR(64) NOT NULL COMMENT 'Role code',
         `description` VARCHAR(255) DEFAULT NULL COMMENT 'Role description',
         `description_en` VARCHAR(255) DEFAULT NULL COMMENT 'Role description (English)',
-        `data_scope` TINYINT NOT NULL DEFAULT 1 COMMENT 'Data scope',
-        `is_system` TINYINT NOT NULL DEFAULT 0 COMMENT 'Is system built-in',
         `sort_order` INT NOT NULL DEFAULT 0 COMMENT 'Display sort order',
         `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status',
         `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT 'Soft delete',
@@ -132,7 +130,6 @@ CREATE TABLE
         UNIQUE KEY `uk_code` (`code`),
         KEY `idx_status` (`status`),
         KEY `idx_is_deleted` (`is_deleted`),
-        KEY `idx_is_system` (`is_system`),
         KEY `idx_sort_order` (`sort_order`)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'System role table';
 
@@ -271,12 +268,13 @@ UPDATE `nickname` =
 VALUES
     (`nickname`);
 
+-- System role initialization data
 INSERT INTO
-    `t_sys_role` (`id`, `name`, `name_en`, `code`, `description`, `description_en`, `data_scope`, `is_system`, `sort_order`, `status`, `is_deleted`)
+    `t_sys_role` (`id`, `name`, `name_en`, `code`, `description`, `description_en`, `sort_order`, `status`, `is_deleted`)
 VALUES
-    (1, '超级管理员', 'Super Admin', 'SUPER_ADMIN', '拥有完全控制权的超级管理员', 'Super administrator with full control', 1, 1, 1, 1, 0),
-    (2, '管理员', 'Admin', 'ADMIN', '日常运营管理员', 'Administrator for daily operations', 2, 1, 2, 1, 0),
-    (3, '普通用户', 'User', 'USER', '只读访问的普通用户', 'Normal user with read-only access', 3, 1, 3, 1, 0) ON DUPLICATE KEY
+    (1, '超级管理员', 'Super Admin', 'SUPER_ADMIN', '拥有完全控制权的超级管理员', 'Super administrator with full control', 1, 1, 0),
+    (2, '管理员', 'Admin', 'ADMIN', '日常运营管理员', 'Administrator for daily operations', 2, 1, 0),
+    (3, '普通用户', 'User', 'USER', '只读访问的普通用户', 'Normal user with read-only access', 3, 1, 0) ON DUPLICATE KEY
 UPDATE `name` =
 VALUES
     (`name`);

@@ -25,8 +25,6 @@ public class SystemRoleDO {
     private String code;
     private String description;
     private String descriptionEn;
-    private Integer dataScope;
-    private Integer isSystem;
     private Integer sortOrder;
     private Integer status;
     private Integer isDeleted;

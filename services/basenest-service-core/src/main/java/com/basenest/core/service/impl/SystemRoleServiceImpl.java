@@ -40,10 +40,8 @@ public class SystemRoleServiceImpl implements ISystemRoleService {
         if (existing != null) {
             throw new IllegalArgumentException("Role code already exists: " + role.getCode());
         }
-        if (role.getIsSystem() == null) role.setIsSystem(0);
         if (role.getStatus() == null) role.setStatus(1);
         if (role.getIsDeleted() == null) role.setIsDeleted(0);
-        if (role.getDataScope() == null) role.setDataScope(1);
         systemRoleMapper.insert(role);
         return role.getId();
     }
@@ -70,14 +68,8 @@ public class SystemRoleServiceImpl implements ISystemRoleService {
 
     @Override
     public boolean deleteRole(Long id) {
-        SystemRoleDO role = systemRoleMapper.selectById(id);
-        if (role != null && role.getIsSystem() != null && role.getIsSystem() == 1) {
-            throw new IllegalStateException("Cannot delete built-in role: " + role.getCode());
-        }
         return systemRoleMapper.delete(id) > 0;
     }
-
-    // ----- role-permission -----
 
     @Override
     public List<String> getPermissionCodesByRoleId(Long roleId) {

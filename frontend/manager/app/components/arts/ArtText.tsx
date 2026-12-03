@@ -1,6 +1,5 @@
 // ArtText.tsx - 修复流光效果，独立颜色更明显
 import React, { useEffect, useState } from "react";
-
 interface ArtTextProps {
   text: string;
   className?: string;
@@ -14,7 +13,6 @@ interface ArtTextProps {
   glowSize?: number;
   align?: "left" | "center" | "right";
 }
-
 const ArtText: React.FC<ArtTextProps> = ({
   text,
   className = "",
@@ -29,7 +27,6 @@ const ArtText: React.FC<ArtTextProps> = ({
   align = "center",
 }) => {
   const [viewWidth, setViewWidth] = useState(800);
-
   useEffect(() => {
     const updateSize = () => {
       const container = document.getElementById("art-text-container");
@@ -43,29 +40,24 @@ const ArtText: React.FC<ArtTextProps> = ({
     window.addEventListener("resize", updateSize);
     return () => window.removeEventListener("resize", updateSize);
   }, []);
-
   const gradId = `art-grad-${Math.random().toString(36).substr(2, 9)}`;
   const canvasHeight = fontSize * 1.1;
   const yPosition = fontSize * 0.85;
-
   const getTextX = () => {
     if (align === "left") return "0%";
     if (align === "right") return "100%";
     return "50%";
   };
-
   const getTextAnchor = () => {
     if (align === "left") return "start";
     if (align === "right") return "end";
     return "middle";
   };
-
   const getJustifyContent = () => {
     if (align === "left") return "flex-start";
     if (align === "right") return "flex-end";
     return "center";
   };
-
   return (
     <div
       id="art-text-container"
@@ -129,5 +121,4 @@ const ArtText: React.FC<ArtTextProps> = ({
     </div>
   );
 };
-
 export default ArtText;
