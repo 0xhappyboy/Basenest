@@ -275,9 +275,24 @@ export default function Sidebar({
           {isCn ? "菜单" : "Menu"}
         </span>
       </div>
-      <nav className="flex-1 overflow-y-auto p-1.5 space-y-0.5">
+      <nav className="flex-1 overflow-y-auto p-1.5 space-y-0.5 sidebar-scrollbar">
         {menuTree.map((node) => renderNode(node, 0))}
       </nav>
+      <style jsx>{`
+        .sidebar-scrollbar::-webkit-scrollbar {
+          width: 5px;
+        }
+        .sidebar-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .sidebar-scrollbar::-webkit-scrollbar-thumb {
+          background: var(--border);
+          border-radius: 5px;
+        }
+        .sidebar-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: var(--muted-foreground);
+        }
+      `}</style>
     </aside>
   );
 }
