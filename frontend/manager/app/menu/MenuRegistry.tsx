@@ -4,11 +4,11 @@ import SystemUserPanel from "../pages/SystemUserPanel";
 import SystemRolePanel from "../pages/SystemRolePanel";
 import SystemMenuPanel from "../pages/SystemMenuPanel";
 import SystemPermissionPanel from "../pages/SystemPermissionPanel";
-import SystemModelPanel from "../pages/SystemModelPanel";
-import SystemBillingPanel from "../pages/SystemBillingPanel";
 import SystemDeptPanel from "../pages/SystemDeptPanel";
 import SystemJobTitlePanel from "../pages/SystemJobTitlePanel";
 import SystemVendorPanel from "../pages/SystemVendorPanel";
+import SystemModelPanel from "../pages/SystemModelPanel";
+import SystemBillingPanel from "../pages/SystemBillingPanel";
 import SystemCurrencyPanel from "../pages/SystemCurrencyPanel";
 import SystemExchangeRatePanel from "../pages/SystemExchangeRatePanel";
 import SystemModelBillingPanel from "../pages/SystemModelBillingPanel";
@@ -29,13 +29,13 @@ export const MENU_COMPONENTS: Record<string, ComponentType> = {
   "system:permission:list": SystemPermissionPanel,
   "system:dept:list": SystemDeptPanel,
   "system:job:list": SystemJobTitlePanel,
-  "system:model:list": SystemModelPanel,
-  "system:billing:list": SystemBillingPanel,
-  "system:vendor:list": SystemVendorPanel,
-  "system:currency:list": SystemCurrencyPanel,
-  "system:exchange-rate:list": SystemExchangeRatePanel,
-  "system:model-billing:list": SystemModelBillingPanel,
-  "system:credit-rate:list": SystemCreditRatePanel,
+  "vendor:list": SystemVendorPanel,
+  "vendor:model:list": SystemModelPanel,
+  "economy:billing:list": SystemBillingPanel,
+  "economy:currency:list": SystemCurrencyPanel,
+  "economy:exchange-rate:list": SystemExchangeRatePanel,
+  "economy:model-billing:list": SystemModelBillingPanel,
+  "economy:credit-rate:list": SystemCreditRatePanel,
   "service:user:list": ServiceUserPanel,
   "service:app:list": ServiceAppPanel,
   "service:tenant:list": ServiceTenantPanel,
