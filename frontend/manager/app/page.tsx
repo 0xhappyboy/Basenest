@@ -7,32 +7,28 @@ import LoginPanel from "./components/LoginPanel";
 import TabPanel from "./components/TabPanel";
 import { ArrowUp } from "lucide-react";
 import { setTokenExpiredCallback } from "./api/client";
-function getInitialAuthState(): {
-  isLoggedIn: boolean;
-  token: string | null;
-  username: string;
-} {
-  if (typeof window === "undefined") {
-    return { isLoggedIn: false, token: null, username: "" };
-  }
-  const token = localStorage.getItem("auth_token");
-  const savedUsername = localStorage.getItem("auth_username");
-  return {
-    isLoggedIn: !!token,
-    token: token,
-    username: savedUsername || "",
-  };
-}
 export default function HomePage() {
-  const initialAuth = getInitialAuthState();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(initialAuth.isLoggedIn);
-  const [authToken, setAuthToken] = useState<string | null>(initialAuth.token);
-  const [username, setUsername] = useState<string>(initialAuth.username);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [authToken, setAuthToken] = useState<string | null>(null);
+  const [username, setUsername] = useState<string>("");
   const [menuTree, setMenuTree] = useState<
     { id: string; name: string; nameEn: string; code: string }[]
   >([]);
+  const [isLoading, setIsLoading] = useState(true);
+  // Check auth state on mount
+  useEffect(() => {
+    const token = localStorage.getItem("auth_token");
+    const savedUsername = localStorage.getItem("auth_username");
+    if (token) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAuthToken(token);
+      setUsername(savedUsername || "");
+      setIsLoggedIn(true);
+    }
+    setIsLoading(false);
+  }, []);
   // Set up token expired callback
   useEffect(() => {
     setTokenExpiredCallback(() => {
@@ -75,6 +71,14 @@ export default function HomePage() {
   ) => {
     setMenuTree(tree);
   };
+  // Show loading state while checking auth
+  if (isLoading) {
+    return (
+      <div className="h-screen bg-background text-foreground flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-muted-foreground/30 border-t-muted-foreground rounded-full animate-spin" />
+      </div>
+    );
+  }
   if (!isLoggedIn) {
     return (
       <div className="h-screen bg-background text-foreground overflow-hidden">
@@ -111,7 +115,6 @@ export default function HomePage() {
           shadow-[0_4px_12px_rgba(0,0,0,0.15)]
           hover:bg-gray-800 hover:shadow-[0_6px_20px_rgba(0,0,0,0.25)]
           active:bg-gray-900
-          transition-all duration-300 ease-in-out
           flex items-center justify-center
           cursor-pointer
           ${

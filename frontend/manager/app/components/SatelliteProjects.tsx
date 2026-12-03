@@ -144,7 +144,7 @@ export default function SatelliteProjects({
           <div
             key={repo.id}
             onClick={() => handleRepoClick(repo)}
-            className={`p-2 rounded transition-all cursor-pointer ${
+            className={`p-2 rounded cursor-pointer ${
               selectedRepoName === repo.name
                 ? "bg-muted border border-border"
                 : "hover:bg-muted"
@@ -169,7 +169,7 @@ export default function SatelliteProjects({
               </div>
               <button
                 onClick={(e) => handleGoToGithub(e, repo.html_url)}
-                className="flex-shrink-0 px-2 py-1 text-[9px] bg-muted border border-border rounded hover:border-muted-foreground transition-colors"
+                className="flex-shrink-0 px-2 py-1 text-[9px] bg-muted border border-border rounded hover:border-muted-foreground"
                 title={isCn ? "前往 GitHub 仓库" : "Go to GitHub repository"}
               >
                 GitHub ↗

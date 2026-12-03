@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { useI18n } from "../providers/I18nProvider";
 import { get, del } from "../api/client";
-import { API_BASE_URL } from "../api/paths";
+import { API_PATHS } from "../api/paths";
 import DataTable from "../components/DataTable";
 import { Plus, Search, Trash2, Edit } from "lucide-react";
 interface ServiceUser {
@@ -29,15 +29,17 @@ export default function ServiceUserPanel() {
     const fetchUsers = async () => {
       try {
         setLoading(true);
-        let url = `${API_BASE_URL}/user/info`;
+        let result;
         if (searchKeyword) {
-          url += `/search?keyword=${encodeURIComponent(searchKeyword)}`;
+          result = await get<ServiceUser[]>(
+            `${API_PATHS.userInfo.search}?keyword=${encodeURIComponent(searchKeyword)}`,
+          );
+        } else {
+          result = await get<ServiceUser[]>(API_PATHS.userInfo.list);
         }
-        const result = await fetch(url);
-        if (result.ok) {
-          const data = await result.json();
-          setUsers(data);
-          setTotal(data.length);
+        if (result) {
+          setUsers(result);
+          setTotal(result.length);
         }
       } catch (error) {
         console.error("Failed to load users:", error);
@@ -59,13 +61,12 @@ export default function ServiceUserPanel() {
     )
       return;
     try {
-      await del(`${API_BASE_URL}/user/info/${id}`);
+      await del(API_PATHS.userInfo.byId(id));
       // Reload
-      const result = await fetch(`${API_BASE_URL}/user/info`);
-      if (result.ok) {
-        const data = await result.json();
-        setUsers(data);
-        setTotal(data.length);
+      const result = await get<ServiceUser[]>(API_PATHS.userInfo.list);
+      if (result) {
+        setUsers(result);
+        setTotal(result.length);
       }
     } catch (error) {
       console.error("Failed to delete user:", error);

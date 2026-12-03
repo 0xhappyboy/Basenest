@@ -28,7 +28,7 @@ import javax.sql.DataSource;
         sqlSessionFactoryRef = "serviceSqlSessionFactory",
         excludeFilters = @ComponentScan.Filter(
                 type = FilterType.REGEX,
-                pattern = "com\\.basenest\\.core\\.dao\\.mapper\\.system\\..*"
+                pattern = "com\\.basenest\\.core\\.dao\\.mapper\\.(system|ai|tenant)\\..*"
         )
 )
 public class ServiceDataSourceConfig {

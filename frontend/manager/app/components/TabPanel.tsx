@@ -217,7 +217,7 @@ export default function TabPanel({ menuTree }: TabPanelProps) {
           {showScrollButtons && (
             <button
               onClick={scrollToStart}
-              className="shrink-0 w-6 flex items-center justify-center border-r border-border bg-muted/50 hover:bg-muted transition-colors"
+              className="shrink-0 w-6 flex items-center justify-center border-r border-border bg-muted/50 hover:bg-muted "
               style={{ height: "40px" }}
             >
               <ChevronLeft className="w-3.5 h-3.5 text-muted-foreground" />
@@ -236,7 +236,7 @@ export default function TabPanel({ menuTree }: TabPanelProps) {
                 key={tab.id}
                 onClick={() => handleTabClick(tab.id)}
                 onContextMenu={(e) => handleContextMenu(e, tab.id)}
-                className={`group flex items-center gap-1 px-4 text-xs font-medium cursor-pointer border-r border-border select-none whitespace-nowrap transition-colors ${
+                className={`group flex items-center gap-1 px-4 text-xs font-medium cursor-pointer border-r border-border select-none whitespace-nowrap ${
                   tab.id === activeMenuId
                     ? "bg-background text-foreground border-t-2 border-t-foreground"
                     : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -245,7 +245,7 @@ export default function TabPanel({ menuTree }: TabPanelProps) {
                 <span>{tab.label}</span>
                 <button
                   onClick={(e) => handleCloseTab(tab.id, e)}
-                  className="p-0.5 rounded-full opacity-0 group-hover:opacity-100 hover:bg-muted-foreground/20 transition-all"
+                  className="p-0.5 rounded-full opacity-0 group-hover:opacity-100 hover:bg-muted-foreground/20"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -256,7 +256,7 @@ export default function TabPanel({ menuTree }: TabPanelProps) {
           {showScrollButtons && (
             <button
               onClick={scrollToEnd}
-              className="shrink-0 w-6 flex items-center justify-center border-l border-border bg-muted/50 hover:bg-muted transition-colors"
+              className="shrink-0 w-6 flex items-center justify-center border-l border-border bg-muted/50 hover:bg-muted "
               style={{ height: "40px" }}
             >
               <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
@@ -283,26 +283,26 @@ export default function TabPanel({ menuTree }: TabPanelProps) {
         >
           <button
             onClick={handleCloseCurrent}
-            className="w-full px-3 py-1.5 text-left text-xs text-foreground hover:bg-muted transition-colors"
+            className="w-full px-3 py-1.5 text-left text-xs text-foreground hover:bg-muted"
           >
             {isCn ? "关闭当前" : "Close Current"}
           </button>
           <button
             onClick={handleCloseOthers}
-            className="w-full px-3 py-1.5 text-left text-xs text-foreground hover:bg-muted transition-colors"
+            className="w-full px-3 py-1.5 text-left text-xs text-foreground hover:bg-muted"
           >
             {isCn ? "关闭其他" : "Close Others"}
           </button>
           <button
             onClick={handleCloseRight}
-            className="w-full px-3 py-1.5 text-left text-xs text-foreground hover:bg-muted transition-colors"
+            className="w-full px-3 py-1.5 text-left text-xs text-foreground hover:bg-muted"
           >
             {isCn ? "关闭右侧" : "Close Right"}
           </button>
           <div className="my-1 border-t border-border" />
           <button
             onClick={handleCloseAll}
-            className="w-full px-3 py-1.5 text-left text-xs text-red-500 hover:bg-muted transition-colors"
+            className="w-full px-3 py-1.5 text-left text-xs text-red-500 hover:bg-muted"
           >
             {isCn ? "关闭全部" : "Close All"}
           </button>

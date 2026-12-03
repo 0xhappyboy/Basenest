@@ -152,7 +152,7 @@ export default function Header({
           <button
             type="button"
             onClick={onToggleSidebar}
-            className="p-1.5 rounded-lg border border-border hover:border-muted-foreground transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg border border-border hover:border-muted-foreground cursor-pointer"
             aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
             title={
               sidebarOpen
@@ -186,7 +186,7 @@ export default function Header({
             <button
               type="button"
               onClick={handleXClick}
-              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground cursor-pointer"
               aria-label="X (Twitter)"
               title={isZh ? "访问 X 账号" : "Visit X account"}
             >
@@ -197,7 +197,7 @@ export default function Header({
             <button
               type="button"
               onClick={handleYouTubeClick}
-              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground cursor-pointer"
               aria-label="YouTube"
               title={isZh ? "访问 YouTube 频道" : "Visit YouTube channel"}
             >
@@ -208,7 +208,7 @@ export default function Header({
             <button
               type="button"
               onClick={handleHuggingFaceClick}
-              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground cursor-pointer"
               aria-label="Hugging Face"
               title={isZh ? "访问 Hugging Face" : "Visit Hugging Face"}
             >
@@ -219,7 +219,7 @@ export default function Header({
             <button
               type="button"
               onClick={handleFacebookClick}
-              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground cursor-pointer"
               aria-label="Facebook"
               title={isZh ? "加入 Facebook 群组" : "Join Facebook group"}
             >
@@ -230,7 +230,7 @@ export default function Header({
             <button
               type="button"
               onClick={handleRedditClick}
-              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground cursor-pointer"
               aria-label="Reddit"
               title={isZh ? "加入 Reddit 社区" : "Join Reddit community"}
             >
@@ -245,7 +245,7 @@ export default function Header({
             >
               <button
                 type="button"
-                className="p-1.5 rounded-lg border border-border hover:border-muted-foreground transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg border border-border hover:border-muted-foreground cursor-pointer"
                 aria-label="WeChat"
                 title={isZh ? "微信" : "WeChat"}
               >
@@ -281,7 +281,7 @@ export default function Header({
             >
               <button
                 type="button"
-                className="p-1.5 rounded-lg border border-border hover:border-muted-foreground transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg border border-border hover:border-muted-foreground cursor-pointer"
                 aria-label="QQ"
                 title={isZh ? "QQ" : "QQ"}
               >
@@ -313,7 +313,7 @@ export default function Header({
             <button
               type="button"
               onClick={handleGithubClick}
-              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground cursor-pointer"
               aria-label="GitHub"
               title={isZh ? "访问 GitHub 组织" : "Visit GitHub organization"}
             >
@@ -324,7 +324,7 @@ export default function Header({
             <button
               type="button"
               onClick={handleBlueskyClick}
-              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground cursor-pointer"
               aria-label="Bluesky"
               title={isZh ? "访问 Bluesky 账号" : "Visit Bluesky account"}
             >
@@ -335,7 +335,7 @@ export default function Header({
             <button
               type="button"
               onClick={handleMediumClick}
-              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground cursor-pointer"
               aria-label="Medium"
               title={isZh ? "访问 Medium 博客" : "Visit Medium blog"}
             >
@@ -346,7 +346,7 @@ export default function Header({
             <button
               type="button"
               onClick={handleDiscordClick}
-              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground cursor-pointer"
               aria-label="Discord"
               title={isZh ? "加入 Discord 社区" : "Join Discord community"}
             >
@@ -357,7 +357,7 @@ export default function Header({
             <button
               type="button"
               onClick={handleTelegramClick}
-              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg border border-border hover:border-muted-foreground cursor-pointer"
               aria-label="Telegram"
               title={isZh ? "加入 Telegram 群组" : "Join Telegram group"}
             >
@@ -367,7 +367,7 @@ export default function Header({
           <button
             type="button"
             onClick={toggleTheme}
-            className="p-1.5 rounded-lg border border-border hover:border-muted-foreground transition-colors cursor-pointer"
+            className="p-1.5 rounded-lg border border-border hover:border-muted-foreground cursor-pointer"
             aria-label="Toggle theme"
           >
             {theme === "dark" ? (
@@ -383,7 +383,7 @@ export default function Header({
           >
             <button
               type="button"
-              className="px-3 py-1 rounded-lg border border-border hover:border-muted-foreground transition-colors cursor-pointer text-sm font-medium text-muted-foreground flex items-center gap-1"
+              className="px-3 py-1 rounded-lg border border-border hover:border-muted-foreground cursor-pointer text-sm font-medium text-muted-foreground flex items-center gap-1"
             >
               <Globe className="w-3.5 h-3.5" />
               {isZh ? "CN" : "EN"}
@@ -401,7 +401,7 @@ export default function Header({
                     setLocale("cn");
                     setShowLangDropdown(false);
                   }}
-                  className="block w-full text-left px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                  className="block w-full text-left px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
                 >
                   中文
                 </button>
@@ -411,7 +411,7 @@ export default function Header({
                     setLocale("en");
                     setShowLangDropdown(false);
                   }}
-                  className="block w-full text-left px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                  className="block w-full text-left px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
                 >
                   English
                 </button>
@@ -427,7 +427,7 @@ export default function Header({
             >
               <button
                 type="button"
-                className="w-8 h-8 rounded-full bg-muted border border-border hover:border-muted-foreground transition-colors cursor-pointer flex items-center justify-center overflow-hidden"
+                className="w-8 h-8 rounded-full bg-muted border border-border hover:border-muted-foreground cursor-pointer flex items-center justify-center overflow-hidden"
                 aria-label="User menu"
                 title={username}
               >
@@ -450,7 +450,7 @@ export default function Header({
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     {isZh ? "退出登录" : "Sign out"}

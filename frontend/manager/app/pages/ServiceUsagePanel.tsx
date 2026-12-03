@@ -1,8 +1,10 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useI18n } from "../providers/I18nProvider";
-import { API_BASE_URL } from "../api/paths";
+import { get } from "../api/client";
+import { API_PATHS } from "../api/paths";
 import DataTable from "../components/DataTable";
+
 interface UsageRecord {
   id: number;
   userId: number;
@@ -16,6 +18,7 @@ interface UsageRecord {
   success: number;
   createdAt: string;
 }
+
 export default function ServiceUsagePanel() {
   const { locale } = useI18n();
   const isCn = locale === "cn";
@@ -24,15 +27,15 @@ export default function ServiceUsagePanel() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const [total, setTotal] = useState(0);
+
   useEffect(() => {
     const fetchUsages = async () => {
       try {
         setLoading(true);
-        const result = await fetch(`${API_BASE_URL}/user/llm/usage`);
-        if (result.ok) {
-          const data = await result.json();
-          setUsages(data);
-          setTotal(data.length);
+        const result = await get<UsageRecord[]>(API_PATHS.userLlmUsage.list);
+        if (result) {
+          setUsages(result);
+          setTotal(result.length);
         }
       } catch (error) {
         console.error("Failed to load usages:", error);
@@ -42,6 +45,7 @@ export default function ServiceUsagePanel() {
     };
     fetchUsages();
   }, [page, pageSize]);
+
   const getKindBadge = (kind: string) => {
     const colors: Record<string, string> = {
       chat: "bg-blue-500/10 text-blue-500",
@@ -51,6 +55,7 @@ export default function ServiceUsagePanel() {
     };
     return colors[kind] || "bg-gray-500/10 text-gray-500";
   };
+
   const columns = [
     { key: "id", title: "ID" },
     { key: "userId", title: isCn ? "用户ID" : "User ID" },
@@ -102,6 +107,7 @@ export default function ServiceUsagePanel() {
       render: (item: UsageRecord) => new Date(item.createdAt).toLocaleString(),
     },
   ];
+
   return (
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
@@ -109,6 +115,7 @@ export default function ServiceUsagePanel() {
           {isCn ? "用量统计" : "Usage Statistics"}
         </h1>
       </div>
+
       <DataTable
         columns={columns}
         data={usages}

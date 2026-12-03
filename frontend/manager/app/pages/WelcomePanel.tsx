@@ -95,16 +95,12 @@ export default function WelcomePanel() {
         // Fetch menus
         const menus = await get<SystemMenu[]>(API_PATHS.systemMenu.list);
         // Fetch models
-        const models = await get<AiModel[]>(
-          `${API_PATHS.systemMenu.list.replace("/menu", "/ai/model")}`,
-        );
+        const models = await get<AiModel[]>(API_PATHS.aiModel.list);
         // Fetch vendors
-        const vendors = await get<AiVendor[]>(
-          `${API_PATHS.systemMenu.list.replace("/menu", "/ai/vendor")}`,
-        );
+        const vendors = await get<AiVendor[]>(API_PATHS.aiVendor.list);
         // Fetch currencies
         const currencies = await get<CurrencyExchangeRate[]>(
-          `${API_PATHS.systemMenu.list.replace("/menu", "/currency-exchange-rate")}`,
+          API_PATHS.aiCurrencyRate.list,
         );
         setStats({
           totalUsers: users?.length || 0,
@@ -292,7 +288,7 @@ export default function WelcomePanel() {
         {statsCards.map((card, index) => (
           <div
             key={index}
-            className="group relative overflow-hidden p-6 rounded-xl bg-card border border-border shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1"
+            className="relative overflow-hidden p-6 rounded-xl bg-card border border-border shadow-sm hover:shadow-md"
           >
             <div className="flex items-start justify-between">
               <div>
@@ -321,9 +317,7 @@ export default function WelcomePanel() {
                   </div>
                 )}
               </div>
-              <div
-                className={`p-3 rounded-xl ${card.bgColor} ${card.color} group-hover:scale-110 transition-transform`}
-              >
+              <div className={`p-3 rounded-xl ${card.bgColor} ${card.color}`}>
                 {card.icon}
               </div>
             </div>
@@ -386,7 +380,7 @@ export default function WelcomePanel() {
                 </div>
                 <div className="h-2 bg-muted rounded-full overflow-hidden">
                   <div
-                    className={`h-full rounded-full transition-all duration-500 ${
+                    className={`h-full rounded-full ${
                       item.status === "healthy"
                         ? "bg-green-500"
                         : "bg-yellow-500"
@@ -436,7 +430,7 @@ export default function WelcomePanel() {
             ].map((activity, index) => (
               <div
                 key={index}
-                className="flex items-center gap-3 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors"
+                className="flex items-center gap-3 p-3 rounded-lg bg-muted/30 hover:bg-muted/50"
               >
                 <div className="p-2 rounded-lg bg-background">
                   {activity.icon}
@@ -479,7 +473,7 @@ export default function WelcomePanel() {
         ].map((feature, index) => (
           <div
             key={index}
-            className="p-6 rounded-xl bg-gradient-to-br from-card to-muted/30 border border-border text-center hover:shadow-md transition-shadow"
+            className="p-6 rounded-xl bg-gradient-to-br from-card to-muted/30 border border-border text-center hover:shadow-md"
           >
             <div className="flex justify-center mb-4">{feature.icon}</div>
             <h4 className="font-semibold text-foreground mb-2">

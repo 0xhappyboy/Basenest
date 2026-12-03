@@ -147,7 +147,7 @@ export default function LoginPanel({ onLogin }: LoginPanelProps) {
         <button
           type="button"
           onClick={toggleTheme}
-          className="p-1.5 rounded-lg border border-border hover:border-muted-foreground transition-colors cursor-pointer"
+          className="p-1.5 rounded-lg border border-border hover:border-muted-foreground cursor-pointer"
           aria-label="Toggle theme"
         >
           {theme === "dark" ? (
@@ -163,7 +163,7 @@ export default function LoginPanel({ onLogin }: LoginPanelProps) {
         >
           <button
             type="button"
-            className="px-3 py-1 rounded-lg border border-border hover:border-muted-foreground transition-colors cursor-pointer text-sm font-medium text-muted-foreground flex items-center gap-1"
+            className="px-3 py-1 rounded-lg border border-border hover:border-muted-foreground cursor-pointer text-sm font-medium text-muted-foreground flex items-center gap-1"
           >
             <Globe className="w-3.5 h-3.5" />
             {isCn ? "CN" : "EN"}
@@ -181,7 +181,7 @@ export default function LoginPanel({ onLogin }: LoginPanelProps) {
                   setLocale("cn");
                   setShowLangDropdown(false);
                 }}
-                className="block w-full text-left px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                className="block w-full text-left px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
               >
                 中文
               </button>
@@ -191,7 +191,7 @@ export default function LoginPanel({ onLogin }: LoginPanelProps) {
                   setLocale("en");
                   setShowLangDropdown(false);
                 }}
-                className="block w-full text-left px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                className="block w-full text-left px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
               >
                 English
               </button>
@@ -228,7 +228,7 @@ export default function LoginPanel({ onLogin }: LoginPanelProps) {
                 setActiveTab("login");
                 setErrorMessage("");
               }}
-              className={`flex-1 py-3 text-sm font-medium transition-colors cursor-pointer ${
+              className={`flex-1 py-3 text-sm font-medium cursor-pointer ${
                 activeTab === "login"
                   ? "text-foreground border-b-2 border-foreground"
                   : "text-muted-foreground hover:text-foreground"
@@ -242,7 +242,7 @@ export default function LoginPanel({ onLogin }: LoginPanelProps) {
                 setActiveTab("register");
                 setErrorMessage("");
               }}
-              className={`flex-1 py-3 text-sm font-medium transition-colors cursor-pointer ${
+              className={`flex-1 py-3 text-sm font-medium cursor-pointer ${
                 activeTab === "register"
                   ? "text-foreground border-b-2 border-foreground"
                   : "text-muted-foreground hover:text-foreground"
@@ -274,7 +274,7 @@ export default function LoginPanel({ onLogin }: LoginPanelProps) {
                       onChange={(e) => setLoginUsername(e.target.value)}
                       onKeyDown={handleKeyDown}
                       placeholder={isCn ? "请输入用户名" : "Enter username"}
-                      className="w-full pl-9 pr-3 py-2.5 text-sm bg-muted/50 border border-border rounded-lg text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-foreground/20 focus:border-foreground/30 transition-colors"
+                      className="w-full pl-9 pr-3 py-2.5 text-sm bg-muted/50 border border-border rounded-lg text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-foreground/20 focus:border-foreground/30 "
                     />
                   </div>
                 </div>
@@ -291,12 +291,12 @@ export default function LoginPanel({ onLogin }: LoginPanelProps) {
                       onChange={(e) => setLoginPassword(e.target.value)}
                       onKeyDown={handleKeyDown}
                       placeholder={isCn ? "请输入密码" : "Enter password"}
-                      className="w-full pl-9 pr-10 py-2.5 text-sm bg-muted/50 border border-border rounded-lg text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-foreground/20 focus:border-foreground/30 transition-colors"
+                      className="w-full pl-9 pr-10 py-2.5 text-sm bg-muted/50 border border-border rounded-lg text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-foreground/20 focus:border-foreground/30 "
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                     >
                       {showPassword ? (
                         <EyeOff className="w-4 h-4" />
@@ -311,7 +311,7 @@ export default function LoginPanel({ onLogin }: LoginPanelProps) {
                   type="button"
                   onClick={handleLogin}
                   disabled={!isLoginValid || isLoading}
-                  className={`w-full py-2.5 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+                  className={`w-full py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 ${
                     isLoginValid && !isLoading
                       ? "bg-foreground text-background hover:bg-foreground/90 cursor-pointer"
                       : "bg-muted text-muted-foreground cursor-not-allowed"
@@ -342,7 +342,7 @@ export default function LoginPanel({ onLogin }: LoginPanelProps) {
                       onChange={(e) => setRegisterUsername(e.target.value)}
                       onKeyDown={handleKeyDown}
                       placeholder={isCn ? "请输入用户名" : "Enter username"}
-                      className="w-full pl-9 pr-3 py-2.5 text-sm bg-muted/50 border border-border rounded-lg text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-foreground/20 focus:border-foreground/30 transition-colors"
+                      className="w-full pl-9 pr-3 py-2.5 text-sm bg-muted/50 border border-border rounded-lg text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-foreground/20 focus:border-foreground/30 "
                     />
                   </div>
                 </div>
@@ -359,7 +359,7 @@ export default function LoginPanel({ onLogin }: LoginPanelProps) {
                       onChange={(e) => setRegisterEmail(e.target.value)}
                       onKeyDown={handleKeyDown}
                       placeholder={isCn ? "请输入邮箱" : "Enter email"}
-                      className="w-full pl-9 pr-3 py-2.5 text-sm bg-muted/50 border border-border rounded-lg text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-foreground/20 focus:border-foreground/30 transition-colors"
+                      className="w-full pl-9 pr-3 py-2.5 text-sm bg-muted/50 border border-border rounded-lg text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-foreground/20 focus:border-foreground/30 "
                     />
                   </div>
                 </div>
@@ -376,12 +376,12 @@ export default function LoginPanel({ onLogin }: LoginPanelProps) {
                       onChange={(e) => setRegisterPassword(e.target.value)}
                       onKeyDown={handleKeyDown}
                       placeholder={isCn ? "请输入密码" : "Enter password"}
-                      className="w-full pl-9 pr-10 py-2.5 text-sm bg-muted/50 border border-border rounded-lg text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-foreground/20 focus:border-foreground/30 transition-colors"
+                      className="w-full pl-9 pr-10 py-2.5 text-sm bg-muted/50 border border-border rounded-lg text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-foreground/20 focus:border-foreground/30 "
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                     >
                       {showPassword ? (
                         <EyeOff className="w-4 h-4" />
@@ -406,7 +406,7 @@ export default function LoginPanel({ onLogin }: LoginPanelProps) {
                       }
                       onKeyDown={handleKeyDown}
                       placeholder={isCn ? "请再次输入密码" : "Confirm password"}
-                      className={`w-full pl-9 pr-3 py-2.5 text-sm bg-muted/50 border rounded-lg text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 transition-colors ${
+                      className={`w-full pl-9 pr-3 py-2.5 text-sm bg-muted/50 border rounded-lg text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 ${
                         registerConfirmPassword &&
                         registerPassword !== registerConfirmPassword
                           ? "border-red-400 focus:ring-red-400/20 focus:border-red-400/30"
@@ -426,7 +426,7 @@ export default function LoginPanel({ onLogin }: LoginPanelProps) {
                   type="button"
                   onClick={handleRegister}
                   disabled={!isRegisterValid || isLoading}
-                  className={`w-full py-2.5 rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+                  className={`w-full py-2.5 rounded-lg text-sm font-medium flex items-center justify-center gap-2 ${
                     isRegisterValid && !isLoading
                       ? "bg-foreground text-background hover:bg-foreground/90 cursor-pointer"
                       : "bg-muted text-muted-foreground cursor-not-allowed"

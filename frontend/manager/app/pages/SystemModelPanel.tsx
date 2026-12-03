@@ -1,7 +1,8 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useI18n } from "../providers/I18nProvider";
-import { API_BASE_URL } from "../api/paths";
+import { get } from "../api/client";
+import { API_PATHS } from "../api/paths";
 import DataTable from "../components/DataTable";
 interface AiModel {
   id: number;
@@ -35,11 +36,10 @@ export default function SystemModelPanel() {
   useEffect(() => {
     const fetchVendors = async () => {
       try {
-        const result = await fetch(`${API_BASE_URL}/system/ai/vendor`);
-        if (result.ok) {
-          const data = await result.json();
+        const result = await get<AiVendor[]>(API_PATHS.aiVendor.list);
+        if (result) {
           const vendorMap = new Map<number, AiVendor>();
-          data.forEach((vendor: AiVendor) => {
+          result.forEach((vendor) => {
             vendorMap.set(vendor.id, vendor);
           });
           setVendors(vendorMap);
@@ -54,15 +54,17 @@ export default function SystemModelPanel() {
     const fetchModels = async () => {
       try {
         setLoading(true);
-        let url = `${API_BASE_URL}/system/ai/model`;
+        let result;
         if (modalityFilter) {
-          url += `?modality=${modalityFilter}`;
+          result = await get<AiModel[]>(
+            API_PATHS.aiModel.byModality(modalityFilter),
+          );
+        } else {
+          result = await get<AiModel[]>(API_PATHS.aiModel.list);
         }
-        const result = await fetch(url);
-        if (result.ok) {
-          const data = await result.json();
-          setModels(data);
-          setTotal(data.length);
+        if (result) {
+          setModels(result);
+          setTotal(result.length);
         }
       } catch (error) {
         console.error("Failed to load models:", error);
@@ -87,10 +89,7 @@ export default function SystemModelPanel() {
     return colors[modality] || "bg-gray-500/10 text-gray-500";
   };
   const columns = [
-    {
-      key: "id",
-      title: "ID",
-    },
+    { key: "id", title: "ID" },
     {
       key: "modelCode",
       title: isCn ? "模型编码" : "Model Code",
@@ -172,7 +171,7 @@ export default function SystemModelPanel() {
         >
           <option value="">{isCn ? "全部类型" : "All Types"}</option>
           <option value="chat">{isCn ? "对话" : "Chat"}</option>
-          <option value="image">{isCn ? "图像" : "Image"}</option>
+          <option value="image">{isCn ? "图片" : "Image"}</option>
           <option value="video">{isCn ? "视频" : "Video"}</option>
           <option value="audio">{isCn ? "音频" : "Audio"}</option>
         </select>

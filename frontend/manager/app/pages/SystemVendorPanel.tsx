@@ -1,0 +1,316 @@
+"use client";
+import { useState, useEffect } from "react";
+import { useI18n } from "../providers/I18nProvider";
+import { get } from "../api/client";
+import { API_PATHS } from "../api/paths";
+import DataTable from "../components/DataTable";
+import { Plus, Trash2, Edit } from "lucide-react";
+interface AiVendor {
+  id: number;
+  vendorCode: string;
+  nameCn: string;
+  nameEn: string;
+  description?: string;
+  descriptionEn?: string;
+  website?: string;
+  sortOrder: number;
+  status: number;
+}
+interface AiModel {
+  id: number;
+  vendorId: number;
+  modelCode: string;
+  modelName: string;
+  modelNameEn?: string;
+  modality: string;
+  providerCode?: string;
+  description?: string;
+  descriptionEn?: string;
+  sortOrder: number;
+  status: number;
+}
+type ModalityFilter = "all" | "chat" | "image" | "audio" | "video";
+export default function SystemVendorPanel() {
+  const { locale } = useI18n();
+  const isCn = locale === "cn";
+  const [vendors, setVendors] = useState<AiVendor[]>([]);
+  const [models, setModels] = useState<Map<number, AiModel[]>>(new Map());
+  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
+  const [total, setTotal] = useState(0);
+  const [expandedRowKeys, setExpandedRowKeys] = useState<(number | string)[]>(
+    [],
+  );
+  // Store filter state per vendor
+  const [vendorFilters, setVendorFilters] = useState<
+    Map<number, ModalityFilter>
+  >(new Map());
+  useEffect(() => {
+    const fetchVendors = async () => {
+      try {
+        setLoading(true);
+        const result = await get<AiVendor[]>(API_PATHS.aiVendor.list);
+        if (result) {
+          setVendors(result);
+          setTotal(result.length);
+        }
+      } catch (error) {
+        console.error("Failed to load vendors:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchVendors();
+  }, [page, pageSize]);
+  const fetchModelsByVendor = async (vendorId: number) => {
+    try {
+      const result = await get<AiModel[]>(
+        API_PATHS.aiModel.byVendorId(vendorId),
+      );
+      if (result) {
+        setModels((prev) => new Map(prev).set(vendorId, result));
+      }
+    } catch (error) {
+      console.error("Failed to load models:", error);
+    }
+  };
+  const handleExpand = (item: AiVendor, expanded: boolean) => {
+    if (expanded) {
+      setExpandedRowKeys((prev) => [...prev, item.id]);
+      // Set default filter for this vendor if not set
+      if (!vendorFilters.has(item.id)) {
+        setVendorFilters((prev) => new Map(prev).set(item.id, "all"));
+      }
+      if (!models.has(item.id)) {
+        fetchModelsByVendor(item.id);
+      }
+    } else {
+      setExpandedRowKeys((prev) => prev.filter((key) => key !== item.id));
+    }
+  };
+  const getVendorFilter = (vendorId: number): ModalityFilter => {
+    return vendorFilters.get(vendorId) || "all";
+  };
+  const setVendorFilter = (vendorId: number, filter: ModalityFilter) => {
+    setVendorFilters((prev) => new Map(prev).set(vendorId, filter));
+  };
+  const getFilteredModels = (vendorId: number) => {
+    const vendorModels = models.get(vendorId) || [];
+    const filter = getVendorFilter(vendorId);
+    if (filter === "all") return vendorModels;
+    return vendorModels.filter((m) => m.modality === filter);
+  };
+  const getModalityBadge = (modality: string) => {
+    const colors: Record<string, string> = {
+      chat: "bg-blue-500/10 text-blue-500",
+      image: "bg-green-500/10 text-green-500",
+      video: "bg-purple-500/10 text-purple-500",
+      audio: "bg-orange-500/10 text-orange-500",
+    };
+    return colors[modality] || "bg-gray-500/10 text-gray-500";
+  };
+  const modelColumns = [
+    { key: "id", title: "ID" },
+    {
+      key: "modelCode",
+      title: isCn ? "模型编码" : "Model Code",
+      render: (item: AiModel) => (
+        <code className="px-2 py-1 bg-muted rounded text-xs">
+          {item.modelCode}
+        </code>
+      ),
+    },
+    {
+      key: "modelName",
+      title: isCn ? "模型名称" : "Model Name",
+      render: (item: AiModel) => (
+        <span className="font-medium">
+          {isCn ? item.modelName : item.modelNameEn || item.modelName}
+        </span>
+      ),
+    },
+    {
+      key: "modality",
+      title: isCn ? "类型" : "Modality",
+      render: (item: AiModel) => (
+        <span
+          className={`px-2 py-1 rounded-full text-xs ${getModalityBadge(item.modality)}`}
+        >
+          {item.modality}
+        </span>
+      ),
+    },
+    {
+      key: "providerCode",
+      title: isCn ? "提供商" : "Provider",
+      render: (item: AiModel) => item.providerCode || "-",
+    },
+    {
+      key: "status",
+      title: isCn ? "状态" : "Status",
+      render: (item: AiModel) => (
+        <span
+          className={`px-2 py-1 rounded-full text-xs ${
+            item.status === 1
+              ? "bg-green-500/10 text-green-500"
+              : "bg-red-500/10 text-red-500"
+          }`}
+        >
+          {item.status === 1
+            ? isCn
+              ? "启用"
+              : "Active"
+            : isCn
+              ? "禁用"
+              : "Disabled"}
+        </span>
+      ),
+    },
+  ];
+  const columns = [
+    { key: "id", title: "ID" },
+    { key: "vendorCode", title: isCn ? "供应商编码" : "Vendor Code" },
+    {
+      key: "name",
+      title: isCn ? "供应商名称" : "Vendor Name",
+      render: (item: AiVendor) => (
+        <div>
+          <div className="font-medium">{isCn ? item.nameCn : item.nameEn}</div>
+          {item.description && (
+            <div className="text-xs text-muted-foreground mt-1">
+              {isCn ? item.description : item.descriptionEn || item.description}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "website",
+      title: isCn ? "官网" : "Website",
+      render: (item: AiVendor) =>
+        item.website ? (
+          <a
+            href={item.website}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-500 hover:underline text-xs"
+          >
+            {item.website}
+          </a>
+        ) : (
+          "-"
+        ),
+    },
+    {
+      key: "sortOrder",
+      title: isCn ? "排序" : "Sort Order",
+    },
+    {
+      key: "status",
+      title: isCn ? "状态" : "Status",
+      render: (item: AiVendor) => (
+        <span
+          className={`px-2 py-1 rounded-full text-xs ${
+            item.status === 1
+              ? "bg-green-500/10 text-green-500"
+              : "bg-red-500/10 text-red-500"
+          }`}
+        >
+          {item.status === 1
+            ? isCn
+              ? "启用"
+              : "Active"
+            : isCn
+              ? "禁用"
+              : "Disabled"}
+        </span>
+      ),
+    },
+    {
+      key: "actions",
+      title: isCn ? "操作" : "Actions",
+      render: (item: AiVendor) => (
+        <div className="flex items-center gap-2">
+          <button
+            className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
+            title={isCn ? "编辑" : "Edit"}
+          >
+            <Edit className="w-3.5 h-3.5" />
+          </button>
+          <button
+            className="p-1.5 rounded-md border border-border hover:bg-muted hover:text-red-500 transition-colors"
+            title={isCn ? "删除" : "Delete"}
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      ),
+    },
+  ];
+  const filterTabs: { key: ModalityFilter; label: string }[] = [
+    { key: "all", label: isCn ? "全部" : "All" },
+    { key: "chat", label: isCn ? "对话" : "Chat" },
+    { key: "image", label: isCn ? "图片" : "Image" },
+    { key: "audio", label: isCn ? "音频" : "Audio" },
+    { key: "video", label: isCn ? "视频" : "Video" },
+  ];
+  return (
+    <div className="p-6 space-y-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-lg font-semibold text-foreground">
+          {isCn ? "供应商管理" : "Vendor Management"}
+        </h1>
+        <button className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors">
+          <Plus className="w-4 h-4" />
+          {isCn ? "新增供应商" : "Add Vendor"}
+        </button>
+      </div>
+      <DataTable
+        columns={columns}
+        data={vendors}
+        loading={loading}
+        total={total}
+        page={page}
+        pageSize={pageSize}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+        emptyText={isCn ? "暂无数据" : "No data"}
+        expandable
+        expandedRowKeys={expandedRowKeys}
+        onExpand={handleExpand}
+        renderExpanded={(vendor: AiVendor) => {
+          const currentFilter = getVendorFilter(vendor.id);
+          return (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 border-b border-border pb-2">
+                {filterTabs.map((tab) => (
+                  <button
+                    key={tab.key}
+                    onClick={() => setVendorFilter(vendor.id, tab.key)}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                      currentFilter === tab.key
+                        ? "bg-foreground text-background"
+                        : "bg-muted text-muted-foreground hover:bg-muted/80"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              <DataTable
+                columns={modelColumns}
+                data={getFilteredModels(vendor.id)}
+                loading={false}
+                total={getFilteredModels(vendor.id).length}
+                page={1}
+                pageSize={50}
+                emptyText={isCn ? "暂无模型" : "No models"}
+              />
+            </div>
+          );
+        }}
+      />
+    </div>
+  );
+}

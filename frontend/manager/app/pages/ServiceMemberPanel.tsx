@@ -1,7 +1,8 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useI18n } from "../providers/I18nProvider";
-import { API_BASE_URL } from "../api/paths";
+import { get } from "../api/client";
+import { API_PATHS } from "../api/paths";
 import DataTable from "../components/DataTable";
 import { Edit } from "lucide-react";
 interface MemberRecord {
@@ -24,11 +25,10 @@ export default function ServiceMemberPanel() {
     const fetchMembers = async () => {
       try {
         setLoading(true);
-        const result = await fetch(`${API_BASE_URL}/user/member`);
-        if (result.ok) {
-          const data = await result.json();
-          setMembers(data);
-          setTotal(data.length);
+        const result = await get<MemberRecord[]>(API_PATHS.userMember.list);
+        if (result) {
+          setMembers(result);
+          setTotal(result.length);
         }
       } catch (error) {
         console.error("Failed to load members:", error);

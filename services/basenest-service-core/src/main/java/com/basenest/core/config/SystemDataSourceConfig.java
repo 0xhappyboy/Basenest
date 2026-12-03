@@ -27,7 +27,7 @@ import javax.sql.DataSource;
         sqlSessionFactoryRef = "systemSqlSessionFactory",
         excludeFilters = @ComponentScan.Filter(
                 type = FilterType.REGEX,
-                pattern = "com\\.basenest\\.core\\.dao\\.mapper\\.(?!system\\.).*"
+                pattern = "com\\.basenest\\.core\\.dao\\.mapper\\.(app|user)\\..*"
         )
 )
 public class SystemDataSourceConfig {
@@ -46,7 +46,7 @@ public class SystemDataSourceConfig {
         bean.setTypeAliasesPackage("com.basenest.core.dao.dos");
         bean.setMapperLocations(
                 new PathMatchingResourcePatternResolver()
-                        .getResources("classpath:mapper/system/*.xml"));
+                        .getResources("classpath:mapper/**/*.xml"));
         org.apache.ibatis.session.Configuration cfg = new org.apache.ibatis.session.Configuration();
         cfg.setMapUnderscoreToCamelCase(true);
         cfg.setLogImpl(org.apache.ibatis.logging.stdout.StdOutImpl.class);

@@ -52,4 +52,99 @@ export const API_PATHS = {
             `/system/menu/permission/${encodeURIComponent(permission)}`,
         byUserId: (userId: number | string) => `/system/menu/user/${userId}`,
     },
+    /* ----- System: dept ----- */
+    systemDept: {
+        list: "/system/dept",
+        byId: (id: number | string) => `/system/dept/${id}`,
+        byCode: (code: string) => `/system/dept/code/${encodeURIComponent(code)}`,
+        byParentId: (parentId: number | string) => `/system/dept/parent/${parentId}`,
+    },
+    /* ----- System: job title ----- */
+    systemJobTitle: {
+        list: "/system/job-title",
+        byId: (id: number | string) => `/system/job-title/${id}`,
+        byCode: (code: string) => `/system/job-title/code/${encodeURIComponent(code)}`,
+    },
+    /* ----- AI: vendor ----- */
+    aiVendor: {
+        list: "/ai/vendor",
+        byId: (id: number | string) => `/ai/vendor/${id}`,
+        byCode: (code: string) => `/ai/vendor/code/${encodeURIComponent(code)}`,
+        search: "/ai/vendor/search",
+    },
+    /* ----- AI: model ----- */
+    aiModel: {
+        list: "/ai/model",
+        byId: (id: number | string) => `/ai/model/${id}`,
+        byVendorId: (vendorId: number | string) => `/ai/model/vendor/${vendorId}`,
+        byModality: (modality: string) => `/ai/model/modality/${encodeURIComponent(modality)}`,
+        search: "/ai/model/search",
+    },
+    /* ----- AI: model billing ----- */
+    aiModelBilling: {
+        list: "/ai/billing",
+        byId: (id: number | string) => `/ai/billing/${id}`,
+        byModelId: (modelId: number | string) => `/ai/billing/model/${modelId}`,
+        activeByModelId: (modelId: number | string) => `/ai/billing/active/${modelId}`,
+    },
+    /* ----- AI: model credit rate ----- */
+    aiModelCreditRate: {
+        list: "/ai/credit-rate",
+        byId: (id: number | string) => `/ai/credit-rate/${id}`,
+        byModelId: (modelId: number | string) => `/ai/credit-rate/model/${modelId}`,
+        activeByModelId: (modelId: number | string) => `/ai/credit-rate/active/${modelId}`,
+    },
+    /* ----- AI: currency exchange rate ----- */
+    aiCurrencyRate: {
+        list: "/ai/currency-rate",
+        byId: (id: number | string) => `/ai/currency-rate/${id}`,
+        byCode: (code: string) => `/ai/currency-rate/code/${encodeURIComponent(code)}`,
+    },
+    /* ----- App: info ----- */
+    appInfo: {
+        list: "/app/info",
+        byId: (id: number | string) => `/app/info/${id}`,
+        byKey: (key: string) => `/app/info/key/${encodeURIComponent(key)}`,
+        search: "/app/info/search",
+    },
+    /* ----- Tenant: info ----- */
+    tenantInfo: {
+        list: "/tenant",
+        byId: (id: number | string) => `/tenant/${id}`,
+        byCode: (code: string) => `/tenant/code/${encodeURIComponent(code)}`,
+        search: "/tenant/search",
+    },
+    /* ----- User: info ----- */
+    userInfo: {
+        list: "/user",
+        byId: (id: number | string) => `/user/${id}`,
+        byUsername: (username: string) => `/user/username/${encodeURIComponent(username)}`,
+        search: "/user/search",
+    },
+    /* ----- User: LLM usage ----- */
+    userLlmUsage: {
+        list: "/user/llmusage",
+        byId: (id: number | string) => `/user/llmusage/${id}`,
+        byUserId: (userId: number | string) => `/user/llmusage/user/${userId}`,
+        byTenantId: (tenantId: number | string) => `/user/llmusage/tenant/${tenantId}`,
+    },
+    /* ----- User: LLM integral ----- */
+    userLlmIntegral: {
+        list: "/user/llmintegral",
+        byId: (id: number | string) => `/user/llmintegral/${id}`,
+        byUserId: (userId: number | string) => `/user/llmintegral/user/${userId}`,
+    },
+    /* ----- User: member ----- */
+    userMember: {
+        list: "/user/member",
+        byId: (id: number | string) => `/user/member/${id}`,
+        byUserId: (userId: number | string) => `/user/member/user/${userId}`,
+    },
+    /* ----- User: cost record ----- */
+    userCostRecord: {
+        list: "/user/cost-record",
+        byId: (id: number | string) => `/user/cost-record/${id}`,
+        byUserId: (userId: number | string) => `/user/cost-record/user/${userId}`,
+        byModelId: (modelId: number | string) => `/user/cost-record/model/${modelId}`,
+    },
 } as const;

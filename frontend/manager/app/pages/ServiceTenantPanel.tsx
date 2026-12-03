@@ -1,9 +1,11 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useI18n } from "../providers/I18nProvider";
-import { API_BASE_URL } from "../api/paths";
+import { get } from "../api/client";
+import { API_PATHS } from "../api/paths";
 import DataTable from "../components/DataTable";
 import { Plus, Trash2, Edit } from "lucide-react";
+
 interface TenantInfo {
   id: number;
   name: string;
@@ -15,6 +17,7 @@ interface TenantInfo {
   expireTime?: string;
   createTime: string;
 }
+
 export default function ServiceTenantPanel() {
   const { locale } = useI18n();
   const isCn = locale === "cn";
@@ -23,15 +26,15 @@ export default function ServiceTenantPanel() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const [total, setTotal] = useState(0);
+
   useEffect(() => {
     const fetchTenants = async () => {
       try {
         setLoading(true);
-        const result = await fetch(`${API_BASE_URL}/tenant/info`);
-        if (result.ok) {
-          const data = await result.json();
-          setTenants(data);
-          setTotal(data.length);
+        const result = await get<TenantInfo[]>(API_PATHS.tenantInfo.list);
+        if (result) {
+          setTenants(result);
+          setTotal(result.length);
         }
       } catch (error) {
         console.error("Failed to load tenants:", error);
@@ -41,6 +44,7 @@ export default function ServiceTenantPanel() {
     };
     fetchTenants();
   }, [page, pageSize]);
+
   const columns = [
     { key: "id", title: "ID" },
     {
@@ -115,6 +119,7 @@ export default function ServiceTenantPanel() {
       ),
     },
   ];
+
   return (
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between">
@@ -126,6 +131,7 @@ export default function ServiceTenantPanel() {
           {isCn ? "新增租户" : "Add Tenant"}
         </button>
       </div>
+
       <DataTable
         columns={columns}
         data={tenants}

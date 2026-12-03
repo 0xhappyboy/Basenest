@@ -1,7 +1,8 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useI18n } from "../providers/I18nProvider";
-import { API_BASE_URL } from "../api/paths";
+import { get } from "../api/client";
+import { API_PATHS } from "../api/paths";
 import DataTable from "../components/DataTable";
 import { Plus, Trash2, Edit } from "lucide-react";
 interface AppInfo {
@@ -27,11 +28,10 @@ export default function ServiceAppPanel() {
     const fetchApps = async () => {
       try {
         setLoading(true);
-        const result = await fetch(`${API_BASE_URL}/app/info`);
-        if (result.ok) {
-          const data = await result.json();
-          setApps(data);
-          setTotal(data.length);
+        const result = await get<AppInfo[]>(API_PATHS.appInfo.list);
+        if (result) {
+          setApps(result);
+          setTotal(result.length);
         }
       } catch (error) {
         console.error("Failed to load apps:", error);

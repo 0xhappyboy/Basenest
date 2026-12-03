@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronDown, ChevronRight as ChevronRightIcon } from "lucide-react";
 
 interface Column<T> {
   key: keyof T | string;
@@ -18,6 +18,10 @@ interface DataTableProps<T> {
   onPageChange?: (page: number) => void;
   onPageSizeChange?: (pageSize: number) => void;
   emptyText?: string;
+  expandable?: boolean;
+  renderExpanded?: (item: T) => React.ReactNode;
+  expandedRowKeys?: (number | string)[];
+  onExpand?: (item: T, expanded: boolean) => void;
 }
 
 export default function DataTable<T extends { id?: number | string }>({
@@ -30,6 +34,10 @@ export default function DataTable<T extends { id?: number | string }>({
   onPageChange,
   onPageSizeChange,
   emptyText = "No data",
+  expandable = false,
+  renderExpanded,
+  expandedRowKeys = [],
+  onExpand,
 }: DataTableProps<T>) {
   const [internalPageSize, setInternalPageSize] = useState(pageSize);
   const totalPages = Math.ceil(total / internalPageSize);
@@ -68,6 +76,16 @@ export default function DataTable<T extends { id?: number | string }>({
     return pages;
   };
 
+  const isExpanded = (item: T) => {
+    return item.id !== undefined && expandedRowKeys.includes(item.id);
+  };
+
+  const handleExpand = (item: T) => {
+    if (onExpand) {
+      onExpand(item, !isExpanded(item));
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -82,6 +100,9 @@ export default function DataTable<T extends { id?: number | string }>({
         <table className="w-full text-sm">
           <thead>
             <tr className="bg-muted/50 border-b border-border">
+              {expandable && (
+                <th className="w-10 px-2 py-3" />
+              )}
               {columns.map((col, index) => (
                 <th
                   key={index}
@@ -96,7 +117,7 @@ export default function DataTable<T extends { id?: number | string }>({
             {data.length === 0 ? (
               <tr>
                 <td
-                  colSpan={columns.length}
+                  colSpan={columns.length + (expandable ? 1 : 0)}
                   className="px-4 py-12 text-center text-muted-foreground"
                 >
                   {emptyText}
@@ -104,15 +125,38 @@ export default function DataTable<T extends { id?: number | string }>({
               </tr>
             ) : (
               data.map((item, index) => (
-                <tr key={item.id || index} className="hover:bg-muted/30 transition-colors">
-                  {columns.map((col, colIndex) => (
-                    <td key={colIndex} className="px-4 py-3 text-foreground">
-                      {col.render
-                        ? col.render(item, index)
-                        : String(item[col.key as keyof T] ?? "-")}
-                    </td>
-                  ))}
-                </tr>
+                <>
+                  <tr key={item.id || index} className="hover:bg-muted/30 ">
+                    {expandable && (
+                      <td className="w-10 px-2 py-3">
+                        <button
+                          onClick={() => handleExpand(item)}
+                          className="p-1 rounded hover:bg-muted "
+                        >
+                          {isExpanded(item) ? (
+                            <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                          ) : (
+                            <ChevronRightIcon className="w-4 h-4 text-muted-foreground" />
+                          )}
+                        </button>
+                      </td>
+                    )}
+                    {columns.map((col, colIndex) => (
+                      <td key={colIndex} className="px-4 py-3 text-foreground">
+                        {col.render
+                          ? col.render(item, index)
+                          : String(item[col.key as keyof T] ?? "-")}
+                      </td>
+                    ))}
+                  </tr>
+                  {expandable && isExpanded(item) && renderExpanded && (
+                    <tr key={`${item.id || index}-expanded`}>
+                      <td colSpan={columns.length + 1} className="px-4 py-3 bg-muted/20">
+                        {renderExpanded(item)}
+                      </td>
+                    </tr>
+                  )}
+                </>
               ))
             )}
           </tbody>
@@ -138,14 +182,14 @@ export default function DataTable<T extends { id?: number | string }>({
           <button
             onClick={() => onPageChange?.(1)}
             disabled={page <= 1}
-            className="p-1.5 rounded-md border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="p-1.5 rounded-md border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed "
           >
             <ChevronsLeft className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => onPageChange?.(page - 1)}
             disabled={page <= 1}
-            className="p-1.5 rounded-md border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="p-1.5 rounded-md border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed "
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
@@ -157,7 +201,7 @@ export default function DataTable<T extends { id?: number | string }>({
               <button
                 key={index}
                 onClick={() => onPageChange?.(p as number)}
-                className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                className={`px-2.5 py-1.5 rounded-md text-xs font-medium  ${
                   page === p
                     ? "bg-foreground text-background"
                     : "border border-border hover:bg-muted"
@@ -171,14 +215,14 @@ export default function DataTable<T extends { id?: number | string }>({
           <button
             onClick={() => onPageChange?.(page + 1)}
             disabled={page >= totalPages}
-            className="p-1.5 rounded-md border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="p-1.5 rounded-md border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed "
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
           <button
             onClick={() => onPageChange?.(totalPages)}
             disabled={page >= totalPages}
-            className="p-1.5 rounded-md border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="p-1.5 rounded-md border border-border hover:bg-muted disabled:opacity-50 disabled:cursor-not-allowed "
           >
             <ChevronsRight className="w-3.5 h-3.5" />
           </button>

@@ -23,7 +23,7 @@ export default function Footer() {
           <a
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-foreground/70 transition-colors"
+            className="hover:text-foreground/70 "
           >
             Apache-2.0
           </a>

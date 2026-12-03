@@ -1,7 +1,8 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useI18n } from "../providers/I18nProvider";
-import { API_BASE_URL } from "../api/paths";
+import { get } from "../api/client";
+import { API_PATHS } from "../api/paths";
 import DataTable from "../components/DataTable";
 import { Edit } from "lucide-react";
 interface IntegralRecord {
@@ -27,11 +28,12 @@ export default function ServiceIntegralPanel() {
     const fetchIntegrals = async () => {
       try {
         setLoading(true);
-        const result = await fetch(`${API_BASE_URL}/user/llm/integral`);
-        if (result.ok) {
-          const data = await result.json();
-          setIntegrals(data);
-          setTotal(data.length);
+        const result = await get<IntegralRecord[]>(
+          API_PATHS.userLlmIntegral.list,
+        );
+        if (result) {
+          setIntegrals(result);
+          setTotal(result.length);
         }
       } catch (error) {
         console.error("Failed to load integrals:", error);
