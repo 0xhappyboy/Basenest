@@ -1,7 +1,7 @@
 package com.basenest.core.service.impl;
 
 import com.basenest.core.dao.dos.ai.AiModelDO;
-import com.basenest.core.dao.mapper.ai.AiModelMapper;
+import com.basenest.core.dao.mapper.system.AiModelMapper;
 import com.basenest.core.service.IAiModelService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;

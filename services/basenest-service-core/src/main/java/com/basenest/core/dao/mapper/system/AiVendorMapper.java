@@ -1,4 +1,4 @@
-package com.basenest.core.dao.mapper.ai;
+package com.basenest.core.dao.mapper.system;
 
 import com.basenest.core.dao.dos.ai.AiVendorDO;
 import org.apache.ibatis.annotations.Mapper;

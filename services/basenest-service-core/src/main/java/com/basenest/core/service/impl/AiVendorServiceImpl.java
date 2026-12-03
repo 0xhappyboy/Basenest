@@ -1,7 +1,7 @@
 package com.basenest.core.service.impl;
 
 import com.basenest.core.dao.dos.ai.AiVendorDO;
-import com.basenest.core.dao.mapper.ai.AiVendorMapper;
+import com.basenest.core.dao.mapper.system.AiVendorMapper;
 import com.basenest.core.service.IAiVendorService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;

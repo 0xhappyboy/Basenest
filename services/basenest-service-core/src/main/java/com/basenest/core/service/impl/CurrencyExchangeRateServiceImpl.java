@@ -1,7 +1,7 @@
 package com.basenest.core.service.impl;
 
 import com.basenest.core.dao.dos.ai.CurrencyExchangeRateDO;
-import com.basenest.core.dao.mapper.ai.CurrencyExchangeRateMapper;
+import com.basenest.core.dao.mapper.system.CurrencyExchangeRateMapper;
 import com.basenest.core.service.ICurrencyExchangeRateService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;

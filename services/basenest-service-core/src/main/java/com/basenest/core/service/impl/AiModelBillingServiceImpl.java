@@ -1,7 +1,7 @@
 package com.basenest.core.service.impl;
 
 import com.basenest.core.dao.dos.ai.AiModelBillingDO;
-import com.basenest.core.dao.mapper.ai.AiModelBillingMapper;
+import com.basenest.core.dao.mapper.system.AiModelBillingMapper;
 import com.basenest.core.service.IAiModelBillingService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;

@@ -1,7 +1,7 @@
 package com.basenest.core.service.impl;
 
 import com.basenest.core.dao.dos.ai.AiModelCreditRateDO;
-import com.basenest.core.dao.mapper.ai.AiModelCreditRateMapper;
+import com.basenest.core.dao.mapper.system.AiModelCreditRateMapper;
 import com.basenest.core.service.IAiModelCreditRateService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
