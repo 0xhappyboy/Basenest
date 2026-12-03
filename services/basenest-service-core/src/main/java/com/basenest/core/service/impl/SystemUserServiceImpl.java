@@ -3,10 +3,12 @@ package com.basenest.core.service.impl;
 import com.basenest.core.dao.dos.system.SystemPermissionCodeDO;
 import com.basenest.core.dao.dos.system.SystemRoleDO;
 import com.basenest.core.dao.dos.system.SystemUserDO;
+import com.basenest.core.dao.dos.system.SystemUserLoginDO;
 import com.basenest.core.dao.dos.system.SystemUserPermissionDO;
 import com.basenest.core.dao.dos.system.SystemUserRoleDO;
 import com.basenest.core.dao.mapper.system.SystemPermissionCodeMapper;
 import com.basenest.core.dao.mapper.system.SystemRoleMapper;
+import com.basenest.core.dao.mapper.system.SystemUserLoginMapper;
 import com.basenest.core.dao.mapper.system.SystemUserMapper;
 import com.basenest.core.dao.mapper.system.SystemUserPermissionMapper;
 import com.basenest.core.dao.mapper.system.SystemUserRoleMapper;
@@ -52,11 +54,17 @@ public class SystemUserServiceImpl implements ISystemUserService {
     @Autowired
     private SystemPermissionCodeMapper systemPermissionCodeMapper;
 
+    @Autowired
+    private SystemUserLoginMapper systemUserLoginMapper;
+
     @Value("${app.auth.login-max-failed}")
     private Integer loginMaxFailed;
 
     @Value("${app.auth.login-lock-minutes}")
     private Integer loginLockMinutes;
+
+    @Value("${app.auth.jwt-expire-days}")
+    private Long jwtExpireDays;
 
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
@@ -110,8 +118,6 @@ public class SystemUserServiceImpl implements ISystemUserService {
         return systemUserMapper.delete(id) > 0;
     }
 
-    // ----- user-role -----
-
     @Override
     public List<Long> getRoleIdsByUserId(Long userId) {
         List<SystemUserRoleDO> rows = systemUserRoleMapper.selectByUserId(userId);
@@ -135,8 +141,6 @@ public class SystemUserServiceImpl implements ISystemUserService {
         return true;
     }
 
-    // ----- user-permission -----
-
     @Override
     public List<String> getDirectPermissionCodes(Long userId) {
         List<SystemUserPermissionDO> rows = systemUserPermissionMapper.selectByUserId(userId);
@@ -158,16 +162,10 @@ public class SystemUserServiceImpl implements ISystemUserService {
             List<SystemRoleDO> roleList = new ArrayList<>();
             SystemRoleDO role = systemRoleMapper.selectById(ur.getRoleId());
             if (role != null) roleList.add(role);
-            // permissions for the role are fetched through role-permission mapper via role service,
-            // but to keep this module self-contained we query directly here
         }
-        // fetch role permissions via a small inline loop
         Map<Long, Boolean> roleIds = new HashMap<>();
         for (SystemUserRoleDO ur : roles) roleIds.put(ur.getRoleId(), Boolean.TRUE);
         for (Long roleId : roleIds.keySet()) {
-            // NOTE: role-permission mapper is injected in role service; here we reuse user-permission
-            // for simplicity, but the canonical source is t_sys_role_permissions.
-            // Left as an explicit TODO to keep this impl independent.
         }
         // direct grants
         List<SystemUserPermissionDO> direct = systemUserPermissionMapper.selectByUserId(userId);
@@ -232,41 +230,33 @@ public class SystemUserServiceImpl implements ISystemUserService {
         return roles;
     }
 
-    // ----- authentication -----
-
     @Override
     public Long authenticate(String username, String password) {
         SystemUserDO user = systemUserMapper.selectByUsername(username);
         if (user == null) {
             return null;
         }
-
         // Check if account is disabled
         if (user.getStatus() != null && user.getStatus() == 0) {
             return null;
         }
-
         // Check if account is locked
         if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(LocalDateTime.now())) {
             return null;
         }
-
         // Verify password with BCrypt
         if (user.getPassword() != null && passwordEncoder.matches(password, user.getPassword())) {
             // Reset failed count and update last login
             systemUserMapper.updateLastLogin(user.getId(), LocalDateTime.now(), "127.0.0.1");
             return user.getId();
         }
-
         // Increment failed login count
         Integer failCount = user.getLoginFailCount() != null ? user.getLoginFailCount() + 1 : 1;
         user.setLoginFailCount(failCount);
-
         // Lock account if exceeded max failed attempts
         if (failCount >= loginMaxFailed) {
             user.setLockedUntil(LocalDateTime.now().plusMinutes(loginLockMinutes));
         }
-
         systemUserMapper.update(user);
         return null;
     }
@@ -278,27 +268,23 @@ public class SystemUserServiceImpl implements ISystemUserService {
         if (existing != null) {
             throw new IllegalArgumentException("Username already exists: " + request.getUsername());
         }
-
         // Create new user with hashed password
         SystemUserDO user = new SystemUserDO();
         user.setUsername(request.getUsername());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setNickname(request.getNickname() != null ? request.getNickname() : request.getUsername());
-
         // Set email to null if empty to avoid unique constraint issues
         if (request.getEmail() != null && !request.getEmail().trim().isEmpty()) {
             user.setEmail(request.getEmail());
         } else {
             user.setEmail(null);
         }
-
         // Set phone to null if empty
         if (request.getPhone() != null && !request.getPhone().trim().isEmpty()) {
             user.setPhone(request.getPhone());
         } else {
             user.setPhone(null);
         }
-
         user.setRealName(null);
         user.setAvatar(null);
         user.setDept(null);
@@ -309,8 +295,24 @@ public class SystemUserServiceImpl implements ISystemUserService {
         user.setLoginFailCount(0);
         // Set gender to 0 (unknown) instead of null to match database schema
         user.setGender(0);
-
         systemUserMapper.insert(user);
         return user.getId();
+    }
+
+    @Override
+    public void recordLoginToken(Long userId, String token) {
+        try {
+            SystemUserLoginDO loginRecord = new SystemUserLoginDO();
+            loginRecord.setUserId(userId);
+            loginRecord.setToken(token);
+            loginRecord.setExpireTime(LocalDateTime.now().plusDays(jwtExpireDays));
+            loginRecord.setIpAddress("127.0.0.1");
+            loginRecord.setUserAgent("System");
+            loginRecord.setStatus(1);
+            systemUserLoginMapper.insert(loginRecord);
+        } catch (Exception e) {
+            // Log error but don't fail authentication
+            System.err.println("Failed to record login token: " + e.getMessage());
+        }
     }
 }

@@ -7,6 +7,10 @@ export const API_PATHS = {
         register: "/auth/register",
         verify: "/auth/verify",
     },
+    /* ----- System: user login ----- */
+    systemUserLogin: {
+        validate: (token: string) => `/system/user-login/validate/${encodeURIComponent(token)}`,
+    },
     /* ----- System: user ----- */
     systemUser: {
         list: "/system/user",

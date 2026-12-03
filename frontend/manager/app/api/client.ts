@@ -1,11 +1,47 @@
 /* Thin HTTP client. One function per HTTP method. */
-import { API_BASE_URL } from "./paths";
+import { API_BASE_URL, API_PATHS } from "./paths";
+/* Token expired callback */
+let onTokenExpired: (() => void) | null = null;
+export function setTokenExpiredCallback(callback: () => void) {
+    onTokenExpired = callback;
+}
+/* Check if token is expired */
+async function checkTokenExpired(): Promise<boolean> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) return false;
+    try {
+        const response = await fetch(`${API_BASE_URL}${API_PATHS.systemUserLogin.validate(token)}`);
+        if (response.ok) {
+            const data = await response.json();
+            if (data.expired === true) {
+                // Token expired, clear storage and notify
+                localStorage.removeItem("auth_token");
+                localStorage.removeItem("auth_username");
+                if (onTokenExpired) {
+                    onTokenExpired();
+                }
+                return true;
+            }
+        }
+    } catch (error) {
+        // Network error, don't logout
+        console.error("Failed to check token expiration:", error);
+    }
+    return false;
+}
 /* Generic request helper. Throws on non-2xx. */
 async function request<T>(
     path: string,
     init?: RequestInit,
 ): Promise<T | null> {
     const url = path.startsWith("http") ? path : `${API_BASE_URL}${path}`;
+    // Check token expiration before request
+    if (path !== API_PATHS.auth.login && path !== API_PATHS.auth.register) {
+        const expired = await checkTokenExpired();
+        if (expired) {
+            throw new Error("Token expired");
+        }
+    }
     // Get token from localStorage if available
     const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
     const headers: Record<string, string> = {

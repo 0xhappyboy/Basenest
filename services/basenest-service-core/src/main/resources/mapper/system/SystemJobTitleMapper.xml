@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.basenest.core.dao.mapper.system.SystemJobTitleMapper">
+
+    <resultMap id="BaseResultMap" type="com.basenest.core.dao.dos.system.SystemJobTitleDO">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="name" property="name" jdbcType="VARCHAR"/>
+        <result column="name_en" property="nameEn" jdbcType="VARCHAR"/>
+        <result column="code" property="code" jdbcType="VARCHAR"/>
+        <result column="level" property="level" jdbcType="INTEGER"/>
+        <result column="description" property="description" jdbcType="VARCHAR"/>
+        <result column="description_en" property="descriptionEn" jdbcType="VARCHAR"/>
+        <result column="sort_order" property="sortOrder" jdbcType="INTEGER"/>
+        <result column="status" property="status" jdbcType="TINYINT"/>
+        <result column="is_deleted" property="isDeleted" jdbcType="TINYINT"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="systemJobTitleDO.id">
+        INSERT INTO t_sys_job_title (name, name_en, code, level, description, description_en, sort_order, status, is_deleted)
+        VALUES (#{systemJobTitleDO.name}, #{systemJobTitleDO.nameEn}, #{systemJobTitleDO.code}, #{systemJobTitleDO.level},
+                #{systemJobTitleDO.description}, #{systemJobTitleDO.descriptionEn},
+                #{systemJobTitleDO.sortOrder}, #{systemJobTitleDO.status}, #{systemJobTitleDO.isDeleted})
+    </insert>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM t_sys_job_title WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <select id="selectByCode" resultMap="BaseResultMap">
+        SELECT * FROM t_sys_job_title WHERE code = #{code} AND is_deleted = 0
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT * FROM t_sys_job_title WHERE is_deleted = 0 ORDER BY level DESC, sort_order ASC, id ASC
+    </select>
+
+    <update id="update">
+        UPDATE t_sys_job_title
+        SET name = #{systemJobTitleDO.name},
+            name_en = #{systemJobTitleDO.nameEn},
+            code = #{systemJobTitleDO.code},
+            level = #{systemJobTitleDO.level},
+            description = #{systemJobTitleDO.description},
+            description_en = #{systemJobTitleDO.descriptionEn},
+            sort_order = #{systemJobTitleDO.sortOrder},
+            status = #{systemJobTitleDO.status}
+        WHERE id = #{systemJobTitleDO.id} AND is_deleted = 0
+    </update>
+
+    <update id="delete">
+        UPDATE t_sys_job_title SET is_deleted = 1 WHERE id = #{id}
+    </update>
+</mapper>

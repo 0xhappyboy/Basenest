@@ -52,4 +52,6 @@ public interface ISystemUserService {
     Long authenticate(String username, String password);
 
     Long registerUser(RegisterRequest request);
+
+    void recordLoginToken(Long userId, String token);
 }

@@ -26,6 +26,7 @@ import { FacebookIcon } from "../icons/FacebookIcon";
 import { YouTubeIcon } from "../icons/YouTubeIcon";
 import HuggingFaceIcon from "../icons/HuggingfaceIcon";
 import { RedditIcon } from "../icons/RedditIcon";
+import { siteConfig } from "../config";
 interface HeaderProps {
   sidebarOpen: boolean;
   onToggleSidebar: () => void;
@@ -175,7 +176,7 @@ export default function Header({
           >
             <img src="/logo.jpeg" className="w-7 h-7 rounded object-cover" />
             <span className="font-bold text-foreground text-base">
-              Basenest SaaS Management System
+              {siteConfig.name}
             </span>
           </div>
         </div>

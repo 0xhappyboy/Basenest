@@ -54,6 +54,9 @@ public class AuthController {
             // Generate token
             String token = tokenService.generateToken(userId, request.getUsername());
 
+            // Record login token
+            systemUserService.recordLoginToken(userId, token);
+
             result.put("code", 200);
             result.put("message", "Login successful");
             result.put("token", token);
@@ -89,6 +92,9 @@ public class AuthController {
 
             // Generate token for auto-login after register
             String token = tokenService.generateToken(userId, request.getUsername());
+
+            // Record login token
+            systemUserService.recordLoginToken(userId, token);
 
             result.put("code", 200);
             result.put("message", "Register successful");
@@ -128,7 +134,7 @@ public class AuthController {
 
             result.put("code", 200);
             result.put("message", "Token valid");
-            result.put("userId", claims.getSub());
+            result.put("userId", Long.parseLong(claims.getSub()));
             result.put("username", claims.getUsername());
             return ResponseEntity.ok(result);
         } catch (Exception e) {

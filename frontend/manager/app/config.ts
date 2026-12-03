@@ -1,3 +1,3 @@
 export const siteConfig = {
-  name: 'Demo',
+  name: 'Basenest SaaS Management System',
 } as const;

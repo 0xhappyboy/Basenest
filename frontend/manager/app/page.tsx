@@ -1,17 +1,12 @@
 "use client";
-import { useState, useEffect, useSyncExternalStore } from "react";
+import { useState, useEffect } from "react";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import Sidebar from "./components/Sidebar";
 import LoginPanel from "./components/LoginPanel";
+import TabPanel from "./components/TabPanel";
 import { ArrowUp } from "lucide-react";
-import { DEFAULT_MENU_ID, MENU_COMPONENTS } from "./menu/MenuRegistry";
-import {
-  getServerSnapshot,
-  readSnapshot,
-  setActiveId,
-  subscribe,
-} from "./menu/MenuStorage";
+import { setTokenExpiredCallback } from "./api/client";
 function getInitialAuthState(): {
   isLoggedIn: boolean;
   token: string | null;
@@ -35,12 +30,16 @@ export default function HomePage() {
   const [isLoggedIn, setIsLoggedIn] = useState(initialAuth.isLoggedIn);
   const [authToken, setAuthToken] = useState<string | null>(initialAuth.token);
   const [username, setUsername] = useState<string>(initialAuth.username);
-  const uiState = useSyncExternalStore(
-    subscribe,
-    readSnapshot,
-    getServerSnapshot,
-  );
-  const activeMenuId = uiState.activeId ?? DEFAULT_MENU_ID;
+  const [menuTree, setMenuTree] = useState<
+    { id: string; name: string; nameEn: string; code: string }[]
+  >([]);
+  // Set up token expired callback
+  useEffect(() => {
+    setTokenExpiredCallback(() => {
+      // eslint-disable-next-line react-hooks/immutability
+      handleLogout();
+    });
+  }, []);
   useEffect(() => {
     const scrollContainer = document.querySelector(".scrollable-content");
     if (!scrollContainer) return;
@@ -71,8 +70,11 @@ export default function HomePage() {
     setUsername("");
     setIsLoggedIn(false);
   };
-  const ActivePanel =
-    MENU_COMPONENTS[activeMenuId] ?? MENU_COMPONENTS[DEFAULT_MENU_ID];
+  const handleMenuTreeLoaded = (
+    tree: { id: string; name: string; nameEn: string; code: string }[],
+  ) => {
+    setMenuTree(tree);
+  };
   if (!isLoggedIn) {
     return (
       <div className="h-screen bg-background text-foreground overflow-hidden">
@@ -90,19 +92,15 @@ export default function HomePage() {
       />
       <div className="flex-1 flex overflow-hidden">
         {sidebarOpen && (
-          <Sidebar activeId={activeMenuId} onSelect={setActiveId} />
+          <Sidebar
+            activeId=""
+            onSelect={() => {}}
+            onMenuTreeLoaded={handleMenuTreeLoaded}
+          />
         )}
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <div className="flex-1 overflow-y-auto scrollable-content">
-            <div className="min-h-full flex flex-col">
-              <div className="flex-1">
-                <ActivePanel />
-              </div>
-            </div>
-          </div>
-          <Footer />
-        </div>
+        <TabPanel menuTree={menuTree} />
       </div>
+      <Footer />
       <button
         onClick={scrollToTop}
         className={`

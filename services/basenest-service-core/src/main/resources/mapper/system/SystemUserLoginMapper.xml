@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.basenest.core.dao.mapper.system.SystemUserLoginMapper">
+
+    <resultMap id="BaseResultMap" type="com.basenest.core.dao.dos.system.SystemUserLoginDO">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="user_id" property="userId" jdbcType="BIGINT"/>
+        <result column="token" property="token" jdbcType="VARCHAR"/>
+        <result column="expire_time" property="expireTime" jdbcType="TIMESTAMP"/>
+        <result column="ip_address" property="ipAddress" jdbcType="VARCHAR"/>
+        <result column="user_agent" property="userAgent" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="TINYINT"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="systemUserLoginDO.id">
+        INSERT INTO t_sys_user_login (user_id, token, expire_time, ip_address, user_agent, status)
+        VALUES (#{systemUserLoginDO.userId}, #{systemUserLoginDO.token}, #{systemUserLoginDO.expireTime},
+                #{systemUserLoginDO.ipAddress}, #{systemUserLoginDO.userAgent}, #{systemUserLoginDO.status})
+    </insert>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM t_sys_user_login WHERE id = #{id}
+    </select>
+
+    <select id="selectByToken" resultMap="BaseResultMap">
+        SELECT * FROM t_sys_user_login WHERE token = #{token}
+    </select>
+
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        SELECT * FROM t_sys_user_login WHERE user_id = #{userId} ORDER BY create_time DESC
+    </select>
+
+    <select id="selectActiveByUserId" resultMap="BaseResultMap">
+        SELECT * FROM t_sys_user_login
+        WHERE user_id = #{userId} AND status = 1 AND expire_time > NOW()
+        ORDER BY create_time DESC
+    </select>
+
+    <update id="updateStatus">
+        UPDATE t_sys_user_login SET status = #{status} WHERE id = #{id}
+    </update>
+
+    <delete id="deleteExpired">
+        DELETE FROM t_sys_user_login WHERE expire_time &lt; #{expireTime}
+    </delete>
+
+    <delete id="deleteByUserId">
+        DELETE FROM t_sys_user_login WHERE user_id = #{userId}
+    </delete>
+</mapper>

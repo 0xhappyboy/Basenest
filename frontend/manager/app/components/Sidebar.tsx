@@ -10,6 +10,7 @@ import {
   subscribe,
   toggleExpanded,
 } from "../menu/MenuStorage";
+import { dispatchSelectMenu } from "./TabPanel";
 interface MenuNode {
   id: number;
   parentId: number;
@@ -43,8 +44,15 @@ interface SystemRole {
 interface SidebarProps {
   activeId: string;
   onSelect: (id: string) => void;
+  onMenuTreeLoaded?: (
+    tree: { id: string; name: string; nameEn: string; code: string }[],
+  ) => void;
 }
-export default function Sidebar({ activeId, onSelect }: SidebarProps) {
+export default function Sidebar({
+  activeId,
+  onSelect,
+  onMenuTreeLoaded,
+}: SidebarProps) {
   const { locale } = useI18n();
   const isCn = locale === "cn";
   const uiState = useSyncExternalStore(
@@ -111,7 +119,6 @@ export default function Sidebar({ activeId, onSelect }: SidebarProps) {
           setLoading(false);
           return;
         }
-        // Step 1: Verify token and get userId
         const verifyResult = await get<AuthResponse>(API_PATHS.auth.verify);
         if (
           !verifyResult ||
@@ -122,7 +129,6 @@ export default function Sidebar({ activeId, onSelect }: SidebarProps) {
           return;
         }
         const userId = verifyResult.userId;
-        // Step 2: Get user info to check isSuper
         const userResult = await get<SystemUser>(
           API_PATHS.systemUser.byId(userId),
         );
@@ -132,7 +138,6 @@ export default function Sidebar({ activeId, onSelect }: SidebarProps) {
         }
         const isSuper = userResult.isSuper === 1;
         let permissions: string[] = [];
-        // Step 3: If not super admin, get roles and permissions
         if (!isSuper) {
           const rolesResult = await get<SystemRole[]>(
             API_PATHS.systemUser.roleDetails(userId),
@@ -148,16 +153,35 @@ export default function Sidebar({ activeId, onSelect }: SidebarProps) {
             }
           }
         }
-        // Step 4: Get all menus
         const menusResult = await get<MenuNode[]>(API_PATHS.systemMenu.list);
         if (menusResult) {
           let filteredMenus = menusResult;
-          // Step 5: Filter menus by permissions if not super admin
           if (!isSuper) {
             filteredMenus = filterMenusByPermission(menusResult, permissions);
           }
           const tree = buildMenuTree(filteredMenus);
           setMenuTree(tree);
+          const flattenTree = (
+            nodes: MenuNode[],
+          ): {
+            id: string;
+            name: string;
+            nameEn: string;
+            code: string;
+          }[] => {
+            return nodes.flatMap((node) => [
+              {
+                id: String(node.id),
+                name: node.name,
+                nameEn: node.nameEn,
+                code: node.code,
+              },
+              ...(node.children ? flattenTree(node.children) : []),
+            ]);
+          };
+          if (onMenuTreeLoaded) {
+            onMenuTreeLoaded(flattenTree(tree));
+          }
         }
       } catch (error) {
         console.error("Failed to load menus:", error);
@@ -183,6 +207,14 @@ export default function Sidebar({ activeId, onSelect }: SidebarProps) {
   const getLabel = (node: MenuNode) => {
     return isCn ? node.name : node.nameEn || node.name;
   };
+  const handleMenuClick = (code: string, hasChildren: boolean) => {
+    if (hasChildren) {
+      handleToggle(code);
+    } else {
+      dispatchSelectMenu(code);
+      onSelect(code);
+    }
+  };
   const renderNode = (node: MenuNode, depth: number) => {
     const hasChildren = !!node.children?.length;
     const isActive = activeId === node.code;
@@ -200,13 +232,7 @@ export default function Sidebar({ activeId, onSelect }: SidebarProps) {
       <div key={node.id}>
         <button
           type="button"
-          onClick={() => {
-            if (hasChildren) {
-              handleToggle(node.code);
-            } else {
-              onSelect(node.code);
-            }
-          }}
+          onClick={() => handleMenuClick(node.code, hasChildren)}
           className={`${baseClass} ${stateClass}`}
           style={{ paddingLeft: 8 + depth * 12 }}
         >
