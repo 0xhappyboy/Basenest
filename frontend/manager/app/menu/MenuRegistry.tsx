@@ -23,6 +23,7 @@ import SystemOperationLogPanel from "../pages/SystemOperationLogPanel";
 import ServiceIntegralRechargeRecordPanel from "../pages/ServiceIntegralRechargeRecordPanel";
 import ServiceMemberRechargeRecordPanel from "../pages/ServiceMemberRechargeRecordPanel";
 import ServiceModelCallRecordPanel from "../pages/ServiceModelCallRecordPanel";
+import SystemDictMemberTypePanel from "../pages/SystemDictMemberTypePanel";
 export const DEFAULT_MENU_ID = "welcome";
 export const MENU_COMPONENTS: Record<string, ComponentType> = {
   welcome: WelcomePanel,
@@ -40,6 +41,7 @@ export const MENU_COMPONENTS: Record<string, ComponentType> = {
   "system:economy:model-billing:list": SystemModelBillingPanel,
   "system:economy:credit-rate:list": SystemCreditRatePanel,
   "system:operation-log:list": SystemOperationLogPanel,
+  "system:dict:member-type:list": SystemDictMemberTypePanel,
   "business:user:list": ServiceUserPanel,
   "business:app:list": ServiceAppPanel,
   "business:tenant:list": ServiceTenantPanel,

@@ -74,6 +74,16 @@ export const API_PATHS = {
         add: "/system/operation-log/add",
         delete: (id: number | string) => `/system/operation-log/${id}`,
     },
+    /* ----- System: dict member type ----- */
+    systemDictMemberType: {
+        list: "/system/dict/member-type/list",
+        byId: (id: number | string) => `/system/dict/member-type/${id}`,
+        byCode: (code: string) => `/system/dict/member-type/code/${encodeURIComponent(code)}`,
+        byStatus: (status: number | string) => `/system/dict/member-type/status/${status}`,
+        add: "/system/dict/member-type/add",
+        update: (id: number | string) => `/system/dict/member-type/${id}`,
+        delete: (id: number | string) => `/system/dict/member-type/${id}`,
+    },
     /* ----- AI: vendor ----- */
     aiVendor: {
         list: "/ai/vendor",

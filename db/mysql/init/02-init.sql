@@ -257,6 +257,21 @@ CREATE TABLE
         KEY `idx_is_deleted` (`is_deleted`)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'Currency exchange rate';
 
+INSERT INTO
+    `t_sys_currency_exchange_rate` (`id`, `currency_code`, `currency_name`, `currency_name_en`, `symbol`, `credit_per_unit`, `effective_from`, `effective_to`, `status`, `is_deleted`)
+VALUES
+    (1, 'USD', '美元', 'US Dollar', '$', 100.00000000, '2025-01-01 00:00:00', NULL, 1, 0),
+    (2, 'CNY', '人民币', 'Chinese Yuan', '¥', 14.00000000, '2025-01-01 00:00:00', NULL, 1, 0),
+    (3, 'EUR', '欧元', 'Euro', '€', 92.00000000, '2025-01-01 00:00:00', NULL, 1, 0),
+    (4, 'GBP', '英镑', 'British Pound', '£', 105.00000000, '2025-01-01 00:00:00', NULL, 1, 0),
+    (5, 'JPY', '日元', 'Japanese Yen', '¥', 0.65000000, '2025-01-01 00:00:00', NULL, 1, 0),
+    (6, 'KRW', '韩元', 'South Korean Won', '₩', 0.07200000, '2025-01-01 00:00:00', NULL, 1, 0),
+    (7, 'HKD', '港币', 'Hong Kong Dollar', 'HK$', 12.80000000, '2025-01-01 00:00:00', NULL, 1, 0),
+    (8, 'AUD', '澳元', 'Australian Dollar', 'A$', 65.00000000, '2025-01-01 00:00:00', NULL, 1, 0),
+    (9, 'CAD', '加元', 'Canadian Dollar', 'C$', 73.00000000, '2025-01-01 00:00:00', NULL, 1, 0),
+    (10, 'SGD', '新加坡元', 'Singapore Dollar', 'S$', 74.00000000, '2025-01-01 00:00:00', NULL, 1, 0) ON DUPLICATE KEY
+UPDATE `credit_per_unit` = VALUES(`credit_per_unit`);
+
 -- ============================================================
 -- System operation log table
 -- ============================================================
@@ -434,7 +449,13 @@ VALUES
     (65, 'system:economy:credit-rate:delete', '删除积分汇率', 'Delete Credit Rate', 'system', 'api', '删除积分汇率', 'Delete credit rate', 4, 1, 0),
     (66, 'system:operation-log', '操作日志', 'Operation Log', 'system', 'menu', '系统操作日志', 'System operation log', 7, 1, 0),
     (67, 'system:operation-log:list', '操作日志列表', 'Operation Log List', 'system', 'api', '查询操作日志', 'Query operation logs', 1, 1, 0),
-    (68, 'system:operation-log:delete', '删除操作日志', 'Delete Operation Log', 'system', 'api', '删除操作日志', 'Delete operation log', 2, 1, 0) ON DUPLICATE KEY
+    (68, 'system:operation-log:delete', '删除操作日志', 'Delete Operation Log', 'system', 'api', '删除操作日志', 'Delete operation log', 2, 1, 0),
+    (103, 'system:dict', '字典管理', 'Dictionary', 'system', 'menu', '字典管理', 'Dictionary management', 8, 1, 0),
+    (104, 'system:dict:member-type', '会员类型字典', 'Member Type Dict', 'system', 'menu', '会员类型字典管理', 'Member type dictionary', 1, 1, 0),
+    (105, 'system:dict:member-type:list', '会员类型列表', 'Member Type List', 'system', 'api', '查询会员类型', 'Query member types', 1, 1, 0),
+    (106, 'system:dict:member-type:create', '创建会员类型', 'Create Member Type', 'system', 'api', '创建会员类型', 'Create member type', 2, 1, 0),
+    (107, 'system:dict:member-type:update', '更新会员类型', 'Update Member Type', 'system', 'api', '更新会员类型', 'Update member type', 3, 1, 0),
+    (108, 'system:dict:member-type:delete', '删除会员类型', 'Delete Member Type', 'system', 'api', '删除会员类型', 'Delete member type', 4, 1, 0) ON DUPLICATE KEY
 UPDATE `name` = VALUES(`name`);
 
 -- Permission codes: business type
@@ -549,6 +570,12 @@ VALUES
     (1, 'system:operation-log', 1),
     (1, 'system:operation-log:list', 1),
     (1, 'system:operation-log:delete', 1),
+    (1, 'system:dict', 1),
+    (1, 'system:dict:member-type', 1),
+    (1, 'system:dict:member-type:list', 1),
+    (1, 'system:dict:member-type:create', 1),
+    (1, 'system:dict:member-type:update', 1),
+    (1, 'system:dict:member-type:delete', 1),
     (1, 'business', 1),
     (1, 'business:user', 1),
     (1, 'business:user:list', 1),
@@ -638,6 +665,11 @@ VALUES
     (2, 'system:economy:credit-rate:update', 1),
     (2, 'system:operation-log', 1),
     (2, 'system:operation-log:list', 1),
+    (2, 'system:dict', 1),
+    (2, 'system:dict:member-type', 1),
+    (2, 'system:dict:member-type:list', 1),
+    (2, 'system:dict:member-type:create', 1),
+    (2, 'system:dict:member-type:update', 1),
     (2, 'business', 1),
     (2, 'business:user', 1),
     (2, 'business:user:list', 1),
@@ -696,6 +728,9 @@ VALUES
     (3, 'system:economy:credit-rate:list', 1),
     (3, 'system:operation-log', 1),
     (3, 'system:operation-log:list', 1),
+    (3, 'system:dict', 1),
+    (3, 'system:dict:member-type', 1),
+    (3, 'system:dict:member-type:list', 1),
     (3, 'business', 1),
     (3, 'business:user', 1),
     (3, 'business:user:list', 1),
@@ -727,7 +762,7 @@ VALUES
     (3, 1, 2, '货币管理', 'Currency', 'system:economy:currency:list', 'MoneyOutlined', 'system:economy:currency:list', 2, 1, 1, 0),
     (4, 1, 2, '汇率管理', 'Exchange Rate', 'system:economy:exchange-rate:list', 'SwapOutlined', 'system:economy:exchange-rate:list', 3, 1, 1, 0),
     (5, 1, 2, '模型计费', 'Model Billing', 'system:economy:model-billing:list', 'FileTextOutlined', 'system:economy:model-billing:list', 4, 1, 1, 0),
-    (6, 1, 2, '积分汇率', 'Credit Rate', 'system:economy:credit-rate:list', 'PercentageOutlined', 'system:economy:credit-rate:list', 5, 1, 1, 0),
+    (6, 1, 2, '积分汇率', 'Credit Rate', 'system:economy:credit-rate:list', 'PercentOutlined', 'system:economy:credit-rate:list', 5, 1, 1, 0),
     (7, 0, 1, '供应商', 'Vendor', 'system:vendor', 'ShopOutlined', 'system:vendor', 2, 1, 1, 0),
     (8, 7, 2, '供应商管理', 'Vendor Management', 'system:vendor:list', 'TeamOutlined', 'system:vendor:list', 1, 1, 1, 0),
     (9, 7, 2, '模型管理', 'Model Management', 'system:vendor:model:list', 'AppstoreOutlined', 'system:vendor:model:list', 2, 1, 1, 0),
@@ -739,6 +774,8 @@ VALUES
     (15, 10, 2, '部门管理', 'Department', 'system:dept:list', 'BuildingOutlined', 'system:dept:list', 5, 1, 1, 0),
     (16, 10, 2, '职务管理', 'Job Title', 'system:job:list', 'BriefcaseOutlined', 'system:job:list', 6, 1, 1, 0),
     (25, 10, 2, '操作日志', 'Operation Log', 'system:operation-log:list', 'FileTextOutlined', 'system:operation-log:list', 7, 1, 1, 0),
+    (30, 10, 2, '字典管理', 'Dictionary', 'system:dict', 'FolderOpenOutlined', 'system:dict', 8, 1, 1, 0),
+    (31, 30, 3, '会员类型字典', 'Member Type Dict', 'system:dict:member-type:list', 'CrownOutlined', 'system:dict:member-type:list', 1, 1, 1, 0),
     (17, 0, 1, '业务系统管理', 'Service Management', 'business', 'CloudOutlined', 'business', 4, 1, 1, 0),
     (18, 17, 2, '业务用户管理', 'Service User', 'business:user:list', 'UserOutlined', 'business:user:list', 1, 1, 1, 0),
     (19, 17, 2, '用量统计', 'Usage Statistics', 'business:usage:list', 'BarChartOutlined', 'business:usage:list', 2, 1, 1, 0),

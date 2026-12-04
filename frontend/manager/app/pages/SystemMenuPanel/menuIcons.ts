@@ -194,6 +194,7 @@ export const MENU_ICONS: Record<string, MenuIcon> = {
     BikeOutlined: { icon: Bike, label: "Bike" },
     TrainOutlined: { icon: Train, label: "Train" },
     BusOutlined: { icon: Bus, label: "Bus" },
+    PercentOutlined: { icon: Percent, label: "Percent" },
 };
 export function getMenuIcon(iconName?: string): LucideIcon | null {
     if (!iconName) return null;
