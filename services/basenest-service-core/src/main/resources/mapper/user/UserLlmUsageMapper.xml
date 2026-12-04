@@ -2,11 +2,11 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.basenest.core.dao.mapper.user.UserLlmUsageMapper">
-
     <resultMap id="BaseResultMap" type="com.basenest.core.dao.dos.user.UserLlmUsageDO">
         <id column="id" property="id" jdbcType="BIGINT"/>
         <result column="user_id" property="userId" jdbcType="BIGINT"/>
         <result column="tenant_id" property="tenantId" jdbcType="BIGINT"/>
+        <result column="application_id" property="applicationId" jdbcType="BIGINT"/>
         <result column="kind" property="kind" jdbcType="VARCHAR"/>
         <result column="provider_code" property="providerCode" jdbcType="VARCHAR"/>
         <result column="model_id" property="modelId" jdbcType="VARCHAR"/>
@@ -17,45 +17,265 @@
         <result column="request_id" property="requestId" jdbcType="VARCHAR"/>
         <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
     </resultMap>
-
+    <resultMap id="UsageDetailResultMap" type="com.basenest.core.pojo.bo.UserLlmUsageDetailBO">
+        <result column="user_id" property="userId" jdbcType="BIGINT"/>
+        <result column="username" property="username" jdbcType="VARCHAR"/>
+        <result column="nickname" property="nickname" jdbcType="VARCHAR"/>
+        <result column="email" property="email" jdbcType="VARCHAR"/>
+        <result column="phone" property="phone" jdbcType="VARCHAR"/>
+        <result column="user_status" property="userStatus" jdbcType="TINYINT"/>
+        <result column="user_create_time" property="userCreateTime" jdbcType="TIMESTAMP"/>
+        <result column="last_login_time" property="lastLoginTime" jdbcType="TIMESTAMP"/>
+        <result column="tenant_id" property="tenantId" jdbcType="BIGINT"/>
+        <result column="tenant_name" property="tenantName" jdbcType="VARCHAR"/>
+        <result column="tenant_name_en" property="tenantNameEn" jdbcType="VARCHAR"/>
+        <result column="tenant_code" property="tenantCode" jdbcType="VARCHAR"/>
+        <result column="tenant_status" property="tenantStatus" jdbcType="TINYINT"/>
+        <result column="application_id" property="applicationId" jdbcType="BIGINT"/>
+        <result column="app_name" property="appName" jdbcType="VARCHAR"/>
+        <result column="app_name_en" property="appNameEn" jdbcType="VARCHAR"/>
+        <result column="app_key" property="appKey" jdbcType="VARCHAR"/>
+        <result column="app_code" property="appCode" jdbcType="VARCHAR"/>
+        <result column="platform" property="platform" jdbcType="VARCHAR"/>
+        <result column="app_type" property="appType" jdbcType="VARCHAR"/>
+        <result column="app_status" property="appStatus" jdbcType="TINYINT"/>
+        <result column="total_calls" property="totalCalls" jdbcType="BIGINT"/>
+        <result column="total_tokens" property="totalTokens" jdbcType="BIGINT"/>
+        <result column="chat_calls" property="chatCalls" jdbcType="BIGINT"/>
+        <result column="chat_tokens" property="chatTokens" jdbcType="BIGINT"/>
+        <result column="image_calls" property="imageCalls" jdbcType="BIGINT"/>
+        <result column="image_tokens" property="imageTokens" jdbcType="BIGINT"/>
+        <result column="audio_calls" property="audioCalls" jdbcType="BIGINT"/>
+        <result column="audio_tokens" property="audioTokens" jdbcType="BIGINT"/>
+        <result column="video_calls" property="videoCalls" jdbcType="BIGINT"/>
+        <result column="video_tokens" property="videoTokens" jdbcType="BIGINT"/>
+        <result column="success_calls" property="successCalls" jdbcType="BIGINT"/>
+        <result column="fail_calls" property="failCalls" jdbcType="BIGINT"/>
+        <result column="total_duration_ms" property="totalDurationMs" jdbcType="BIGINT"/>
+        <result column="avg_duration_ms" property="avgDurationMs" jdbcType="DOUBLE"/>
+    </resultMap>
+    <resultMap id="ProviderStatResultMap" type="com.basenest.core.pojo.bo.ProviderStatBO">
+        <result column="provider_code" property="providerCode" jdbcType="VARCHAR"/>
+        <result column="calls" property="calls" jdbcType="BIGINT"/>
+        <result column="tokens" property="tokens" jdbcType="BIGINT"/>
+        <result column="success_calls" property="successCalls" jdbcType="BIGINT"/>
+        <result column="fail_calls" property="failCalls" jdbcType="BIGINT"/>
+    </resultMap>
+    <resultMap id="ModelStatResultMap" type="com.basenest.core.pojo.bo.ModelStatBO">
+        <result column="model_id" property="modelId" jdbcType="VARCHAR"/>
+        <result column="kind" property="kind" jdbcType="VARCHAR"/>
+        <result column="calls" property="calls" jdbcType="BIGINT"/>
+        <result column="tokens" property="tokens" jdbcType="BIGINT"/>
+        <result column="success_calls" property="successCalls" jdbcType="BIGINT"/>
+        <result column="fail_calls" property="failCalls" jdbcType="BIGINT"/>
+    </resultMap>
+    <resultMap id="DailyStatResultMap" type="com.basenest.core.pojo.bo.DailyStatBO">
+        <result column="stat_date" property="date" jdbcType="VARCHAR"/>
+        <result column="calls" property="calls" jdbcType="BIGINT"/>
+        <result column="tokens" property="tokens" jdbcType="BIGINT"/>
+        <result column="success_calls" property="successCalls" jdbcType="BIGINT"/>
+        <result column="fail_calls" property="failCalls" jdbcType="BIGINT"/>
+    </resultMap>
+    <resultMap id="HourlyStatResultMap" type="com.basenest.core.pojo.bo.HourlyStatBO">
+        <result column="stat_hour" property="hour" jdbcType="INTEGER"/>
+        <result column="calls" property="calls" jdbcType="BIGINT"/>
+        <result column="tokens" property="tokens" jdbcType="BIGINT"/>
+    </resultMap>
     <select id="selectAll" resultMap="BaseResultMap">
         SELECT *
         FROM t_user_llm_usage
         ORDER BY id DESC
     </select>
-
     <insert id="insert" useGeneratedKeys="true" keyProperty="userLlmUsageDO.id">
-        INSERT INTO t_user_llm_usage (user_id, tenant_id, kind, provider_code, model_id, tokens, usage_type,
+        INSERT INTO t_user_llm_usage (user_id, tenant_id, application_id, kind, provider_code, model_id, tokens,
+                                      usage_type,
                                       duration_ms, success, request_id, created_at)
-        VALUES (#{userLlmUsageDO.userId}, #{userLlmUsageDO.tenantId}, #{userLlmUsageDO.kind},
+        VALUES (#{userLlmUsageDO.userId}, #{userLlmUsageDO.tenantId}, #{userLlmUsageDO.applicationId},
+                #{userLlmUsageDO.kind},
                 #{userLlmUsageDO.providerCode}, #{userLlmUsageDO.modelId}, #{userLlmUsageDO.tokens},
                 #{userLlmUsageDO.usageType}, #{userLlmUsageDO.durationMs}, #{userLlmUsageDO.success},
                 #{userLlmUsageDO.requestId}, #{userLlmUsageDO.createdAt})
     </insert>
-
     <select id="selectById" resultMap="BaseResultMap">
         SELECT *
         FROM t_user_llm_usage
         WHERE id = #{id}
     </select>
-
     <select id="selectByUserId" resultMap="BaseResultMap">
         SELECT *
         FROM t_user_llm_usage
         WHERE user_id = #{userId}
         ORDER BY created_at DESC
     </select>
-
     <select id="selectByTenantId" resultMap="BaseResultMap">
         SELECT *
         FROM t_user_llm_usage
         WHERE tenant_id = #{tenantId}
         ORDER BY created_at DESC
     </select>
-
     <delete id="delete">
         DELETE
         FROM t_user_llm_usage
         WHERE id = #{id}
     </delete>
+    <select id="selectUsageDetailList" resultMap="UsageDetailResultMap">
+        SELECT
+        u.id AS user_id,
+        u.username,
+        u.nickname,
+        u.email,
+        u.phone,
+        u.status AS user_status,
+        u.create_time AS user_create_time,
+        u.last_login_time,
+        t.id AS tenant_id,
+        t.name AS tenant_name,
+        t.name_en AS tenant_name_en,
+        t.code AS tenant_code,
+        t.status AS tenant_status,
+        a.id AS application_id,
+        a.name AS app_name,
+        a.name_en AS app_name_en,
+        a.app_key,
+        a.code AS app_code,
+        a.platform,
+        a.app_type,
+        a.status AS app_status,
+        COUNT(*) AS total_calls,
+        SUM(ul.tokens) AS total_tokens,
+        SUM(CASE WHEN ul.kind = 'chat' THEN 1 ELSE 0 END) AS chat_calls,
+        SUM(CASE WHEN ul.kind = 'chat' THEN ul.tokens ELSE 0 END) AS chat_tokens,
+        SUM(CASE WHEN ul.kind = 'image' THEN 1 ELSE 0 END) AS image_calls,
+        SUM(CASE WHEN ul.kind = 'image' THEN ul.tokens ELSE 0 END) AS image_tokens,
+        SUM(CASE WHEN ul.kind = 'audio' THEN 1 ELSE 0 END) AS audio_calls,
+        SUM(CASE WHEN ul.kind = 'audio' THEN ul.tokens ELSE 0 END) AS audio_tokens,
+        SUM(CASE WHEN ul.kind = 'video' THEN 1 ELSE 0 END) AS video_calls,
+        SUM(CASE WHEN ul.kind = 'video' THEN ul.tokens ELSE 0 END) AS video_tokens,
+        SUM(CASE WHEN ul.success = 1 THEN 1 ELSE 0 END) AS success_calls,
+        SUM(CASE WHEN ul.success = 0 THEN 1 ELSE 0 END) AS fail_calls,
+        SUM(ul.duration_ms) AS total_duration_ms,
+        AVG(ul.duration_ms) AS avg_duration_ms
+        FROM t_user_llm_usage ul
+        LEFT JOIN t_user_info u ON ul.user_id = u.id AND u.is_deleted = 0
+        LEFT JOIN t_tenant_info t ON ul.tenant_id = t.id AND t.is_deleted = 0
+        LEFT JOIN t_app_info a ON ul.application_id = a.id AND a.is_deleted = 0
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                u.username LIKE CONCAT('%', #{keyword}, '%')
+                OR u.nickname LIKE CONCAT('%', #{keyword}, '%')
+                OR t.name LIKE CONCAT('%', #{keyword}, '%')
+                OR t.name_en LIKE CONCAT('%', #{keyword}, '%')
+                OR ul.provider_code LIKE CONCAT('%', #{keyword}, '%')
+                OR ul.model_id LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+            <if test="kind != null and kind != ''">
+                AND ul.kind = #{kind}
+            </if>
+            <if test="success != null">
+                AND ul.success = #{success}
+            </if>
+        </where>
+        GROUP BY u.id, t.id, a.id
+        ORDER BY total_calls DESC
+        LIMIT #{offset}, #{limit}
+    </select>
+    <select id="selectUsageDetailCount" resultType="java.lang.Long">
+        SELECT COUNT(DISTINCT CONCAT(ul.user_id, '-', IFNULL(ul.tenant_id, 0), '-', IFNULL(ul.application_id, 0)))
+        FROM t_user_llm_usage ul
+        LEFT JOIN t_user_info u ON ul.user_id = u.id AND u.is_deleted = 0
+        LEFT JOIN t_tenant_info t ON ul.tenant_id = t.id AND t.is_deleted = 0
+        LEFT JOIN t_app_info a ON ul.application_id = a.id AND a.is_deleted = 0
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                u.username LIKE CONCAT('%', #{keyword}, '%')
+                OR u.nickname LIKE CONCAT('%', #{keyword}, '%')
+                OR t.name LIKE CONCAT('%', #{keyword}, '%')
+                OR t.name_en LIKE CONCAT('%', #{keyword}, '%')
+                OR ul.provider_code LIKE CONCAT('%', #{keyword}, '%')
+                OR ul.model_id LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+            <if test="kind != null and kind != ''">
+                AND ul.kind = #{kind}
+            </if>
+            <if test="success != null">
+                AND ul.success = #{success}
+            </if>
+        </where>
+    </select>
+    <select id="selectTotalUsers" resultType="java.lang.Long">
+        SELECT COUNT(DISTINCT user_id)
+        FROM t_user_llm_usage
+    </select>
+    <select id="selectTotalCalls" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM t_user_llm_usage
+    </select>
+    <select id="selectTotalTokens" resultType="java.lang.Long">
+        SELECT COALESCE(SUM(tokens), 0)
+        FROM t_user_llm_usage
+    </select>
+    <select id="selectTotalDurationMs" resultType="java.lang.Long">
+        SELECT COALESCE(SUM(duration_ms), 0)
+        FROM t_user_llm_usage
+    </select>
+    <select id="selectSuccessCalls" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM t_user_llm_usage
+        WHERE success = 1
+    </select>
+    <select id="selectFailCalls" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM t_user_llm_usage
+        WHERE success = 0
+    </select>
+    <select id="selectKindCalls" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM t_user_llm_usage
+        WHERE kind = #{kind}
+    </select>
+    <select id="selectKindTokens" resultType="java.lang.Long">
+        SELECT COALESCE(SUM(tokens), 0)
+        FROM t_user_llm_usage
+        WHERE kind = #{kind}
+    </select>
+    <select id="selectProviderStats" resultMap="ProviderStatResultMap">
+        SELECT provider_code,
+               COUNT(*)                                     AS calls,
+               COALESCE(SUM(tokens), 0)                     AS tokens,
+               SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) AS success_calls,
+               SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END) AS fail_calls
+        FROM t_user_llm_usage
+        GROUP BY provider_code
+        ORDER BY calls DESC
+    </select>
+    <select id="selectModelStats" resultMap="ModelStatResultMap">
+        SELECT model_id,
+               kind,
+               COUNT(*)                                     AS calls,
+               COALESCE(SUM(tokens), 0)                     AS tokens,
+               SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) AS success_calls,
+               SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END) AS fail_calls
+        FROM t_user_llm_usage
+        GROUP BY model_id, kind
+        ORDER BY calls DESC
+    </select>
+    <select id="selectDailyStats" resultMap="DailyStatResultMap">
+        SELECT
+            DATE (created_at) AS stat_date, COUNT (*) AS calls, COALESCE (SUM (tokens), 0) AS tokens, SUM (CASE WHEN success = 1 THEN 1 ELSE 0 END) AS success_calls, SUM (CASE WHEN success = 0 THEN 1 ELSE 0 END) AS fail_calls
+        FROM t_user_llm_usage
+        GROUP BY DATE (created_at)
+        ORDER BY stat_date DESC
+            LIMIT 30
+    </select>
+    <select id="selectHourlyStats" resultMap="HourlyStatResultMap">
+        SELECT
+            HOUR (created_at) AS stat_hour, COUNT (*) AS calls, COALESCE (SUM (tokens), 0) AS tokens
+        FROM t_user_llm_usage
+        GROUP BY HOUR (created_at)
+        ORDER BY stat_hour
+    </select>
 </mapper>

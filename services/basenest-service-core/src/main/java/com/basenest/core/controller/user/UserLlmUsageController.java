@@ -1,12 +1,16 @@
 package com.basenest.core.controller.user;
 
 import com.basenest.core.dao.dos.user.UserLlmUsageDO;
+import com.basenest.core.pojo.bo.UserLlmUsageDetailBO;
+import com.basenest.core.pojo.bo.UserLlmUsageStatsBO;
 import com.basenest.core.service.IUserLlmUsageService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * @ClassName UserLlmUsageController
@@ -19,7 +23,6 @@ import java.util.List;
 @RequestMapping("/user/llmusage")
 @CrossOrigin(origins = "*")
 public class UserLlmUsageController {
-
     @Autowired
     private IUserLlmUsageService userLlmUsageService;
 
@@ -31,6 +34,28 @@ public class UserLlmUsageController {
     @GetMapping
     public ResponseEntity<List<UserLlmUsageDO>> getAll() {
         return ResponseEntity.ok(userLlmUsageService.getAllUsages());
+    }
+
+    @GetMapping("/detail")
+    public ResponseEntity<Map<String, Object>> getUsageDetailList(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String kind,
+            @RequestParam(required = false) Integer success,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "50") int pageSize) {
+        List<UserLlmUsageDetailBO> list = userLlmUsageService.getUsageDetailList(keyword, kind, success, page, pageSize);
+        Long total = userLlmUsageService.getUsageDetailCount(keyword, kind, success);
+        Map<String, Object> result = new HashMap<>();
+        result.put("list", list);
+        result.put("total", total);
+        result.put("page", page);
+        result.put("pageSize", pageSize);
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/stats")
+    public ResponseEntity<UserLlmUsageStatsBO> getUsageStats() {
+        return ResponseEntity.ok(userLlmUsageService.getUsageStats());
     }
 
     @GetMapping("/{id}")

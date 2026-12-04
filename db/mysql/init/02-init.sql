@@ -661,12 +661,12 @@ VALUES
     (16, 10, 2, '职务管理', 'Job Title', 'system:job:list', 'BriefcaseOutlined', 'system:job:list', 6, 1, 1, 0),
     (17, 0, 1, '业务系统管理', 'Service Management', 'business', 'CloudOutlined', 'business', 4, 1, 1, 0),
     (18, 17, 2, '业务用户管理', 'Service User', 'business:user:list', 'UserOutlined', 'business:user:list', 1, 1, 1, 0),
-    (19, 17, 2, '应用管理', 'App Management', 'business:app:list', 'AppstoreOutlined', 'business:app:list', 2, 1, 1, 0),
-    (20, 17, 2, '租户管理', 'Tenant Management', 'business:tenant:list', 'TeamOutlined', 'business:tenant:list', 3, 1, 1, 0),
-    (21, 17, 2, '用量统计', 'Usage Statistics', 'business:usage:list', 'BarChartOutlined', 'business:usage:list', 4, 1, 1, 0),
-    (22, 17, 2, '积分管理', 'Integral Management', 'business:integral:list', 'DollarOutlined', 'business:integral:list', 5, 1, 1, 0),
-    (23, 17, 2, '会员管理', 'Member Management', 'business:member:list', 'CrownOutlined', 'business:member:list', 6, 1, 1, 0),
-    (24, 17, 2, '消费记录', 'Cost Record', 'business:cost-record:list', 'FileTextOutlined', 'business:cost-record:list', 7, 1, 1, 0) ON DUPLICATE KEY
+    (19, 17, 2, '用量统计', 'Usage Statistics', 'business:usage:list', 'BarChartOutlined', 'business:usage:list', 2, 1, 1, 0),
+    (20, 17, 2, '积分管理', 'Integral Management', 'business:integral:list', 'DollarOutlined', 'business:integral:list', 3, 1, 1, 0),
+    (21, 17, 2, '会员管理', 'Member Management', 'business:member:list', 'CrownOutlined', 'business:member:list', 4, 1, 1, 0),
+    (22, 17, 2, '消费记录', 'Cost Record', 'business:cost-record:list', 'FileTextOutlined', 'business:cost-record:list', 5, 1, 1, 0),
+    (23, 17, 2, '应用管理', 'App Management', 'business:app:list', 'AppstoreOutlined', 'business:app:list', 6, 1, 1, 0),
+    (24, 17, 2, '租户管理', 'Tenant Management', 'business:tenant:list', 'TeamOutlined', 'business:tenant:list', 7, 1, 1, 0) ON DUPLICATE KEY
 UPDATE `name` =
 VALUES
     (`name`);

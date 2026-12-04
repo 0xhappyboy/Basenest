@@ -72,6 +72,7 @@ interface DataTableProps<T> {
   hasPermission?: (operation: string) => boolean;
   createLabel?: string;
   createLabelEn?: string;
+  rowKey?: (item: T) => number | string;
 }
 // Custom Dropdown Component
 interface CustomDropdownProps {
@@ -82,7 +83,14 @@ interface CustomDropdownProps {
   placeholderEn?: string;
   width?: string;
 }
-function CustomDropdown({ value, onChange, options, placeholder, placeholderEn, width = "w-32" }: CustomDropdownProps) {
+function CustomDropdown({
+  value,
+  onChange,
+  options,
+  placeholder,
+  placeholderEn,
+  width = "w-32",
+}: CustomDropdownProps) {
   const { locale } = useI18n();
   const isCn = locale === "cn";
   const [isOpen, setIsOpen] = useState(false);
@@ -90,7 +98,10 @@ function CustomDropdown({ value, onChange, options, placeholder, placeholderEn, 
   const dropdownRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
+      ) {
         setIsOpen(false);
       }
     };
@@ -107,7 +118,7 @@ function CustomDropdown({ value, onChange, options, placeholder, placeholderEn, 
     }
   }, [isOpen]);
   const selectedOption = options.find((o) => o.value === value);
-  const displayPlaceholder = isCn ? placeholder : (placeholderEn || placeholder);
+  const displayPlaceholder = isCn ? placeholder : placeholderEn || placeholder;
   return (
     <div className={`relative ${width}`} ref={dropdownRef}>
       <button
@@ -115,13 +126,23 @@ function CustomDropdown({ value, onChange, options, placeholder, placeholderEn, 
         onClick={() => setIsOpen(!isOpen)}
         className="w-full flex items-center justify-between px-2.5 py-1.5 text-xs bg-muted/50 border border-border rounded-md hover:bg-muted transition-colors focus:outline-none focus:ring-1 focus:ring-foreground/20"
       >
-        <span className={`truncate ${selectedOption ? "text-foreground" : "text-muted-foreground"}`}>
-          {selectedOption ? (isCn ? selectedOption.label : (selectedOption.labelEn || selectedOption.label)) : displayPlaceholder}
+        <span
+          className={`truncate ${selectedOption ? "text-foreground" : "text-muted-foreground"}`}
+        >
+          {selectedOption
+            ? isCn
+              ? selectedOption.label
+              : selectedOption.labelEn || selectedOption.label
+            : displayPlaceholder}
         </span>
-        <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform flex-shrink-0 ml-1 ${isOpen ? "rotate-180" : ""}`} />
+        <ChevronDown
+          className={`w-3.5 h-3.5 text-muted-foreground transition-transform flex-shrink-0 ml-1 ${isOpen ? "rotate-180" : ""}`}
+        />
       </button>
       {isOpen && (
-        <div className={`absolute z-50 mt-1 w-full bg-background border border-border rounded-md shadow-lg overflow-hidden transition-all duration-200 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-1"}`}>
+        <div
+          className={`absolute z-50 mt-1 w-full bg-background border border-border rounded-md shadow-lg overflow-hidden transition-all duration-200 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-1"}`}
+        >
           <div className="max-h-40 overflow-y-auto custom-scrollbar">
             <button
               type="button"
@@ -143,7 +164,7 @@ function CustomDropdown({ value, onChange, options, placeholder, placeholderEn, 
                 }}
                 className={`w-full px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-muted ${value === option.value ? "bg-muted text-foreground" : "text-muted-foreground"}`}
               >
-                {isCn ? option.label : (option.labelEn || option.label)}
+                {isCn ? option.label : option.labelEn || option.label}
               </button>
             ))}
           </div>
@@ -152,7 +173,7 @@ function CustomDropdown({ value, onChange, options, placeholder, placeholderEn, 
     </div>
   );
 }
-export default function DataTable<T extends { id?: number | string }>({
+export default function DataTable<T>({
   columns,
   data,
   loading = false,
@@ -187,6 +208,7 @@ export default function DataTable<T extends { id?: number | string }>({
   hasPermission,
   createLabel,
   createLabelEn,
+  rowKey,
 }: DataTableProps<T>) {
   const { locale } = useI18n();
   const isCn = locale === "cn";
@@ -195,9 +217,8 @@ export default function DataTable<T extends { id?: number | string }>({
     key: "",
     direction: null,
   });
-  const [internalSelectedKeys, setInternalSelectedKeys] = useState<
-    (number | string)[]
-  >(selectedRowKeys);
+  const [internalSelectedKeys, setInternalSelectedKeys] =
+    useState<(number | string)[]>(selectedRowKeys);
   // Use ref to track previous selectedRowKeys to avoid infinite loop
   const prevSelectedKeysRef = useRef<string>("");
   // Sync selectedRowKeys only when content actually changes
@@ -237,50 +258,56 @@ export default function DataTable<T extends { id?: number | string }>({
     }
     return pages;
   };
-  const isExpanded = (item: T) => {
-    return item.id !== undefined && expandedRowKeys.includes(item.id);
+  // Get row key from item using rowKey function or fallback to id
+  const getRowKey = (item: T, index: number): number | string => {
+    if (rowKey) {
+      return rowKey(item);
+    }
+    const itemWithId = item as { id?: number | string };
+    return itemWithId.id !== undefined ? itemWithId.id : `row-${index}`;
   };
-  const handleExpand = (item: T) => {
+  const isExpanded = (item: T, index: number) => {
+    const key = getRowKey(item, index);
+    return expandedRowKeys.includes(key);
+  };
+  const handleExpand = (item: T, index: number) => {
     if (onExpand) {
-      onExpand(item, !isExpanded(item));
+      onExpand(item, !isExpanded(item, index));
     }
   };
-  const isSelected = (item: T) => {
-    return item.id !== undefined && internalSelectedKeys.includes(item.id);
+  const isSelected = (item: T, index: number) => {
+    const key = getRowKey(item, index);
+    return internalSelectedKeys.includes(key);
   };
   const isAllSelected = () => {
     return (
       data.length > 0 &&
-      data.every(
-        (item) =>
-          item.id !== undefined && internalSelectedKeys.includes(item.id),
+      data.every((item, index) =>
+        internalSelectedKeys.includes(getRowKey(item, index)),
       )
     );
   };
   const isIndeterminate = () => {
-    const selectedCount = data.filter(
-      (item) => item.id !== undefined && internalSelectedKeys.includes(item.id),
+    const selectedCount = data.filter((item, index) =>
+      internalSelectedKeys.includes(getRowKey(item, index)),
     ).length;
     return selectedCount > 0 && selectedCount < data.length;
   };
   const handleSelectAll = () => {
     if (isAllSelected()) {
+      const dataKeys = data.map((item, index) => getRowKey(item, index));
       const newKeys = internalSelectedKeys.filter(
-        (key) => !data.some((item) => item.id === key),
+        (key) => !dataKeys.includes(key),
       );
       setInternalSelectedKeys(newKeys);
       if (onSelect) {
         onSelect(newKeys);
       }
     } else {
-      const dataIds = data
-        .map((item) => item.id)
-        .filter((id): id is number | string => id !== undefined);
+      const dataKeys = data.map((item, index) => getRowKey(item, index));
       const newKeys = [
-        ...internalSelectedKeys.filter(
-          (key) => !data.some((item) => item.id === key),
-        ),
-        ...dataIds,
+        ...internalSelectedKeys.filter((key) => !dataKeys.includes(key)),
+        ...dataKeys,
       ];
       setInternalSelectedKeys(newKeys);
       if (onSelect) {
@@ -288,11 +315,11 @@ export default function DataTable<T extends { id?: number | string }>({
       }
     }
   };
-  const handleSelectRow = (item: T) => {
-    if (item.id === undefined) return;
-    const newKeys = isSelected(item)
-      ? internalSelectedKeys.filter((key) => key !== item.id)
-      : [...internalSelectedKeys, item.id];
+  const handleSelectRow = (item: T, index: number) => {
+    const key = getRowKey(item, index);
+    const newKeys = isSelected(item, index)
+      ? internalSelectedKeys.filter((k) => k !== key)
+      : [...internalSelectedKeys, key];
     setInternalSelectedKeys(newKeys);
     if (onSelect) {
       onSelect(newKeys);
@@ -349,10 +376,16 @@ export default function DataTable<T extends { id?: number | string }>({
     add: isCn ? "新增" : "Add",
     rowsPerPage: isCn ? "每页行数" : "Rows per page",
     total: isCn ? "总计" : "Total",
-    noData: isCn ? (emptyTextEn ? emptyText : emptyText) : (emptyTextEn || emptyText),
+    noData: isCn
+      ? emptyTextEn
+        ? emptyText
+        : emptyText
+      : emptyTextEn || emptyText,
   };
-  const displayCreateLabel = createLabel 
-    ? (isCn ? createLabel : (createLabelEn || createLabel))
+  const displayCreateLabel = createLabel
+    ? isCn
+      ? createLabel
+      : createLabelEn || createLabel
     : labels.add;
   const exportLabel = hasSelectedItems ? labels.exportSelected : labels.export;
   if (loading) {
@@ -386,9 +419,15 @@ export default function DataTable<T extends { id?: number | string }>({
                     <input
                       type="text"
                       value={searchValues[field.key] || ""}
-                      onChange={(e) => onSearchChange?.(field.key, e.target.value)}
+                      onChange={(e) =>
+                        onSearchChange?.(field.key, e.target.value)
+                      }
                       onKeyDown={(e) => e.key === "Enter" && onSearch?.()}
-                      placeholder={isCn ? field.placeholder : (field.placeholderEn || field.placeholder)}
+                      placeholder={
+                        isCn
+                          ? field.placeholder
+                          : field.placeholderEn || field.placeholder
+                      }
                       className={`px-2.5 py-1.5 text-xs bg-muted/50 border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-foreground/20 ${field.width || "w-40"}`}
                     />
                   )}
@@ -437,15 +476,18 @@ export default function DataTable<T extends { id?: number | string }>({
                   {labels.import}
                 </button>
               )}
-              {showDelete && checkPermission("delete") && hasSelectedItems && onDelete && (
-                <button
-                  onClick={onDelete}
-                  className="flex items-center gap-1.5 px-3 py-1.5 border border-red-500 text-red-500 rounded-md text-xs font-medium hover:bg-red-500/10 transition-colors"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  {labels.delete} ({internalSelectedKeys.length})
-                </button>
-              )}
+              {showDelete &&
+                checkPermission("delete") &&
+                hasSelectedItems &&
+                onDelete && (
+                  <button
+                    onClick={onDelete}
+                    className="flex items-center gap-1.5 px-3 py-1.5 border border-red-500 text-red-500 rounded-md text-xs font-medium hover:bg-red-500/10 transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    {labels.delete} ({internalSelectedKeys.length})
+                  </button>
+                )}
               {showCreate && checkPermission("create") && onCreate && (
                 <button
                   onClick={onCreate}
@@ -503,27 +545,27 @@ export default function DataTable<T extends { id?: number | string }>({
               </tr>
             ) : (
               data.map((item, index) => {
-                const rowKey = item.id !== undefined ? item.id : `row-${index}`;
-                const isRowExpanded = isExpanded(item);
+                const rowKey = getRowKey(item, index);
+                const isRowExpanded = isExpanded(item, index);
                 return (
                   <Fragment key={rowKey}>
                     <tr
                       className={`hover:bg-muted/30 ${
-                        isSelected(item) ? "bg-muted/50" : ""
+                        isSelected(item, index) ? "bg-muted/50" : ""
                       }`}
                     >
                       {selectable && (
                         <td className="w-10 px-2 py-3">
                           <CustomCheckbox
-                            checked={isSelected(item)}
-                            onChange={() => handleSelectRow(item)}
+                            checked={isSelected(item, index)}
+                            onChange={() => handleSelectRow(item, index)}
                           />
                         </td>
                       )}
                       {hasExpandable && (
                         <td className="w-10 px-2 py-3">
                           <button
-                            onClick={() => handleExpand(item)}
+                            onClick={() => handleExpand(item, index)}
                             className="p-1 rounded hover:bg-muted transition-colors"
                           >
                             {isRowExpanded ? (
@@ -541,7 +583,11 @@ export default function DataTable<T extends { id?: number | string }>({
                         >
                           {col.render
                             ? col.render(item, index)
-                            : String(item[col.key as keyof T] ?? "-")}
+                            : String(
+                                (item as Record<string, unknown>)[
+                                  col.key as string
+                                ] ?? "-",
+                              )}
                         </td>
                       ))}
                     </tr>
@@ -561,7 +607,9 @@ export default function DataTable<T extends { id?: number | string }>({
       </div>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">{labels.rowsPerPage}:</span>
+          <span className="text-xs text-muted-foreground">
+            {labels.rowsPerPage}:
+          </span>
           <select
             value={internalPageSize}
             onChange={handlePageSizeChange}
@@ -590,7 +638,10 @@ export default function DataTable<T extends { id?: number | string }>({
           </button>
           {renderPageNumbers().map((p, index) =>
             p === "..." ? (
-              <span key={`ellipsis-${index}`} className="px-2 text-muted-foreground">
+              <span
+                key={`ellipsis-${index}`}
+                className="px-2 text-muted-foreground"
+              >
                 ...
               </span>
             ) : (
@@ -622,7 +673,9 @@ export default function DataTable<T extends { id?: number | string }>({
             <ChevronsRight className="w-3.5 h-3.5" />
           </button>
         </div>
-        <div className="text-xs text-muted-foreground">{labels.total}: {total}</div>
+        <div className="text-xs text-muted-foreground">
+          {labels.total}: {total}
+        </div>
       </div>
       <style jsx>{`
         .table-scrollbar::-webkit-scrollbar {

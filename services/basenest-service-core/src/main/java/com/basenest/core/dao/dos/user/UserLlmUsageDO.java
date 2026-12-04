@@ -20,6 +20,7 @@ public class UserLlmUsageDO {
     private Long id;
     private Long userId;
     private Long tenantId;
+    private Long applicationId;
     private String kind;
     private String providerCode;
     private String modelId;

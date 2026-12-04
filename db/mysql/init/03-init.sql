@@ -108,30 +108,6 @@ CREATE TABLE
         CONSTRAINT `fk_ai_credit_rate_model` FOREIGN KEY (`model_id`) REFERENCES `t_sys_ai_model` (`id`)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'AI credit-to-model billing rate table (adjustable)';
 
--- ============================================================
--- Currency exchange rate table
--- ============================================================
-CREATE TABLE
-    IF NOT EXISTS `t_sys_currency_exchange_rate` (
-        `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
-        `currency_code` VARCHAR(8) NOT NULL COMMENT 'ISO 4217 currency code, e.g. USD / CNY / EUR',
-        `currency_name` VARCHAR(64) NOT NULL COMMENT 'Currency display name',
-        `currency_name_en` VARCHAR(64) DEFAULT NULL COMMENT 'Currency display name (English)',
-        `symbol` VARCHAR(8) DEFAULT NULL COMMENT 'Currency symbol, e.g. $ / ¥ / €',
-        `credit_per_unit` DECIMAL(16, 8) NOT NULL DEFAULT 1.00000000 COMMENT 'Credits per 1 unit of this currency',
-        `effective_from` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Effective start time',
-        `effective_to` DATETIME DEFAULT NULL COMMENT 'Effective end time, NULL = currently active',
-        `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status: 0-disabled 1-enabled',
-        `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT 'Soft delete: 0-no 1-yes',
-        `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
-        `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
-        PRIMARY KEY (`id`),
-        UNIQUE KEY `uk_currency_active` (`currency_code`, `effective_from`),
-        KEY `idx_currency_code` (`currency_code`),
-        KEY `idx_status` (`status`),
-        KEY `idx_is_deleted` (`is_deleted`)
-    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'Fiat currency to credit exchange rate table (adjustable)';
-
 -- ------------------------------------------------------------
 -- AI vendors
 -- vendor_code aligns with Rust enum variant names (PascalCase).
@@ -326,34 +302,6 @@ FROM
     `t_sys_ai_model`
 WHERE
     `is_deleted` = 0 ON DUPLICATE KEY
-UPDATE `credit_per_unit` =
-VALUES
-    (`credit_per_unit`);
-
--- ------------------------------------------------------------
--- Fiat currency exchange rates
--- All initialized at 1:1 (1 unit of currency = 1 credit).
--- Adjust `credit_per_unit` to reflect actual business rates.
--- ------------------------------------------------------------
-INSERT INTO
-    `t_sys_currency_exchange_rate` (`id`, `currency_code`, `currency_name`, `currency_name_en`, `symbol`, `credit_per_unit`, `effective_from`, `status`, `is_deleted`)
-VALUES
-    (1, 'USD', '美元', 'US Dollar', '$', 1.00000000, '2025-01-01 00:00:00', 1, 0),
-    (2, 'CNY', '人民币', 'Chinese Yuan', '¥', 1.00000000, '2025-01-01 00:00:00', 1, 0),
-    (3, 'EUR', '欧元', 'Euro', '€', 1.00000000, '2025-01-01 00:00:00', 1, 0),
-    (4, 'GBP', '英镑', 'British Pound', '£', 1.00000000, '2025-01-01 00:00:00', 1, 0),
-    (5, 'JPY', '日元', 'Japanese Yen', '¥', 1.00000000, '2025-01-01 00:00:00', 1, 0),
-    (6, 'KRW', '韩元', 'South Korean Won', '₩', 1.00000000, '2025-01-01 00:00:00', 1, 0),
-    (7, 'HKD', '港元', 'Hong Kong Dollar', 'HK$', 1.00000000, '2025-01-01 00:00:00', 1, 0),
-    (8, 'TWD', '新台币', 'New Taiwan Dollar', 'NT$', 1.00000000, '2025-01-01 00:00:00', 1, 0),
-    (9, 'SGD', '新加坡元', 'Singapore Dollar', 'S$', 1.00000000, '2025-01-01 00:00:00', 1, 0),
-    (10, 'AUD', '澳元', 'Australian Dollar', 'A$', 1.00000000, '2025-01-01 00:00:00', 1, 0),
-    (11, 'CAD', '加元', 'Canadian Dollar', 'C$', 1.00000000, '2025-01-01 00:00:00', 1, 0),
-    (12, 'CHF', '瑞士法郎', 'Swiss Franc', 'CHF', 1.00000000, '2025-01-01 00:00:00', 1, 0),
-    (13, 'INR', '印度卢比', 'Indian Rupee', '₹', 1.00000000, '2025-01-01 00:00:00', 1, 0),
-    (14, 'BRL', '巴西雷亚尔', 'Brazilian Real', 'R$', 1.00000000, '2025-01-01 00:00:00', 1, 0),
-    (15, 'RUB', '俄罗斯卢布', 'Russian Ruble', '₽', 1.00000000, '2025-01-01 00:00:00', 1, 0),
-    (16, 'AED', '阿联酋迪拉姆', 'UAE Dirham', 'د.إ', 1.00000000, '2025-01-01 00:00:00', 1, 0) ON DUPLICATE KEY
 UPDATE `credit_per_unit` =
 VALUES
     (`credit_per_unit`);

@@ -13,15 +13,59 @@ interface MemberRecord {
   status: number;
   createTime: string;
 }
+interface ServiceUser {
+  id: number;
+  username: string;
+  nickname?: string;
+  email?: string;
+  phone?: string;
+  status: number;
+  lastLoginTime?: string;
+  createTime: string;
+}
+interface TenantInfo {
+  id: number;
+  name: string;
+  nameEn?: string;
+  code: string;
+  contact?: string;
+  phone?: string;
+  status: number;
+  expireTime?: string;
+  createTime: string;
+}
+const EXPANDED_STORAGE_KEY = "member_panel_expanded_rows";
+// Read expanded state from localStorage synchronously during initial state
+function readExpandedState(): (number | string)[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const stored = localStorage.getItem(EXPANDED_STORAGE_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (Array.isArray(parsed)) {
+        return parsed;
+      }
+    }
+  } catch {
+    // Ignore parse errors
+  }
+  return [];
+}
 export default function ServiceMemberPanel() {
   const { locale } = useI18n();
   const isCn = locale === "cn";
   const [members, setMembers] = useState<MemberRecord[]>([]);
   const [filteredMembers, setFilteredMembers] = useState<MemberRecord[]>([]);
+  const [usersMap, setUsersMap] = useState<Map<number, ServiceUser>>(new Map());
+  const [tenantsMap, setTenantsMap] = useState<Map<number, TenantInfo>>(
+    new Map(),
+  );
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const [total, setTotal] = useState(0);
+  const [expandedRowKeys, setExpandedRowKeys] =
+    useState<(number | string)[]>(readExpandedState);
   const [userPermissions, setUserPermissions] = useState<Set<string>>(
     new Set(),
   );
@@ -30,9 +74,32 @@ export default function ServiceMemberPanel() {
     keyword: "",
     status: "",
   });
+  // Persist expanded state to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        EXPANDED_STORAGE_KEY,
+        JSON.stringify(expandedRowKeys),
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [expandedRowKeys]);
   const loadData = async () => {
     try {
       setLoading(true);
+      const usersData = await get<ServiceUser[]>(API_PATHS.userInfo.list);
+      if (usersData) {
+        const uMap = new Map<number, ServiceUser>();
+        usersData.forEach((u) => uMap.set(u.id, u));
+        setUsersMap(uMap);
+      }
+      const tenantsData = await get<TenantInfo[]>(API_PATHS.tenantInfo.list);
+      if (tenantsData) {
+        const tMap = new Map<number, TenantInfo>();
+        tenantsData.forEach((t) => tMap.set(t.id, t));
+        setTenantsMap(tMap);
+      }
       const result = await get<MemberRecord[]>(API_PATHS.userMember.list);
       if (result) {
         setMembers(result);
@@ -92,11 +159,18 @@ export default function ServiceMemberPanel() {
     let filtered = [...members];
     if (searchValues.keyword) {
       const keyword = searchValues.keyword.toLowerCase();
-      filtered = filtered.filter(
-        (m) =>
+      filtered = filtered.filter((m) => {
+        const user = usersMap.get(m.userId);
+        const tenant = tenantsMap.get(m.tenantId);
+        return (
           m.userId.toString().includes(keyword) ||
-          m.tenantId.toString().includes(keyword),
-      );
+          m.tenantId.toString().includes(keyword) ||
+          user?.username.toLowerCase().includes(keyword) ||
+          user?.nickname?.toLowerCase().includes(keyword) ||
+          tenant?.name.toLowerCase().includes(keyword) ||
+          tenant?.nameEn?.toLowerCase().includes(keyword)
+        );
+      });
     }
     if (searchValues.status) {
       filtered = filtered.filter(
@@ -106,7 +180,7 @@ export default function ServiceMemberPanel() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFilteredMembers(filtered);
     setTotal(filtered.length);
-  }, [members, searchValues]);
+  }, [members, searchValues, usersMap, tenantsMap]);
   const hasPermission = (operation: string) => {
     if (userPermissions.has("*")) return true;
     const basePerm = "business:member";
@@ -124,6 +198,22 @@ export default function ServiceMemberPanel() {
       status: "",
     });
     setPage(1);
+  };
+  const handleExpand = (item: MemberRecord, expanded: boolean) => {
+    if (expanded) {
+      setExpandedRowKeys((prev) => [...prev, item.id]);
+    } else {
+      setExpandedRowKeys((prev) => prev.filter((key) => key !== item.id));
+    }
+  };
+  const getUserNickname = (userId: number) => {
+    const user = usersMap.get(userId);
+    return user?.nickname || "-";
+  };
+  const getTenantName = (tenantId: number) => {
+    const tenant = tenantsMap.get(tenantId);
+    if (!tenant) return "-";
+    return isCn ? tenant.name : tenant.nameEn || tenant.name;
   };
   const getExpireStatus = (expireAt: number) => {
     if (expireAt === 0)
@@ -144,10 +234,206 @@ export default function ServiceMemberPanel() {
       color: "bg-red-500/10 text-red-500",
     };
   };
+  const renderExpandedContent = (item: MemberRecord) => {
+    const user = usersMap.get(item.userId);
+    const tenant = tenantsMap.get(item.tenantId);
+    return (
+      <div className="flex gap-4 p-2">
+        {/* User info - left side */}
+        <div className="flex-1 min-w-0">
+          <div className="text-[10px] font-medium text-muted-foreground mb-1.5 uppercase tracking-wide">
+            {isCn ? "用户信息" : "User Info"}
+          </div>
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+              <span className="text-muted-foreground">
+                {isCn ? "用户名" : "Username"}
+              </span>
+              <span className="font-medium truncate ml-2">
+                {user?.username || "-"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+              <span className="text-muted-foreground">
+                {isCn ? "昵称" : "Nickname"}
+              </span>
+              <span className="font-medium truncate ml-2">
+                {user?.nickname || "-"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+              <span className="text-muted-foreground">
+                {isCn ? "邮箱" : "Email"}
+              </span>
+              <span className="font-medium truncate ml-2">
+                {user?.email || "-"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+              <span className="text-muted-foreground">
+                {isCn ? "手机号" : "Phone"}
+              </span>
+              <span className="font-medium truncate ml-2">
+                {user?.phone || "-"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+              <span className="text-muted-foreground">
+                {isCn ? "状态" : "Status"}
+              </span>
+              <span className="font-medium ml-2">
+                {user ? (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                      user.status === 1
+                        ? "bg-green-500/10 text-green-500"
+                        : "bg-red-500/10 text-red-500"
+                    }`}
+                  >
+                    {user.status === 1
+                      ? isCn
+                        ? "启用"
+                        : "Active"
+                      : isCn
+                        ? "禁用"
+                        : "Disabled"}
+                  </span>
+                ) : (
+                  "-"
+                )}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+              <span className="text-muted-foreground">
+                {isCn ? "最后登录" : "Last Login"}
+              </span>
+              <span className="font-medium ml-2">
+                {user?.lastLoginTime
+                  ? new Date(user.lastLoginTime).toLocaleString()
+                  : "-"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs py-1">
+              <span className="text-muted-foreground">
+                {isCn ? "注册时间" : "Created"}
+              </span>
+              <span className="font-medium ml-2">
+                {user?.createTime
+                  ? new Date(user.createTime).toLocaleString()
+                  : "-"}
+              </span>
+            </div>
+          </div>
+        </div>
+        {/* Tenant info - right side */}
+        <div className="flex-1 min-w-0">
+          <div className="text-[10px] font-medium text-muted-foreground mb-1.5 uppercase tracking-wide">
+            {isCn ? "租户信息" : "Tenant Info"}
+          </div>
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+              <span className="text-muted-foreground">
+                {isCn ? "租户名称" : "Tenant Name"}
+              </span>
+              <span className="font-medium truncate ml-2">
+                {tenant
+                  ? isCn
+                    ? tenant.name
+                    : tenant.nameEn || tenant.name
+                  : "-"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+              <span className="text-muted-foreground">
+                {isCn ? "编码" : "Code"}
+              </span>
+              <span className="font-medium truncate ml-2">
+                {tenant?.code || "-"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+              <span className="text-muted-foreground">
+                {isCn ? "联系人" : "Contact"}
+              </span>
+              <span className="font-medium truncate ml-2">
+                {tenant?.contact || "-"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+              <span className="text-muted-foreground">
+                {isCn ? "电话" : "Phone"}
+              </span>
+              <span className="font-medium truncate ml-2">
+                {tenant?.phone || "-"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+              <span className="text-muted-foreground">
+                {isCn ? "状态" : "Status"}
+              </span>
+              <span className="font-medium ml-2">
+                {tenant ? (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                      tenant.status === 1
+                        ? "bg-green-500/10 text-green-500"
+                        : "bg-red-500/10 text-red-500"
+                    }`}
+                  >
+                    {tenant.status === 1
+                      ? isCn
+                        ? "启用"
+                        : "Active"
+                      : isCn
+                        ? "禁用"
+                        : "Disabled"}
+                  </span>
+                ) : (
+                  "-"
+                )}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+              <span className="text-muted-foreground">
+                {isCn ? "到期时间" : "Expire Time"}
+              </span>
+              <span className="font-medium ml-2">
+                {tenant?.expireTime
+                  ? new Date(tenant.expireTime).toLocaleString()
+                  : isCn
+                    ? "长期有效"
+                    : "Permanent"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs py-1">
+              <span className="text-muted-foreground">
+                {isCn ? "创建时间" : "Created"}
+              </span>
+              <span className="font-medium ml-2">
+                {tenant?.createTime
+                  ? new Date(tenant.createTime).toLocaleString()
+                  : "-"}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
   const columns = [
     { key: "id", title: "ID" },
     { key: "userId", title: isCn ? "用户ID" : "User ID" },
+    {
+      key: "nickname",
+      title: isCn ? "用户昵称" : "Nickname",
+      render: (item: MemberRecord) => getUserNickname(item.userId),
+    },
     { key: "tenantId", title: isCn ? "租户ID" : "Tenant ID" },
+    {
+      key: "tenantName",
+      title: isCn ? "租户名称" : "Tenant Name",
+      render: (item: MemberRecord) => getTenantName(item.tenantId),
+    },
     {
       key: "expireAt",
       title: isCn ? "会员状态" : "Member Status",
@@ -215,10 +501,12 @@ export default function ServiceMemberPanel() {
   const searchFields = [
     {
       key: "keyword",
-      placeholder: isCn ? "搜索用户ID、租户ID" : "Search user ID, tenant ID",
-      placeholderEn: "Search user ID, tenant ID",
+      placeholder: isCn
+        ? "搜索用户名、昵称、租户、用户ID"
+        : "Search username, nickname, tenant, user ID",
+      placeholderEn: "Search username, nickname, tenant, user ID",
       type: "text" as const,
-      width: "w-40",
+      width: "w-64",
     },
     {
       key: "status",
@@ -254,6 +542,10 @@ export default function ServiceMemberPanel() {
         onSearch={handleSearch}
         onReset={handleReset}
         hasPermission={hasPermission}
+        expandable
+        expandedRowKeys={expandedRowKeys}
+        onExpand={handleExpand}
+        renderExpanded={renderExpandedContent}
       />
     </div>
   );

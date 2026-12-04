@@ -22,6 +22,68 @@ interface ContextMenu {
   y: number;
   tabId: string;
 }
+interface TabState {
+  activeMenuId: string;
+  tabs: Tab[];
+}
+const STORAGE_KEY = "tabpanel.state";
+// Load state from localStorage
+function loadTabState(): TabState {
+  if (typeof window === "undefined") {
+    return {
+      activeMenuId: DEFAULT_MENU_ID,
+      tabs: [{ id: DEFAULT_MENU_ID, label: "Welcome" }],
+    };
+  }
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        const activeMenuId =
+          typeof parsed.activeMenuId === "string"
+            ? parsed.activeMenuId
+            : DEFAULT_MENU_ID;
+        const tabs = Array.isArray(parsed.tabs)
+          ? parsed.tabs.filter(
+              (t: unknown): t is Tab =>
+                t !== null &&
+                typeof t === "object" &&
+                typeof (t as Tab).id === "string" &&
+                typeof (t as Tab).label === "string",
+            )
+          : [];
+        // Ensure at least welcome tab exists
+        if (tabs.length === 0) {
+          tabs.push({ id: DEFAULT_MENU_ID, label: "Welcome" });
+        }
+        // Ensure activeMenuId is in tabs
+        if (!tabs.find((t: Tab) => t.id === activeMenuId)) {
+          return {
+            activeMenuId: tabs[0].id,
+            tabs,
+          };
+        }
+        return { activeMenuId, tabs };
+      }
+    }
+  } catch {
+    // Ignore parse errors
+  }
+  return {
+    activeMenuId: DEFAULT_MENU_ID,
+    tabs: [{ id: DEFAULT_MENU_ID, label: "Welcome" }],
+  };
+}
+// Save state to localStorage
+function saveTabState(state: TabState) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore quota errors
+  }
+}
 export const WINDOW_EVENTS = {
   SELECT_MENU: "select-menu",
 };
@@ -35,12 +97,15 @@ export const dispatchSelectMenu = (menuId: string) => {
 export default function TabPanel({ menuTree }: TabPanelProps) {
   const { locale } = useI18n();
   const isCn = locale === "cn";
-  const [activeMenuId, setActiveMenuId] = useState<string>(DEFAULT_MENU_ID);
-  const [tabs, setTabs] = useState<Tab[]>([
-    { id: DEFAULT_MENU_ID, label: isCn ? "欢迎" : "Welcome" },
-  ]);
+  // Initialize state from localStorage
+  const [initialState] = useState<TabState>(loadTabState);
+  const [activeMenuId, setActiveMenuId] = useState<string>(
+    initialState.activeMenuId,
+  );
+  const [tabs, setTabs] = useState<Tab[]>(initialState.tabs);
   const [contextMenu, setContextMenu] = useState<ContextMenu | null>(null);
   const [showScrollButtons, setShowScrollButtons] = useState(false);
+  const [isInitialized, setIsInitialized] = useState(false);
   const contextMenuRef = useRef<HTMLDivElement>(null);
   const tabBarRef = useRef<HTMLDivElement>(null);
   // Find menu label by code
@@ -62,6 +127,37 @@ export default function TabPanel({ menuTree }: TabPanelProps) {
     },
     [menuTree, isCn],
   );
+  // Save state to localStorage whenever tabs or activeMenuId changes
+  useEffect(() => {
+    if (!isInitialized) return;
+    saveTabState({ activeMenuId, tabs });
+  }, [activeMenuId, tabs, isInitialized]);
+  // Mark as initialized after first render
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setIsInitialized(true);
+  }, []);
+  // Update tab labels when menuTree loads or locale changes
+  useEffect(() => {
+    if (menuTree.length === 0) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTabs((prevTabs) => {
+      const updatedTabs = prevTabs.map((tab) => ({
+        ...tab,
+        label:
+          tab.id === DEFAULT_MENU_ID
+            ? isCn
+              ? "欢迎"
+              : "Welcome"
+            : findMenuLabel(tab.id),
+      }));
+      // Only update if labels actually changed
+      const hasChanged = updatedTabs.some(
+        (t, i) => t.label !== prevTabs[i]?.label,
+      );
+      return hasChanged ? updatedTabs : prevTabs;
+    });
+  }, [menuTree, isCn, findMenuLabel]);
   // Listen for menu selection events
   useEffect(() => {
     const handleSelectMenu = (event: CustomEvent<{ menuId: string }>) => {
@@ -86,21 +182,6 @@ export default function TabPanel({ menuTree }: TabPanelProps) {
         handleSelectMenu as EventListener,
       );
   }, [findMenuLabel]);
-  // Update tab labels when locale changes
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTabs((prevTabs) =>
-      prevTabs.map((tab) => ({
-        ...tab,
-        label:
-          tab.id === DEFAULT_MENU_ID
-            ? isCn
-              ? "欢迎"
-              : "Welcome"
-            : findMenuLabel(tab.id),
-      })),
-    );
-  }, [isCn, findMenuLabel]);
   // Check if scroll is needed
   useEffect(() => {
     const checkScroll = () => {
@@ -217,7 +298,7 @@ export default function TabPanel({ menuTree }: TabPanelProps) {
           {showScrollButtons && (
             <button
               onClick={scrollToStart}
-              className="shrink-0 w-6 flex items-center justify-center border-r border-border bg-muted/50 hover:bg-muted "
+              className="shrink-0 w-6 flex items-center justify-center border-r border-border bg-muted/50 hover:bg-muted"
               style={{ height: "40px" }}
             >
               <ChevronLeft className="w-3.5 h-3.5 text-muted-foreground" />
@@ -245,7 +326,7 @@ export default function TabPanel({ menuTree }: TabPanelProps) {
                 <span>{tab.label}</span>
                 <button
                   onClick={(e) => handleCloseTab(tab.id, e)}
-                  className="p-0.5 rounded-full opacity-0 group-hover:opacity-100 hover:bg-muted-foreground/20"
+                  className="p-0.5 rounded-full opacity-0 group-hover:opacity-100 hover:bg-muted-foreground/20 transition-opacity"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -256,23 +337,13 @@ export default function TabPanel({ menuTree }: TabPanelProps) {
           {showScrollButtons && (
             <button
               onClick={scrollToEnd}
-              className="shrink-0 w-6 flex items-center justify-center border-l border-border bg-muted/50 hover:bg-muted "
+              className="shrink-0 w-6 flex items-center justify-center border-l border-border bg-muted/50 hover:bg-muted"
               style={{ height: "40px" }}
             >
               <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
             </button>
           )}
         </div>
-        {/* Custom horizontal scrollbar overlay */}
-        {showScrollButtons && (
-          <div
-            className={`absolute bottom-0 h-[5px] overflow-hidden pointer-events-none ${
-              showScrollButtons ? "left-6 right-6" : "left-0 right-0"
-            }`}
-          >
-            <div className="tab-scrollbar-overlay" />
-          </div>
-        )}
       </div>
       {/* Context Menu */}
       {contextMenu && (
@@ -332,21 +403,6 @@ export default function TabPanel({ menuTree }: TabPanelProps) {
         .no-scrollbar {
           -ms-overflow-style: none;
           scrollbar-width: none;
-        }
-        .tab-scrollbar-overlay {
-          position: absolute;
-          bottom: 0;
-          left: 0;
-          right: 0;
-          height: 5px;
-          background: linear-gradient(
-            to right,
-            transparent,
-            var(--border) 20%,
-            var(--border) 80%,
-            transparent
-          );
-          opacity: 0.5;
         }
       `}</style>
     </div>

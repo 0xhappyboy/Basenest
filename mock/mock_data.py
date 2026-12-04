@@ -2,6 +2,7 @@ import random
 from datetime import datetime, timedelta
 from decimal import Decimal
 import pymysql
+
 # Database configuration
 DB_CONFIG = {
     "service": {
@@ -21,9 +22,13 @@ DB_CONFIG = {
         "charset": "utf8mb4",
     },
 }
+
+
 def get_connection(db_name: str) -> pymysql.Connection:
     """Get database connection."""
     return pymysql.connect(**DB_CONFIG[db_name])
+
+
 def random_date(days_ago: int = 365) -> datetime:
     """Generate random datetime within past N days."""
     return datetime.now() - timedelta(
@@ -31,19 +36,45 @@ def random_date(days_ago: int = 365) -> datetime:
         hours=random.randint(0, 23),
         minutes=random.randint(0, 59),
     )
+
+
 def random_phone() -> str:
     """Generate random phone number."""
     prefixes = ["138", "139", "150", "151", "152", "186", "187", "188"]
     return random.choice(prefixes) + "".join([str(random.randint(0, 9)) for _ in range(8)])
+
+
 def random_email(username: str) -> str:
     """Generate random email."""
     domains = ["gmail.com", "qq.com", "163.com", "outlook.com", "basenest.local"]
     return f"{username}@{random.choice(domains)}"
+
+
+def get_user_tenant_map(cursor) -> dict:
+    """Get mapping of user_id to tenant_id from t_tenant_user table."""
+    cursor.execute("""
+        SELECT user_id, tenant_id 
+        FROM t_tenant_user 
+        WHERE status = 1
+    """)
+    result = {}
+    for row in cursor.fetchall():
+        user_id, tenant_id = row
+        # If user has multiple tenants, keep the first one
+        if user_id not in result:
+            result[user_id] = tenant_id
+    return result
+
+
 # basenest-service database mocks
 def mock_user_info(conn: pymysql.Connection, count: int = 50) -> None:
-    """Insert mock user data."""
+    """Insert mock user data. About 70% with tenant, 30% without tenant."""
     cursor = conn.cursor()
     usernames = set()
+    # Get existing tenant ids for assignment
+    cursor.execute("SELECT id FROM t_tenant_info WHERE is_deleted = 0")
+    tenant_ids = [row[0] for row in cursor.fetchall()]
+    
     for i in range(2, count + 2):  # Start from 2, admin is 1
         username = f"user{i:04d}"
         while username in usernames:
@@ -58,6 +89,8 @@ def mock_user_info(conn: pymysql.Connection, count: int = 50) -> None:
         status = random.choice([1, 1, 1, 0])  # 75% active
         source = random.choice(["web", "tauri", "ios", "android"])
         last_login = random_date(30) if status == 1 else None
+        # 70% users have a tenant, 30% have no tenant (tenant_id = 0)
+        tenant_id = random.choice(tenant_ids) if tenant_ids and random.random() < 0.7 else 0
         cursor.execute(
             """
             INSERT INTO t_user_info 
@@ -81,9 +114,22 @@ def mock_user_info(conn: pymysql.Connection, count: int = 50) -> None:
                 random_date(365),
             ),
         )
+        # If user has a tenant, also create tenant-user relation
+        if tenant_id > 0:
+            cursor.execute(
+                """
+                INSERT INTO t_tenant_user 
+                (tenant_id, user_id, is_owner, status)
+                VALUES (%s, %s, %s, 1)
+                ON DUPLICATE KEY UPDATE status=1
+                """,
+                (tenant_id, i, random.choice([0, 1])),
+            )
     conn.commit()
     cursor.close()
-    print(f"Mocked {count} users in t_user_info")
+    print(f"Mocked {count} users in t_user_info (70% with tenant, 30% without tenant)")
+
+
 def mock_tenant_info(conn: pymysql.Connection, count: int = 10) -> None:
     """Insert mock tenant data."""
     cursor = conn.cursor()
@@ -121,18 +167,31 @@ def mock_tenant_info(conn: pymysql.Connection, count: int = 10) -> None:
     conn.commit()
     cursor.close()
     print(f"Mocked {min(count, len(tenants))} tenants in t_tenant_info")
+
+
 def mock_tenant_user(conn: pymysql.Connection) -> None:
-    """Insert mock tenant-user relations."""
+    """Insert mock tenant-user relations for users that don't have one yet."""
     cursor = conn.cursor()
-    # Get existing users and tenants
-    cursor.execute("SELECT id FROM t_user_info WHERE is_deleted = 0 LIMIT 50")
-    users = [row[0] for row in cursor.fetchall()]
+    # Get users without tenant relation
+    cursor.execute("""
+        SELECT u.id FROM t_user_info u 
+        WHERE u.is_deleted = 0 
+        AND u.id > 1
+        AND NOT EXISTS (
+            SELECT 1 FROM t_tenant_user tu 
+            WHERE tu.user_id = u.id AND tu.status = 1
+        )
+        LIMIT 20
+    """)
+    users_without_tenant = [row[0] for row in cursor.fetchall()]
+    
     cursor.execute("SELECT id FROM t_tenant_info WHERE is_deleted = 0")
     tenants = [row[0] for row in cursor.fetchall()]
-    for user_id in users:
-        # Each user belongs to 1-3 random tenants
-        user_tenants = random.sample(tenants, min(random.randint(1, 3), len(tenants)))
-        for idx, tenant_id in enumerate(user_tenants):
+    
+    # Assign tenant to about half of the users without tenant
+    for user_id in users_without_tenant[:len(users_without_tenant)//2]:
+        if tenants:
+            tenant_id = random.choice(tenants)
             cursor.execute(
                 """
                 INSERT INTO t_tenant_user 
@@ -140,16 +199,20 @@ def mock_tenant_user(conn: pymysql.Connection) -> None:
                 VALUES (%s, %s, %s, 1)
                 ON DUPLICATE KEY UPDATE status=1
                 """,
-                (tenant_id, user_id, 1 if idx == 0 else 0),
+                (tenant_id, user_id, random.choice([0, 1])),
             )
     conn.commit()
     cursor.close()
-    print("Mocked tenant-user relations in t_tenant_user")
+    print("Mocked additional tenant-user relations in t_tenant_user")
+
+
 def mock_user_llm_usage(conn: pymysql.Connection, count: int = 200) -> None:
     """Insert mock LLM usage records."""
     cursor = conn.cursor()
-    cursor.execute("SELECT id FROM t_user_info WHERE is_deleted = 0 LIMIT 50")
-    users = [row[0] for row in cursor.fetchall()]
+    # Get user-tenant mapping from relation table
+    user_tenant_map = get_user_tenant_map(cursor)
+    user_ids = list(user_tenant_map.keys()) if user_tenant_map else [1]
+    
     kinds = ["chat", "image", "video", "audio"]
     providers = ["OpenAI", "Anthropic", "Google", "DeepSeek", "Alibaba"]
     models = {
@@ -158,8 +221,14 @@ def mock_user_llm_usage(conn: pymysql.Connection, count: int = 200) -> None:
         "video": ["sora-1", "runway-gen-3", "pika-1.5"],
         "audio": ["eleven-v3", "openai-tts", "azure-tts"],
     }
+    # Get app ids for application_id field
+    cursor.execute("SELECT id FROM t_app_info WHERE is_deleted = 0")
+    app_ids = [row[0] for row in cursor.fetchall()]
+    default_app_id = app_ids[0] if app_ids else 1
+    
     for _ in range(count):
-        user_id = random.choice(users)
+        user_id = random.choice(user_ids)
+        tenant_id = user_tenant_map.get(user_id, 0)  # 0 if no tenant
         kind = random.choice(kinds)
         provider = random.choice(providers)
         model = random.choice(models[kind])
@@ -167,16 +236,18 @@ def mock_user_llm_usage(conn: pymysql.Connection, count: int = 200) -> None:
         usage_type = random.choice(["input", "output"]) if kind == "chat" else None
         duration = random.randint(100, 30000)
         success = random.choice([1, 1, 1, 1, 0])  # 80% success rate
+        application_id = random.choice(app_ids) if app_ids else default_app_id
         cursor.execute(
             """
             INSERT INTO t_user_llm_usage 
-            (user_id, tenant_id, kind, provider_code, model_id, tokens, 
+            (user_id, tenant_id, application_id, kind, provider_code, model_id, tokens, 
              usage_type, duration_ms, success, request_id, created_at)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             (
                 user_id,
-                random.randint(1, 10),
+                tenant_id,
+                application_id,
                 kind,
                 provider,
                 model,
@@ -191,12 +262,17 @@ def mock_user_llm_usage(conn: pymysql.Connection, count: int = 200) -> None:
     conn.commit()
     cursor.close()
     print(f"Mocked {count} LLM usage records in t_user_llm_usage")
+
+
 def mock_user_llm_integral(conn: pymysql.Connection) -> None:
     """Insert mock user integral data."""
     cursor = conn.cursor()
-    cursor.execute("SELECT id FROM t_user_info WHERE is_deleted = 0 LIMIT 50")
-    users = [row[0] for row in cursor.fetchall()]
-    for user_id in users:
+    # Get user-tenant mapping from relation table
+    user_tenant_map = get_user_tenant_map(cursor)
+    user_ids = list(user_tenant_map.keys()) if user_tenant_map else [1]
+    
+    for user_id in user_ids:
+        tenant_id = user_tenant_map.get(user_id, 0)
         integral = random.randint(0, 100000)
         total_recharge = integral + random.randint(0, 50000)
         total_consume = total_recharge - integral
@@ -213,7 +289,7 @@ def mock_user_llm_integral(conn: pymysql.Connection) -> None:
             """,
             (
                 user_id,
-                random.randint(1, 10),
+                tenant_id,
                 integral,
                 total_recharge,
                 total_consume,
@@ -224,12 +300,17 @@ def mock_user_llm_integral(conn: pymysql.Connection) -> None:
     conn.commit()
     cursor.close()
     print("Mocked user integrals in t_user_llm_integral")
+
+
 def mock_user_member(conn: pymysql.Connection) -> None:
     """Insert mock user member data."""
     cursor = conn.cursor()
-    cursor.execute("SELECT id FROM t_user_info WHERE is_deleted = 0 LIMIT 50")
-    users = [row[0] for row in cursor.fetchall()]
-    for user_id in users:
+    # Get user-tenant mapping from relation table
+    user_tenant_map = get_user_tenant_map(cursor)
+    user_ids = list(user_tenant_map.keys()) if user_tenant_map else [1]
+    
+    for user_id in user_ids:
+        tenant_id = user_tenant_map.get(user_id, 0)
         # 60% users are members
         if random.random() < 0.6:
             expire_at = int((datetime.now() + timedelta(days=random.randint(1, 365))).timestamp())
@@ -242,11 +323,13 @@ def mock_user_member(conn: pymysql.Connection) -> None:
             VALUES (%s, %s, %s, 1)
             ON DUPLICATE KEY UPDATE expire_at=VALUES(expire_at)
             """,
-            (user_id, random.randint(1, 10), expire_at),
+            (user_id, tenant_id, expire_at),
         )
     conn.commit()
     cursor.close()
     print("Mocked user members in t_user_member")
+
+
 def mock_app_info(conn: pymysql.Connection) -> None:
     """Insert mock app info data."""
     cursor = conn.cursor()
@@ -283,16 +366,21 @@ def mock_app_info(conn: pymysql.Connection) -> None:
     conn.commit()
     cursor.close()
     print(f"Mocked {len(apps)} apps in t_app_info")
+
+
 def mock_user_model_cost_record(conn: pymysql.Connection, count: int = 100) -> None:
     """Insert mock cost records."""
     cursor = conn.cursor()
-    cursor.execute("SELECT id FROM t_user_info WHERE is_deleted = 0 LIMIT 50")
-    users = [row[0] for row in cursor.fetchall()]
+    # Get user-tenant mapping from relation table
+    user_tenant_map = get_user_tenant_map(cursor)
+    user_ids = list(user_tenant_map.keys()) if user_tenant_map else [1]
+    
     modalities = ["chat", "image", "video", "audio"]
     vendors = list(range(1, 48))  # Vendor IDs 1-47
     for i in range(count):
         record_no = f"COST-{datetime.now().strftime('%Y%m%d')}-{i+1:06d}"
-        user_id = random.choice(users)
+        user_id = random.choice(user_ids)
+        tenant_id = user_tenant_map.get(user_id, 0)
         vendor_id = random.choice(vendors)
         model_id = random.randint(1, 42)
         modality = random.choice(modalities)
@@ -303,11 +391,13 @@ def mock_user_model_cost_record(conn: pymysql.Connection, count: int = 100) -> N
             VALUES (%s, %s, %s, %s, %s, %s, 1)
             ON DUPLICATE KEY UPDATE status=1
             """,
-            (record_no, user_id, random.randint(1, 10), vendor_id, model_id, modality),
+            (record_no, user_id, tenant_id, vendor_id, model_id, modality),
         )
     conn.commit()
     cursor.close()
     print(f"Mocked {count} cost records in t_user_model_cost_record")
+
+
 # basenest-system database mocks
 def mock_system_user(conn: pymysql.Connection, count: int = 20) -> None:
     """Insert mock system users."""
@@ -345,6 +435,8 @@ def mock_system_user(conn: pymysql.Connection, count: int = 20) -> None:
     conn.commit()
     cursor.close()
     print(f"Mocked {count} system users in t_sys_user")
+
+
 def mock_system_user_role(conn: pymysql.Connection) -> None:
     """Assign roles to system users."""
     cursor = conn.cursor()
@@ -364,6 +456,8 @@ def mock_system_user_role(conn: pymysql.Connection) -> None:
     conn.commit()
     cursor.close()
     print("Mocked system user roles in t_sys_user_role")
+
+
 def mock_system_user_login(conn: pymysql.Connection, count: int = 100) -> None:
     """Insert mock login records."""
     cursor = conn.cursor()
@@ -391,26 +485,30 @@ def mock_system_user_login(conn: pymysql.Connection, count: int = 100) -> None:
     conn.commit()
     cursor.close()
     print(f"Mocked {count} login records in t_sys_user_login")
+
+
 # Main execution
 def main() -> None:
     """Run all mock data generators."""
     print("=" * 50)
     print("Starting mock data generation...")
     print("=" * 50)
+    
     # Mock basenest-service database
     print("\n[basenest-service]")
     service_conn = get_connection("service")
     try:
-        mock_user_info(service_conn, count=50)
         mock_tenant_info(service_conn, count=10)
+        mock_app_info(service_conn)
+        mock_user_info(service_conn, count=50)
         mock_tenant_user(service_conn)
         mock_user_llm_usage(service_conn, count=200)
         mock_user_llm_integral(service_conn)
         mock_user_member(service_conn)
-        mock_app_info(service_conn)
         mock_user_model_cost_record(service_conn, count=100)
     finally:
         service_conn.close()
+    
     # Mock basenest-system database
     print("\n[basenest-system]")
     system_conn = get_connection("system")
@@ -420,8 +518,11 @@ def main() -> None:
         mock_system_user_login(system_conn, count=100)
     finally:
         system_conn.close()
+    
     print("\n" + "=" * 50)
     print("Mock data generation completed!")
     print("=" * 50)
+
+
 if __name__ == "__main__":
     main()

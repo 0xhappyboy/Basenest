@@ -124,6 +124,8 @@ export const API_PATHS = {
     /* ----- User: LLM usage ----- */
     userLlmUsage: {
         list: "/user/llmusage",
+        detail: "/user/llmusage/detail",
+        stats: "/user/llmusage/stats",
         byId: (id: number | string) => `/user/llmusage/${id}`,
         byUserId: (userId: number | string) => `/user/llmusage/user/${userId}`,
         byTenantId: (tenantId: number | string) => `/user/llmusage/tenant/${tenantId}`,

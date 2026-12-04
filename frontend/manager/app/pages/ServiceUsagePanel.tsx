@@ -4,28 +4,80 @@ import { useI18n } from "../providers/I18nProvider";
 import { get } from "../api/client";
 import { API_PATHS } from "../api/paths";
 import DataTable from "../components/DataTable";
-interface UsageRecord {
-  id: number;
+interface UsageDetail {
   userId: number;
+  username: string;
+  nickname?: string;
+  email?: string;
+  phone?: string;
+  userStatus: number;
+  userCreateTime?: string;
+  lastLoginTime?: string;
   tenantId: number;
-  kind: string;
-  providerCode: string;
-  modelId: string;
-  tokens: number;
-  usageType?: string;
-  durationMs: number;
-  success: number;
-  createdAt: string;
+  tenantName?: string;
+  tenantNameEn?: string;
+  tenantCode?: string;
+  tenantStatus?: number;
+  applicationId: number;
+  appName?: string;
+  appNameEn?: string;
+  appKey?: string;
+  appCode?: string;
+  platform?: string;
+  appType?: string;
+  appStatus?: number;
+  totalCalls: number;
+  totalTokens: number;
+  chatCalls: number;
+  chatTokens: number;
+  imageCalls: number;
+  imageTokens: number;
+  audioCalls: number;
+  audioTokens: number;
+  videoCalls: number;
+  videoTokens: number;
+  successCalls: number;
+  failCalls: number;
+  totalDurationMs: number;
+  avgDurationMs?: number;
+}
+interface UsageDetailResponse {
+  list: UsageDetail[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+const EXPANDED_STORAGE_KEY = "usage_panel_expanded_rows";
+// Read expanded state from localStorage synchronously during initial state
+function readExpandedState(): (number | string)[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const stored = localStorage.getItem(EXPANDED_STORAGE_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (Array.isArray(parsed)) {
+        return parsed;
+      }
+    }
+  } catch {
+    // Ignore parse errors
+  }
+  return [];
+}
+// Generate unique row key from userId and applicationId
+function getRowKey(item: UsageDetail): string {
+  return `${item.userId}-${item.applicationId}`;
 }
 export default function ServiceUsagePanel() {
   const { locale } = useI18n();
   const isCn = locale === "cn";
-  const [usages, setUsages] = useState<UsageRecord[]>([]);
-  const [filteredUsages, setFilteredUsages] = useState<UsageRecord[]>([]);
+  const [usages, setUsages] = useState<UsageDetail[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const [total, setTotal] = useState(0);
+  const [expandedRowKeys, setExpandedRowKeys] =
+    useState<(number | string)[]>(readExpandedState);
   const [userPermissions, setUserPermissions] = useState<Set<string>>(
     new Set(),
   );
@@ -35,13 +87,31 @@ export default function ServiceUsagePanel() {
     kind: "",
     success: "",
   });
+  // Persist expanded state to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        EXPANDED_STORAGE_KEY,
+        JSON.stringify(expandedRowKeys),
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [expandedRowKeys]);
   const loadData = async () => {
     try {
       setLoading(true);
-      const result = await get<UsageRecord[]>(API_PATHS.userLlmUsage.list);
+      const params = new URLSearchParams();
+      if (searchValues.keyword) params.append("keyword", searchValues.keyword);
+      if (searchValues.kind) params.append("kind", searchValues.kind);
+      if (searchValues.success) params.append("success", searchValues.success);
+      params.append("page", String(page));
+      params.append("pageSize", String(pageSize));
+      const url = `${API_PATHS.userLlmUsage.detail}?${params.toString()}`;
+      const result = await get<UsageDetailResponse>(url);
       if (result) {
-        setUsages(result);
-        setTotal(result.length);
+        setUsages(result.list);
+        setTotal(result.total);
       }
     } catch (error) {
       console.error("Failed to load usages:", error);
@@ -92,29 +162,6 @@ export default function ServiceUsagePanel() {
     loadData();
     loadUserPermissions();
   }, [page, pageSize]);
-  // Filter usages based on search criteria
-  useEffect(() => {
-    let filtered = [...usages];
-    if (searchValues.keyword) {
-      const keyword = searchValues.keyword.toLowerCase();
-      filtered = filtered.filter(
-        (u) =>
-          u.providerCode.toLowerCase().includes(keyword) ||
-          u.modelId.toLowerCase().includes(keyword),
-      );
-    }
-    if (searchValues.kind) {
-      filtered = filtered.filter((u) => u.kind === searchValues.kind);
-    }
-    if (searchValues.success) {
-      filtered = filtered.filter(
-        (u) => u.success === Number(searchValues.success),
-      );
-    }
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setFilteredUsages(filtered);
-    setTotal(filtered.length);
-  }, [usages, searchValues]);
   const hasPermission = (operation: string) => {
     if (userPermissions.has("*")) return true;
     const basePerm = "business:usage";
@@ -125,6 +172,7 @@ export default function ServiceUsagePanel() {
   };
   const handleSearch = () => {
     setPage(1);
+    loadData();
   };
   const handleReset = () => {
     setSearchValues({
@@ -133,6 +181,15 @@ export default function ServiceUsagePanel() {
       success: "",
     });
     setPage(1);
+    loadData();
+  };
+  const handleExpand = (item: UsageDetail, expanded: boolean) => {
+    const rowKey = getRowKey(item);
+    if (expanded) {
+      setExpandedRowKeys((prev) => [...prev, rowKey]);
+    } else {
+      setExpandedRowKeys((prev) => prev.filter((key) => key !== rowKey));
+    }
   };
   const getKindBadge = (kind: string) => {
     const colors: Record<string, string> = {
@@ -143,72 +200,484 @@ export default function ServiceUsagePanel() {
     };
     return colors[kind] || "bg-gray-500/10 text-gray-500";
   };
+  const renderExpandedContent = (item: UsageDetail) => {
+    return (
+      <div className="space-y-4 p-2">
+        {/* Top row: User info, App info, Tenant info */}
+        <div className="flex gap-4">
+          {/* User info */}
+          <div className="flex-1 min-w-0">
+            <div className="text-[10px] font-medium text-muted-foreground mb-1.5 uppercase tracking-wide">
+              {isCn ? "用户信息" : "User Info"}
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+                <span className="text-muted-foreground">
+                  {isCn ? "用户名" : "Username"}
+                </span>
+                <span className="font-medium truncate ml-2">
+                  {item.username || "-"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+                <span className="text-muted-foreground">
+                  {isCn ? "昵称" : "Nickname"}
+                </span>
+                <span className="font-medium truncate ml-2">
+                  {item.nickname || "-"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+                <span className="text-muted-foreground">
+                  {isCn ? "邮箱" : "Email"}
+                </span>
+                <span className="font-medium truncate ml-2">
+                  {item.email || "-"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+                <span className="text-muted-foreground">
+                  {isCn ? "手机号" : "Phone"}
+                </span>
+                <span className="font-medium truncate ml-2">
+                  {item.phone || "-"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+                <span className="text-muted-foreground">
+                  {isCn ? "状态" : "Status"}
+                </span>
+                <span className="font-medium ml-2">
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                      item.userStatus === 1
+                        ? "bg-green-500/10 text-green-500"
+                        : "bg-red-500/10 text-red-500"
+                    }`}
+                  >
+                    {item.userStatus === 1
+                      ? isCn
+                        ? "启用"
+                        : "Active"
+                      : isCn
+                        ? "禁用"
+                        : "Disabled"}
+                  </span>
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+                <span className="text-muted-foreground">
+                  {isCn ? "最后登录" : "Last Login"}
+                </span>
+                <span className="font-medium ml-2">
+                  {item.lastLoginTime
+                    ? new Date(item.lastLoginTime).toLocaleString()
+                    : "-"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs py-1">
+                <span className="text-muted-foreground">
+                  {isCn ? "注册时间" : "Created"}
+                </span>
+                <span className="font-medium ml-2">
+                  {item.userCreateTime
+                    ? new Date(item.userCreateTime).toLocaleString()
+                    : "-"}
+                </span>
+              </div>
+            </div>
+          </div>
+          {/* App info */}
+          <div className="flex-1 min-w-0">
+            <div className="text-[10px] font-medium text-muted-foreground mb-1.5 uppercase tracking-wide">
+              {isCn ? "应用信息" : "App Info"}
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+                <span className="text-muted-foreground">
+                  {isCn ? "应用名称" : "App Name"}
+                </span>
+                <span className="font-medium truncate ml-2">
+                  {item.appName
+                    ? isCn
+                      ? item.appName
+                      : item.appNameEn || item.appName
+                    : "-"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+                <span className="text-muted-foreground">App Key</span>
+                <span className="font-medium truncate ml-2">
+                  {item.appKey || "-"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+                <span className="text-muted-foreground">
+                  {isCn ? "编码" : "Code"}
+                </span>
+                <span className="font-medium truncate ml-2">
+                  {item.appCode || "-"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+                <span className="text-muted-foreground">
+                  {isCn ? "平台" : "Platform"}
+                </span>
+                <span className="font-medium truncate ml-2">
+                  {item.platform || "-"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+                <span className="text-muted-foreground">
+                  {isCn ? "类型" : "Type"}
+                </span>
+                <span className="font-medium truncate ml-2">
+                  {item.appType || "-"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+                <span className="text-muted-foreground">
+                  {isCn ? "状态" : "Status"}
+                </span>
+                <span className="font-medium ml-2">
+                  {item.appStatus !== undefined ? (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                        item.appStatus === 1
+                          ? "bg-green-500/10 text-green-500"
+                          : "bg-red-500/10 text-red-500"
+                      }`}
+                    >
+                      {item.appStatus === 1
+                        ? isCn
+                          ? "启用"
+                          : "Active"
+                        : isCn
+                          ? "禁用"
+                          : "Disabled"}
+                    </span>
+                  ) : (
+                    "-"
+                  )}
+                </span>
+              </div>
+            </div>
+          </div>
+          {/* Tenant info */}
+          <div className="flex-1 min-w-0">
+            <div className="text-[10px] font-medium text-muted-foreground mb-1.5 uppercase tracking-wide">
+              {isCn ? "租户信息" : "Tenant Info"}
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+                <span className="text-muted-foreground">
+                  {isCn ? "租户名称" : "Tenant Name"}
+                </span>
+                <span className="font-medium truncate ml-2">
+                  {item.tenantName
+                    ? isCn
+                      ? item.tenantName
+                      : item.tenantNameEn || item.tenantName
+                    : "-"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+                <span className="text-muted-foreground">
+                  {isCn ? "编码" : "Code"}
+                </span>
+                <span className="font-medium truncate ml-2">
+                  {item.tenantCode || "-"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+                <span className="text-muted-foreground">
+                  {isCn ? "状态" : "Status"}
+                </span>
+                <span className="font-medium ml-2">
+                  {item.tenantStatus !== undefined ? (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] ${
+                        item.tenantStatus === 1
+                          ? "bg-green-500/10 text-green-500"
+                          : "bg-red-500/10 text-red-500"
+                      }`}
+                    >
+                      {item.tenantStatus === 1
+                        ? isCn
+                          ? "启用"
+                          : "Active"
+                        : isCn
+                          ? "禁用"
+                          : "Disabled"}
+                    </span>
+                  ) : (
+                    "-"
+                  )}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+        {/* Bottom row: Usage stats by kind */}
+        <div>
+          <div className="text-[10px] font-medium text-muted-foreground mb-1.5 uppercase tracking-wide">
+            {isCn ? "用量统计" : "Usage Stats"}
+          </div>
+          <div className="grid grid-cols-4 gap-3">
+            {/* Chat stats */}
+            <div className="bg-muted/30 rounded-lg p-3">
+              <div className="flex items-center gap-1.5 mb-2">
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] ${getKindBadge("chat")}`}
+                >
+                  {isCn ? "对话" : "Chat"}
+                </span>
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">
+                    {isCn ? "调用次数" : "Calls"}
+                  </span>
+                  <span className="font-medium">
+                    {item.chatCalls.toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Tokens</span>
+                  <span className="font-medium">
+                    {item.chatTokens.toLocaleString()}
+                  </span>
+                </div>
+              </div>
+            </div>
+            {/* Image stats */}
+            <div className="bg-muted/30 rounded-lg p-3">
+              <div className="flex items-center gap-1.5 mb-2">
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] ${getKindBadge("image")}`}
+                >
+                  {isCn ? "图片" : "Image"}
+                </span>
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">
+                    {isCn ? "调用次数" : "Calls"}
+                  </span>
+                  <span className="font-medium">
+                    {item.imageCalls.toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Tokens</span>
+                  <span className="font-medium">
+                    {item.imageTokens.toLocaleString()}
+                  </span>
+                </div>
+              </div>
+            </div>
+            {/* Audio stats */}
+            <div className="bg-muted/30 rounded-lg p-3">
+              <div className="flex items-center gap-1.5 mb-2">
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] ${getKindBadge("audio")}`}
+                >
+                  {isCn ? "音频" : "Audio"}
+                </span>
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">
+                    {isCn ? "调用次数" : "Calls"}
+                  </span>
+                  <span className="font-medium">
+                    {item.audioCalls.toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Tokens</span>
+                  <span className="font-medium">
+                    {item.audioTokens.toLocaleString()}
+                  </span>
+                </div>
+              </div>
+            </div>
+            {/* Video stats */}
+            <div className="bg-muted/30 rounded-lg p-3">
+              <div className="flex items-center gap-1.5 mb-2">
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] ${getKindBadge("video")}`}
+                >
+                  {isCn ? "视频" : "Video"}
+                </span>
+              </div>
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">
+                    {isCn ? "调用次数" : "Calls"}
+                  </span>
+                  <span className="font-medium">
+                    {item.videoCalls.toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Tokens</span>
+                  <span className="font-medium">
+                    {item.videoTokens.toLocaleString()}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+          {/* Summary stats */}
+          <div className="grid grid-cols-4 gap-3 mt-3">
+            <div className="bg-muted/30 rounded-lg p-3">
+              <div className="text-[10px] text-muted-foreground mb-1">
+                {isCn ? "总调用次数" : "Total Calls"}
+              </div>
+              <div className="text-sm font-bold">
+                {item.totalCalls.toLocaleString()}
+              </div>
+            </div>
+            <div className="bg-muted/30 rounded-lg p-3">
+              <div className="text-[10px] text-muted-foreground mb-1">
+                {isCn ? "总Tokens" : "Total Tokens"}
+              </div>
+              <div className="text-sm font-bold">
+                {item.totalTokens.toLocaleString()}
+              </div>
+            </div>
+            <div className="bg-muted/30 rounded-lg p-3">
+              <div className="text-[10px] text-muted-foreground mb-1">
+                {isCn ? "成功/失败" : "Success/Fail"}
+              </div>
+              <div className="text-sm font-bold">
+                <span className="text-green-500">
+                  {item.successCalls.toLocaleString()}
+                </span>
+                <span className="text-muted-foreground mx-1">/</span>
+                <span className="text-red-500">
+                  {item.failCalls.toLocaleString()}
+                </span>
+              </div>
+            </div>
+            <div className="bg-muted/30 rounded-lg p-3">
+              <div className="text-[10px] text-muted-foreground mb-1">
+                {isCn ? "平均耗时" : "Avg Duration"}
+              </div>
+              <div className="text-sm font-bold">
+                {item.avgDurationMs
+                  ? `${Math.round(item.avgDurationMs)}ms`
+                  : "-"}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
   const columns = [
-    { key: "id", title: "ID" },
-    { key: "userId", title: isCn ? "用户ID" : "User ID" },
-    { key: "tenantId", title: isCn ? "租户ID" : "Tenant ID" },
     {
-      key: "kind",
-      title: isCn ? "类型" : "Kind",
-      render: (item: UsageRecord) => (
-        <span
-          className={`px-2 py-1 rounded-full text-xs ${getKindBadge(item.kind)}`}
-        >
-          {item.kind}
-        </span>
-      ),
-    },
-    { key: "providerCode", title: isCn ? "提供商" : "Provider" },
-    { key: "modelId", title: isCn ? "模型" : "Model" },
-    {
-      key: "tokens",
-      title: isCn ? "Token数" : "Tokens",
-      render: (item: UsageRecord) => item.tokens.toLocaleString(),
-    },
-    {
-      key: "usageType",
-      title: isCn ? "用途" : "Usage Type",
-      render: (item: UsageRecord) => item.usageType || "-",
-    },
-    {
-      key: "durationMs",
-      title: isCn ? "耗时" : "Duration",
-      render: (item: UsageRecord) => `${item.durationMs}ms`,
-    },
-    {
-      key: "success",
-      title: isCn ? "状态" : "Status",
-      render: (item: UsageRecord) => (
-        <span
-          className={`px-2 py-1 rounded-full text-xs ${
-            item.success === 1
-              ? "bg-green-500/10 text-green-500"
-              : "bg-red-500/10 text-red-500"
-          }`}
-        >
-          {item.success === 1
-            ? isCn
-              ? "成功"
-              : "Success"
-            : isCn
-              ? "失败"
-              : "Failed"}
-        </span>
+      key: "userId",
+      title: isCn ? "用户ID" : "User ID",
+      render: (item: UsageDetail) => (
+        <span className="font-medium">{item.userId}</span>
       ),
     },
     {
-      key: "createdAt",
-      title: isCn ? "时间" : "Time",
-      render: (item: UsageRecord) => new Date(item.createdAt).toLocaleString(),
+      key: "username",
+      title: isCn ? "用户名" : "Username",
+      render: (item: UsageDetail) => (
+        <span className="font-medium">{item.username || "-"}</span>
+      ),
+    },
+    {
+      key: "nickname",
+      title: isCn ? "用户昵称" : "Nickname",
+      render: (item: UsageDetail) => item.nickname || "-",
+    },
+    {
+      key: "applicationId",
+      title: isCn ? "应用ID" : "App ID",
+      render: (item: UsageDetail) => (
+        <span className="font-medium">{item.applicationId}</span>
+      ),
+    },
+    {
+      key: "appName",
+      title: isCn ? "应用名称" : "App Name",
+      render: (item: UsageDetail) =>
+        item.appName ? (
+          <div>
+            <div className="font-medium">
+              {isCn ? item.appName : item.appNameEn || item.appName}
+            </div>
+            <div className="text-xs text-muted-foreground">{item.appKey}</div>
+          </div>
+        ) : (
+          "-"
+        ),
+    },
+    {
+      key: "tenantName",
+      title: isCn ? "租户名称" : "Tenant Name",
+      render: (item: UsageDetail) =>
+        item.tenantName
+          ? isCn
+            ? item.tenantName
+            : item.tenantNameEn || item.tenantName
+          : "-",
+    },
+    {
+      key: "totalCalls",
+      title: isCn ? "总调用" : "Total Calls",
+      render: (item: UsageDetail) => (
+        <span className="font-medium">{item.totalCalls.toLocaleString()}</span>
+      ),
+    },
+    {
+      key: "totalTokens",
+      title: isCn ? "总Tokens" : "Total Tokens",
+      render: (item: UsageDetail) => item.totalTokens.toLocaleString(),
+    },
+    {
+      key: "successRate",
+      title: isCn ? "成功率" : "Success Rate",
+      render: (item: UsageDetail) => {
+        const rate =
+          item.totalCalls > 0
+            ? ((item.successCalls / item.totalCalls) * 100).toFixed(1)
+            : "0.0";
+        return (
+          <span
+            className={`px-2 py-1 rounded-full text-xs ${
+              Number(rate) >= 80
+                ? "bg-green-500/10 text-green-500"
+                : Number(rate) >= 50
+                  ? "bg-yellow-500/10 text-yellow-500"
+                  : "bg-red-500/10 text-red-500"
+            }`}
+          >
+            {rate}%
+          </span>
+        );
+      },
+    },
+    {
+      key: "totalDurationMs",
+      title: isCn ? "总耗时" : "Duration",
+      render: (item: UsageDetail) => `${item.totalDurationMs.toLocaleString()}ms`,
     },
   ];
   const searchFields = [
     {
       key: "keyword",
-      placeholder: isCn ? "搜索提供商、模型" : "Search provider, model",
-      placeholderEn: "Search provider, model",
+      placeholder: isCn
+        ? "搜索用户名、昵称、租户、应用"
+        : "Search username, nickname, tenant, app",
+      placeholderEn: "Search username, nickname, tenant, app",
       type: "text" as const,
-      width: "w-40",
+      width: "w-64",
     },
     {
       key: "kind",
@@ -242,7 +711,7 @@ export default function ServiceUsagePanel() {
       </h1>
       <DataTable
         columns={columns}
-        data={filteredUsages}
+        data={usages}
         loading={loading}
         total={total}
         page={page}
@@ -257,6 +726,11 @@ export default function ServiceUsagePanel() {
         onSearch={handleSearch}
         onReset={handleReset}
         hasPermission={hasPermission}
+        expandable
+        expandedRowKeys={expandedRowKeys}
+        onExpand={handleExpand}
+        renderExpanded={renderExpandedContent}
+        rowKey={getRowKey}
       />
     </div>
   );
