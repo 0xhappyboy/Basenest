@@ -1,5 +1,6 @@
 package com.basenest.core.controller.tenant;
 
+import com.basenest.core.annotations.SystemOperationLog;
 import com.basenest.core.dao.dos.tenant.TenantInfoDO;
 import com.basenest.core.service.ITenantInfoService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,7 @@ public class TenantInfoController {
     @Autowired
     private ITenantInfoService tenantInfoService;
 
+    @SystemOperationLog(module = "tenant", operation = "create")
     @PostMapping
     public ResponseEntity<Long> create(@RequestBody TenantInfoDO tenantInfo) {
         return ResponseEntity.ok(tenantInfoService.addTenant(tenantInfo));
@@ -45,12 +47,14 @@ public class TenantInfoController {
         return ResponseEntity.ok(tenantInfoService.getAllTenants());
     }
 
+    @SystemOperationLog(module = "tenant", operation = "update")
     @PutMapping("/{id}")
     public ResponseEntity<Boolean> update(@PathVariable Long id, @RequestBody TenantInfoDO tenantInfo) {
         tenantInfo.setId(id);
         return ResponseEntity.ok(tenantInfoService.updateTenant(tenantInfo));
     }
 
+    @SystemOperationLog(module = "tenant", operation = "delete")
     @DeleteMapping("/{id}")
     public ResponseEntity<Boolean> delete(@PathVariable Long id) {
         return ResponseEntity.ok(tenantInfoService.deleteTenant(id));

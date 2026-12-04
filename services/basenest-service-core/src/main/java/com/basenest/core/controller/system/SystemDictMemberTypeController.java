@@ -1,5 +1,6 @@
 package com.basenest.core.controller.system;
 
+import com.basenest.core.annotations.SystemOperationLog;
 import com.basenest.core.dao.dos.system.SystemDictMemberTypeDO;
 import com.basenest.core.service.ISystemDictMemberTypeService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,7 @@ public class SystemDictMemberTypeController {
     @Autowired
     private ISystemDictMemberTypeService systemDictMemberTypeService;
 
+    @SystemOperationLog(module = "dict", operation = "create")
     @PostMapping("/add")
     public ResponseEntity<Long> add(@RequestBody SystemDictMemberTypeDO type) {
         return ResponseEntity.ok(systemDictMemberTypeService.addType(type));
@@ -50,12 +52,14 @@ public class SystemDictMemberTypeController {
         return ResponseEntity.ok(systemDictMemberTypeService.getTypesByStatus(status));
     }
 
+    @SystemOperationLog(module = "dict", operation = "update")
     @PutMapping("/{id}")
     public ResponseEntity<Boolean> update(@PathVariable Long id, @RequestBody SystemDictMemberTypeDO type) {
         type.setId(id);
         return ResponseEntity.ok(systemDictMemberTypeService.updateType(type));
     }
 
+    @SystemOperationLog(module = "dict", operation = "delete")
     @DeleteMapping("/{id}")
     public ResponseEntity<Boolean> delete(@PathVariable Long id) {
         return ResponseEntity.ok(systemDictMemberTypeService.deleteType(id));

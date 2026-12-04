@@ -3,6 +3,7 @@ package com.basenest.core;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.ComponentScan;
+import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
  * @ClassName BasenestServiceCoreApplication
@@ -13,6 +14,7 @@ import org.springframework.context.annotation.ComponentScan;
  */
 @SpringBootApplication
 @ComponentScan("com.basenest.core")
+@EnableAsync
 public class BasenestServiceCoreApplication {
 
     public static void main(String[] args) {

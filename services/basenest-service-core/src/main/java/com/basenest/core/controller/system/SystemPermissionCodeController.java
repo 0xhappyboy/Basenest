@@ -1,5 +1,6 @@
 package com.basenest.core.controller.system;
 
+import com.basenest.core.annotations.SystemOperationLog;
 import com.basenest.core.dao.dos.system.SystemPermissionCodeDO;
 import com.basenest.core.service.ISystemPermissionCodeService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,7 @@ public class SystemPermissionCodeController {
     @Autowired
     private ISystemPermissionCodeService systemPermissionCodeService;
 
+    @SystemOperationLog(module = "permission", operation = "create")
     @PostMapping
     public ResponseEntity<Long> create(@RequestBody SystemPermissionCodeDO permissionCode) {
         return ResponseEntity.ok(systemPermissionCodeService.addPermissionCode(permissionCode));
@@ -55,6 +57,7 @@ public class SystemPermissionCodeController {
         return ResponseEntity.ok(systemPermissionCodeService.getPermissionCodesByType(type));
     }
 
+    @SystemOperationLog(module = "permission", operation = "update")
     @PutMapping("/{id}")
     public ResponseEntity<Boolean> update(@PathVariable Long id,
                                           @RequestBody SystemPermissionCodeDO permissionCode) {
@@ -62,6 +65,7 @@ public class SystemPermissionCodeController {
         return ResponseEntity.ok(systemPermissionCodeService.updatePermissionCode(permissionCode));
     }
 
+    @SystemOperationLog(module = "permission", operation = "delete")
     @DeleteMapping("/{id}")
     public ResponseEntity<Boolean> delete(@PathVariable Long id) {
         return ResponseEntity.ok(systemPermissionCodeService.deletePermissionCode(id));

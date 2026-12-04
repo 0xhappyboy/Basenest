@@ -1,5 +1,6 @@
 package com.basenest.core.controller.system;
 
+import com.basenest.core.annotations.SystemOperationLog;
 import com.basenest.core.dao.dos.system.SystemRoleDO;
 import com.basenest.core.dao.dos.system.SystemUserDO;
 import com.basenest.core.service.ISystemUserService;
@@ -24,6 +25,7 @@ public class SystemUserController {
     @Autowired
     private ISystemUserService systemUserService;
 
+    @SystemOperationLog(module = "user", operation = "create")
     @PostMapping
     public ResponseEntity<Long> create(@RequestBody SystemUserDO user) {
         return ResponseEntity.ok(systemUserService.addUser(user));
@@ -51,18 +53,21 @@ public class SystemUserController {
         return ResponseEntity.ok(systemUserService.searchUsers(keyword));
     }
 
+    @SystemOperationLog(module = "user", operation = "update")
     @PutMapping("/{id}")
     public ResponseEntity<Boolean> update(@PathVariable Long id, @RequestBody SystemUserDO user) {
         user.setId(id);
         return ResponseEntity.ok(systemUserService.updateUser(user));
     }
 
+    @SystemOperationLog(module = "user", operation = "change-password")
     @PutMapping("/{id}/password")
     public ResponseEntity<Boolean> changePassword(@PathVariable Long id,
                                                   @RequestParam String password) {
         return ResponseEntity.ok(systemUserService.changePassword(id, password));
     }
 
+    @SystemOperationLog(module = "user", operation = "delete")
     @DeleteMapping("/{id}")
     public ResponseEntity<Boolean> delete(@PathVariable Long id) {
         return ResponseEntity.ok(systemUserService.deleteUser(id));
@@ -80,6 +85,7 @@ public class SystemUserController {
         return ResponseEntity.ok(systemUserService.getRolesByUserId(id));
     }
 
+    @SystemOperationLog(module = "user", operation = "assign-roles")
     @PutMapping("/{id}/roles")
     public ResponseEntity<Boolean> assignRoles(@PathVariable Long id,
                                                @RequestBody List<Long> roleIds) {
@@ -98,18 +104,21 @@ public class SystemUserController {
         return ResponseEntity.ok(systemUserService.getDirectPermissionCodes(id));
     }
 
+    @SystemOperationLog(module = "user", operation = "grant-permission")
     @PostMapping("/{id}/permissions/grant")
     public ResponseEntity<Boolean> grantPermission(@PathVariable Long id,
                                                    @RequestParam String permissionCode) {
         return ResponseEntity.ok(systemUserService.grantPermission(id, permissionCode));
     }
 
+    @SystemOperationLog(module = "user", operation = "deny-permission")
     @PostMapping("/{id}/permissions/deny")
     public ResponseEntity<Boolean> denyPermission(@PathVariable Long id,
                                                   @RequestParam String permissionCode) {
         return ResponseEntity.ok(systemUserService.denyPermission(id, permissionCode));
     }
 
+    @SystemOperationLog(module = "user", operation = "remove-permission")
     @DeleteMapping("/{id}/permissions")
     public ResponseEntity<Boolean> removePermission(@PathVariable Long id,
                                                     @RequestParam String permissionCode) {

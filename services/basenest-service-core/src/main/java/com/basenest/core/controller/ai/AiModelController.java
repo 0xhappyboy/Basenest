@@ -1,5 +1,6 @@
 package com.basenest.core.controller.app;
 
+import com.basenest.core.annotations.SystemOperationLog;
 import com.basenest.core.dao.dos.ai.AiModelDO;
 import com.basenest.core.service.IAiModelService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,7 @@ public class AiModelController {
     @Autowired
     private IAiModelService aiModelService;
 
+    @SystemOperationLog(module = "model", operation = "create")
     @PostMapping
     public ResponseEntity<Long> create(@RequestBody AiModelDO aiModel) {
         return ResponseEntity.ok(aiModelService.addModel(aiModel));
@@ -49,12 +51,14 @@ public class AiModelController {
         return ResponseEntity.ok(aiModelService.getModelsByModality(modality));
     }
 
+    @SystemOperationLog(module = "model", operation = "update")
     @PutMapping("/{id}")
     public ResponseEntity<Boolean> update(@PathVariable Long id, @RequestBody AiModelDO aiModel) {
         aiModel.setId(id);
         return ResponseEntity.ok(aiModelService.updateModel(aiModel));
     }
 
+    @SystemOperationLog(module = "model", operation = "delete")
     @DeleteMapping("/{id}")
     public ResponseEntity<Boolean> delete(@PathVariable Long id) {
         return ResponseEntity.ok(aiModelService.deleteModel(id));

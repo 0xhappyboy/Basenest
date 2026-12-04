@@ -1,5 +1,6 @@
 package com.basenest.core.controller.system;
 
+import com.basenest.core.annotations.SystemOperationLog;
 import com.basenest.core.dao.dos.system.SystemMenuDO;
 import com.basenest.core.service.ISystemMenuService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,7 @@ public class SystemMenuController {
     @Autowired
     private ISystemMenuService systemMenuService;
 
+    @SystemOperationLog(module = "menu", operation = "create")
     @PostMapping
     public ResponseEntity<Long> create(@RequestBody SystemMenuDO menu) {
         return ResponseEntity.ok(systemMenuService.addMenu(menu));
@@ -60,12 +62,14 @@ public class SystemMenuController {
         return ResponseEntity.ok(systemMenuService.getMenusByUserId(userId));
     }
 
+    @SystemOperationLog(module = "menu", operation = "update")
     @PutMapping("/{id}")
     public ResponseEntity<Boolean> update(@PathVariable Long id, @RequestBody SystemMenuDO menu) {
         menu.setId(id);
         return ResponseEntity.ok(systemMenuService.updateMenu(menu));
     }
 
+    @SystemOperationLog(module = "menu", operation = "delete")
     @DeleteMapping("/{id}")
     public ResponseEntity<Boolean> delete(@PathVariable Long id) {
         return ResponseEntity.ok(systemMenuService.deleteMenu(id));

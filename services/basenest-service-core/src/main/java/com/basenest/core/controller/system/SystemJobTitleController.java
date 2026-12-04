@@ -1,5 +1,6 @@
 package com.basenest.core.controller.system;
 
+import com.basenest.core.annotations.SystemOperationLog;
 import com.basenest.core.dao.dos.system.SystemJobTitleDO;
 import com.basenest.core.service.ISystemJobTitleService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,7 @@ public class SystemJobTitleController {
     @Autowired
     private ISystemJobTitleService systemJobTitleService;
 
+    @SystemOperationLog(module = "job", operation = "create")
     @PostMapping
     public ResponseEntity<Long> create(@RequestBody SystemJobTitleDO jobTitle) {
         return ResponseEntity.ok(systemJobTitleService.addJobTitle(jobTitle));
@@ -45,12 +47,14 @@ public class SystemJobTitleController {
         return ResponseEntity.ok(systemJobTitleService.getAllJobTitles());
     }
 
+    @SystemOperationLog(module = "job", operation = "update")
     @PutMapping("/{id}")
     public ResponseEntity<Boolean> update(@PathVariable Long id, @RequestBody SystemJobTitleDO jobTitle) {
         jobTitle.setId(id);
         return ResponseEntity.ok(systemJobTitleService.updateJobTitle(jobTitle));
     }
 
+    @SystemOperationLog(module = "job", operation = "delete")
     @DeleteMapping("/{id}")
     public ResponseEntity<Boolean> delete(@PathVariable Long id) {
         return ResponseEntity.ok(systemJobTitleService.deleteJobTitle(id));

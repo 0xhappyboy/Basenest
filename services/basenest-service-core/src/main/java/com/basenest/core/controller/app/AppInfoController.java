@@ -1,5 +1,6 @@
 package com.basenest.core.controller.app;
 
+import com.basenest.core.annotations.SystemOperationLog;
 import com.basenest.core.dao.dos.app.AppInfoDO;
 import com.basenest.core.service.IAppInfoService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,7 @@ public class AppInfoController {
     @Autowired
     private IAppInfoService appInfoService;
 
+    @SystemOperationLog(module = "app", operation = "create")
     @PostMapping
     public ResponseEntity<Long> create(@RequestBody AppInfoDO appInfo) {
         return ResponseEntity.ok(appInfoService.addApp(appInfo));
@@ -45,12 +47,14 @@ public class AppInfoController {
         return ResponseEntity.ok(appInfoService.getAllApps());
     }
 
+    @SystemOperationLog(module = "app", operation = "update")
     @PutMapping("/{id}")
     public ResponseEntity<Boolean> update(@PathVariable Long id, @RequestBody AppInfoDO appInfo) {
         appInfo.setId(id);
         return ResponseEntity.ok(appInfoService.updateApp(appInfo));
     }
 
+    @SystemOperationLog(module = "app", operation = "delete")
     @DeleteMapping("/{id}")
     public ResponseEntity<Boolean> delete(@PathVariable Long id) {
         return ResponseEntity.ok(appInfoService.deleteApp(id));

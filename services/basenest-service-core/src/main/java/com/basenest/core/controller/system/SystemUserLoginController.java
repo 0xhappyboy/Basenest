@@ -1,5 +1,6 @@
 package com.basenest.core.controller.system;
 
+import com.basenest.core.annotations.SystemOperationLog;
 import com.basenest.core.dao.dos.system.SystemUserLoginDO;
 import com.basenest.core.service.ISystemUserLoginService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +27,7 @@ public class SystemUserLoginController {
     @Autowired
     private ISystemUserLoginService systemUserLoginService;
 
+    @SystemOperationLog(module = "login", operation = "create")
     @PostMapping
     public ResponseEntity<Long> create(@RequestBody SystemUserLoginDO loginRecord) {
         return ResponseEntity.ok(systemUserLoginService.addLoginRecord(loginRecord));
@@ -53,16 +55,19 @@ public class SystemUserLoginController {
         return ResponseEntity.ok(systemUserLoginService.getActiveLoginRecordsByUserId(userId));
     }
 
+    @SystemOperationLog(module = "login", operation = "invalidate")
     @PutMapping("/{id}/invalidate")
     public ResponseEntity<Boolean> invalidate(@PathVariable Long id) {
         return ResponseEntity.ok(systemUserLoginService.invalidateLoginRecord(id));
     }
 
+    @SystemOperationLog(module = "login", operation = "delete-expired")
     @DeleteMapping("/expired")
     public ResponseEntity<Integer> deleteExpired() {
         return ResponseEntity.ok(systemUserLoginService.deleteExpiredRecords(LocalDateTime.now()));
     }
 
+    @SystemOperationLog(module = "login", operation = "delete-by-user")
     @DeleteMapping("/user/{userId}")
     public ResponseEntity<Boolean> deleteByUserId(@PathVariable Long userId) {
         return ResponseEntity.ok(systemUserLoginService.deleteLoginRecordsByUserId(userId));

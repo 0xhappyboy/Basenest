@@ -1,5 +1,6 @@
-package com.basenest.core.controller.app;
+package com.basenest.core.controller.ai;
 
+import com.basenest.core.annotations.SystemOperationLog;
 import com.basenest.core.dao.dos.ai.AiModelBillingDO;
 import com.basenest.core.service.IAiModelBillingService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,7 @@ public class AiModelBillingController {
     @Autowired
     private IAiModelBillingService aiModelBillingService;
 
+    @SystemOperationLog(module = "model-billing", operation = "create")
     @PostMapping
     public ResponseEntity<Long> create(@RequestBody AiModelBillingDO aiModelBilling) {
         return ResponseEntity.ok(aiModelBillingService.addBilling(aiModelBilling));
@@ -50,12 +52,14 @@ public class AiModelBillingController {
         return ResponseEntity.ok(aiModelBillingService.getBillingsByModelId(modelId));
     }
 
+    @SystemOperationLog(module = "model-billing", operation = "update")
     @PutMapping("/{id}")
     public ResponseEntity<Boolean> update(@PathVariable Long id, @RequestBody AiModelBillingDO aiModelBilling) {
         aiModelBilling.setId(id);
         return ResponseEntity.ok(aiModelBillingService.updateBilling(aiModelBilling));
     }
 
+    @SystemOperationLog(module = "model-billing", operation = "delete")
     @DeleteMapping("/{id}")
     public ResponseEntity<Boolean> delete(@PathVariable Long id) {
         return ResponseEntity.ok(aiModelBillingService.deleteBilling(id));

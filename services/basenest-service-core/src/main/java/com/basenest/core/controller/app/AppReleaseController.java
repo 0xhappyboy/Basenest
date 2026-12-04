@@ -1,5 +1,6 @@
 package com.basenest.core.controller.app;
 
+import com.basenest.core.annotations.SystemOperationLog;
 import com.basenest.core.dao.dos.app.AppReleaseDO;
 import com.basenest.core.service.IAppReleaseService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,7 @@ public class AppReleaseController {
     @Autowired
     private IAppReleaseService appReleaseService;
 
+    @SystemOperationLog(module = "release", operation = "create")
     @PostMapping
     public ResponseEntity<Long> create(@RequestBody AppReleaseDO release) {
         return ResponseEntity.ok(appReleaseService.addRelease(release));
@@ -47,12 +49,14 @@ public class AppReleaseController {
         return release != null ? ResponseEntity.ok(release) : ResponseEntity.notFound().build();
     }
 
+    @SystemOperationLog(module = "release", operation = "update")
     @PutMapping("/{id}")
     public ResponseEntity<Boolean> update(@PathVariable Long id, @RequestBody AppReleaseDO release) {
         release.setId(id);
         return ResponseEntity.ok(appReleaseService.updateRelease(release));
     }
 
+    @SystemOperationLog(module = "release", operation = "delete")
     @DeleteMapping("/{id}")
     public ResponseEntity<Boolean> delete(@PathVariable Long id) {
         return ResponseEntity.ok(appReleaseService.deleteRelease(id));

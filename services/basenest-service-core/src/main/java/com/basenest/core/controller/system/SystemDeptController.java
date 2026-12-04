@@ -1,5 +1,6 @@
 package com.basenest.core.controller.system;
 
+import com.basenest.core.annotations.SystemOperationLog;
 import com.basenest.core.dao.dos.system.SystemDeptDO;
 import com.basenest.core.service.ISystemDeptService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,7 @@ public class SystemDeptController {
     @Autowired
     private ISystemDeptService systemDeptService;
 
+    @SystemOperationLog(module = "dept", operation = "create")
     @PostMapping
     public ResponseEntity<Long> create(@RequestBody SystemDeptDO dept) {
         return ResponseEntity.ok(systemDeptService.addDept(dept));
@@ -50,12 +52,14 @@ public class SystemDeptController {
         return ResponseEntity.ok(systemDeptService.getDeptsByParentId(parentId));
     }
 
+    @SystemOperationLog(module = "dept", operation = "update")
     @PutMapping("/{id}")
     public ResponseEntity<Boolean> update(@PathVariable Long id, @RequestBody SystemDeptDO dept) {
         dept.setId(id);
         return ResponseEntity.ok(systemDeptService.updateDept(dept));
     }
 
+    @SystemOperationLog(module = "dept", operation = "delete")
     @DeleteMapping("/{id}")
     public ResponseEntity<Boolean> delete(@PathVariable Long id) {
         return ResponseEntity.ok(systemDeptService.deleteDept(id));

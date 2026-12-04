@@ -1,5 +1,6 @@
 package com.basenest.core.controller.app;
 
+import com.basenest.core.annotations.SystemOperationLog;
 import com.basenest.core.dao.dos.ai.AiVendorDO;
 import com.basenest.core.service.IAiVendorService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +24,7 @@ public class AiVendorController {
     @Autowired
     private IAiVendorService aiVendorService;
 
+    @SystemOperationLog(module = "vendor", operation = "create")
     @PostMapping
     public ResponseEntity<Long> create(@RequestBody AiVendorDO aiVendor) {
         return ResponseEntity.ok(aiVendorService.addVendor(aiVendor));
@@ -45,12 +47,14 @@ public class AiVendorController {
         return ResponseEntity.ok(aiVendorService.getAllVendors());
     }
 
+    @SystemOperationLog(module = "vendor", operation = "update")
     @PutMapping("/{id}")
     public ResponseEntity<Boolean> update(@PathVariable Long id, @RequestBody AiVendorDO aiVendor) {
         aiVendor.setId(id);
         return ResponseEntity.ok(aiVendorService.updateVendor(aiVendor));
     }
 
+    @SystemOperationLog(module = "vendor", operation = "delete")
     @DeleteMapping("/{id}")
     public ResponseEntity<Boolean> delete(@PathVariable Long id) {
         return ResponseEntity.ok(aiVendorService.deleteVendor(id));
