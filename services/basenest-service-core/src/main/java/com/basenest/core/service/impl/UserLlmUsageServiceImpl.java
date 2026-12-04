@@ -35,6 +35,11 @@ public class UserLlmUsageServiceImpl implements IUserLlmUsageService {
     }
 
     @Override
+    public List<UserLlmUsageDO> getAllUsages() {
+        return userLlmUsageMapper.selectAll();
+    }
+
+    @Override
     public List<UserLlmUsageDO> getUsagesByUserId(Long userId) {
         return userLlmUsageMapper.selectByUserId(userId);
     }

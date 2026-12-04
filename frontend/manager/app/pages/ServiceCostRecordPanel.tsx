@@ -29,46 +29,143 @@ export default function ServiceCostRecordPanel() {
   const { locale } = useI18n();
   const isCn = locale === "cn";
   const [records, setRecords] = useState<CostRecord[]>([]);
+  const [filteredRecords, setFilteredRecords] = useState<CostRecord[]>([]);
   const [models, setModels] = useState<Map<number, AiModel>>(new Map());
   const [vendors, setVendors] = useState<Map<number, AiVendor>>(new Map());
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const [total, setTotal] = useState(0);
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        setLoading(true);
-        // Fetch models
-        const modelsData = await get<AiModel[]>(API_PATHS.aiModel.list);
-        if (modelsData) {
-          const modelMap = new Map<number, AiModel>();
-          modelsData.forEach((m) => modelMap.set(m.id, m));
-          setModels(modelMap);
-        }
-        // Fetch vendors
-        const vendorsData = await get<AiVendor[]>(API_PATHS.aiVendor.list);
-        if (vendorsData) {
-          const vendorMap = new Map<number, AiVendor>();
-          vendorsData.forEach((v) => vendorMap.set(v.id, v));
-          setVendors(vendorMap);
-        }
-        // Fetch cost records
-        const recordsData = await get<CostRecord[]>(
-          API_PATHS.userCostRecord.list,
-        );
-        if (recordsData) {
-          setRecords(recordsData);
-          setTotal(recordsData.length);
-        }
-      } catch (error) {
-        console.error("Failed to load data:", error);
-      } finally {
-        setLoading(false);
+  const [userPermissions, setUserPermissions] = useState<Set<string>>(
+    new Set(),
+  );
+  // Search values
+  const [searchValues, setSearchValues] = useState<Record<string, string>>({
+    keyword: "",
+    vendor: "",
+    modality: "",
+    status: "",
+  });
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const modelsData = await get<AiModel[]>(API_PATHS.aiModel.list);
+      if (modelsData) {
+        const modelMap = new Map<number, AiModel>();
+        modelsData.forEach((m) => modelMap.set(m.id, m));
+        setModels(modelMap);
       }
-    };
-    fetchData();
+      const vendorsData = await get<AiVendor[]>(API_PATHS.aiVendor.list);
+      if (vendorsData) {
+        const vendorMap = new Map<number, AiVendor>();
+        vendorsData.forEach((v) => vendorMap.set(v.id, v));
+        setVendors(vendorMap);
+      }
+      const recordsData = await get<CostRecord[]>(
+        API_PATHS.userCostRecord.list,
+      );
+      if (recordsData) {
+        setRecords(recordsData);
+        setTotal(recordsData.length);
+      }
+    } catch (error) {
+      console.error("Failed to load data:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const loadUserPermissions = async () => {
+    try {
+      const token = localStorage.getItem("auth_token");
+      if (!token) return;
+      const verifyResult = await get<{ code: number; userId?: number }>(
+        API_PATHS.auth.verify,
+      );
+      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId) {
+        return;
+      }
+      const userId = verifyResult.userId;
+      const userResult = await get<{ isSuper?: number }>(
+        API_PATHS.systemUser.byId(userId),
+      );
+      if (!userResult) return;
+      const isSuper = userResult.isSuper === 1;
+      if (isSuper) {
+        setUserPermissions(new Set(["*"]));
+        return;
+      }
+      const rolesResult = await get<{ id: number }[]>(
+        API_PATHS.systemUser.roleDetails(userId),
+      );
+      if (!rolesResult) return;
+      const allPerms = new Set<string>();
+      for (const role of rolesResult) {
+        const rolePerms = await get<string[]>(
+          API_PATHS.systemRole.permissions(role.id),
+        );
+        if (rolePerms) {
+          rolePerms.forEach((p) => allPerms.add(p));
+        }
+      }
+      setUserPermissions(allPerms);
+    } catch (err) {
+      console.error("Failed to load user permissions:", err);
+    }
+  };
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadData();
+    loadUserPermissions();
   }, [page, pageSize]);
+  // Filter records based on search criteria
+  useEffect(() => {
+    let filtered = [...records];
+    if (searchValues.keyword) {
+      const keyword = searchValues.keyword.toLowerCase();
+      filtered = filtered.filter(
+        (r) =>
+          r.recordNo.toLowerCase().includes(keyword) ||
+          r.userId.toString().includes(keyword) ||
+          r.tenantId.toString().includes(keyword),
+      );
+    }
+    if (searchValues.vendor) {
+      filtered = filtered.filter(
+        (r) => r.vendorId === Number(searchValues.vendor),
+      );
+    }
+    if (searchValues.modality) {
+      filtered = filtered.filter((r) => r.modality === searchValues.modality);
+    }
+    if (searchValues.status) {
+      filtered = filtered.filter(
+        (r) => r.status === Number(searchValues.status),
+      );
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFilteredRecords(filtered);
+    setTotal(filtered.length);
+  }, [records, searchValues]);
+  const hasPermission = (operation: string) => {
+    if (userPermissions.has("*")) return true;
+    const basePerm = "business:cost-record";
+    return userPermissions.has(`${basePerm}:${operation}`);
+  };
+  const handleSearchChange = (key: string, value: string) => {
+    setSearchValues((prev) => ({ ...prev, [key]: value }));
+  };
+  const handleSearch = () => {
+    setPage(1);
+  };
+  const handleReset = () => {
+    setSearchValues({
+      keyword: "",
+      vendor: "",
+      modality: "",
+      status: "",
+    });
+    setPage(1);
+  };
   const getModelName = (modelId: number) => {
     const model = models.get(modelId);
     return model
@@ -151,16 +248,60 @@ export default function ServiceCostRecordPanel() {
       render: (item: CostRecord) => new Date(item.createTime).toLocaleString(),
     },
   ];
+  const vendorOptions = Array.from(vendors.values()).map((v) => ({
+    value: String(v.id),
+    label: isCn ? v.nameCn : v.nameEn,
+    labelEn: v.nameEn,
+  }));
+  const searchFields = [
+    {
+      key: "keyword",
+      placeholder: isCn ? "搜索记录编号、用户ID" : "Search record no, user ID",
+      placeholderEn: "Search record no, user ID",
+      type: "text" as const,
+      width: "w-40",
+    },
+    {
+      key: "vendor",
+      placeholder: isCn ? "供应商" : "Vendor",
+      placeholderEn: "Vendor",
+      type: "select" as const,
+      options: vendorOptions,
+      width: "w-32",
+    },
+    {
+      key: "modality",
+      placeholder: isCn ? "类型" : "Modality",
+      placeholderEn: "Modality",
+      type: "select" as const,
+      options: [
+        { value: "chat", label: isCn ? "对话" : "Chat", labelEn: "Chat" },
+        { value: "image", label: isCn ? "图片" : "Image", labelEn: "Image" },
+        { value: "video", label: isCn ? "视频" : "Video", labelEn: "Video" },
+        { value: "audio", label: isCn ? "音频" : "Audio", labelEn: "Audio" },
+      ],
+      width: "w-24",
+    },
+    {
+      key: "status",
+      placeholder: isCn ? "状态" : "Status",
+      placeholderEn: "Status",
+      type: "select" as const,
+      options: [
+        { value: "1", label: isCn ? "正常" : "Normal", labelEn: "Normal" },
+        { value: "0", label: isCn ? "异常" : "Abnormal", labelEn: "Abnormal" },
+      ],
+      width: "w-24",
+    },
+  ];
   return (
     <div className="p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-foreground">
-          {isCn ? "消费记录" : "Cost Records"}
-        </h1>
-      </div>
+      <h1 className="text-lg font-semibold text-foreground">
+        {isCn ? "消费记录" : "Cost Records"}
+      </h1>
       <DataTable
         columns={columns}
-        data={records}
+        data={filteredRecords}
         loading={loading}
         total={total}
         page={page}
@@ -168,6 +309,13 @@ export default function ServiceCostRecordPanel() {
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
         emptyText={isCn ? "暂无数据" : "No data"}
+        emptyTextEn="No data"
+        searchFields={searchFields}
+        searchValues={searchValues}
+        onSearchChange={handleSearchChange}
+        onSearch={handleSearch}
+        onReset={handleReset}
+        hasPermission={hasPermission}
       />
     </div>
   );

@@ -7,7 +7,7 @@ import DataTable from "../components/DataTable";
 import PupopModalWindow, { FieldDef } from "../components/PupopModalWindow";
 import { useConfirmDialog } from "../components/ConfirmDialog";
 import { useToast } from "../components/Toast";
-import { Plus, Search, Trash2, Edit, Download, Upload } from "lucide-react";
+import { Edit, Trash2 } from "lucide-react";
 interface SystemUser {
   id: number;
   username: string;
@@ -58,6 +58,7 @@ export default function SystemUserPanel() {
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const { success, error, toastContainer } = useToast();
   const [users, setUsers] = useState<SystemUser[]>([]);
+  const [filteredUsers, setFilteredUsers] = useState<SystemUser[]>([]);
   const [userRolesMap, setUserRolesMap] = useState<Map<number, string>>(
     new Map(),
   );
@@ -65,11 +66,6 @@ export default function SystemUserPanel() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const [total, setTotal] = useState(0);
-  const [keyword, setKeyword] = useState("");
-  const [searchKeyword, setSearchKeyword] = useState("");
-  const [roles, setRoles] = useState<RoleOption[]>([]);
-  const [depts, setDepts] = useState<DeptOption[]>([]);
-  const [jobTitles, setJobTitles] = useState<JobTitleOption[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
   const [editingItem, setEditingItem] = useState<SystemUser | null>(null);
@@ -81,17 +77,22 @@ export default function SystemUserPanel() {
   const [userPermissions, setUserPermissions] = useState<Set<string>>(
     new Set(),
   );
+  const [roles, setRoles] = useState<RoleOption[]>([]);
+  const [depts, setDepts] = useState<DeptOption[]>([]);
+  const [jobTitles, setJobTitles] = useState<JobTitleOption[]>([]);
+  // Search values
+  const [searchValues, setSearchValues] = useState<Record<string, string>>({
+    keyword: "",
+    gender: "",
+    dept: "",
+    jobTitle: "",
+    role: "",
+    status: "",
+  });
   const loadData = async () => {
     try {
       setLoading(true);
-      let result;
-      if (searchKeyword) {
-        result = await get<SystemUser[]>(
-          `${API_PATHS.systemUser.search}?keyword=${encodeURIComponent(searchKeyword)}`,
-        );
-      } else {
-        result = await get<SystemUser[]>(API_PATHS.systemUser.list);
-      }
+      const result = await get<SystemUser[]>(API_PATHS.systemUser.list);
       if (result) {
         setUsers(result);
         setTotal(result.length);
@@ -146,10 +147,6 @@ export default function SystemUserPanel() {
       if (jobTitlesData) setJobTitles(jobTitlesData);
     } catch (err) {
       console.error("Failed to load options:", err);
-      error(
-        isCn ? "加载失败" : "Load Failed",
-        isCn ? "无法加载选项数据" : "Failed to load options",
-      );
     }
   };
   const loadUserPermissions = async () => {
@@ -198,14 +195,59 @@ export default function SystemUserPanel() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadData();
-  }, [page, pageSize, searchKeyword, roles]);
+  }, [page, pageSize, roles]);
+  // Filter users based on search criteria
+  useEffect(() => {
+    let filtered = [...users];
+    if (searchValues.keyword) {
+      const keyword = searchValues.keyword.toLowerCase();
+      filtered = filtered.filter(
+        (u) =>
+          u.username.toLowerCase().includes(keyword) ||
+          u.nickname?.toLowerCase().includes(keyword) ||
+          u.realName?.toLowerCase().includes(keyword),
+      );
+    }
+    if (searchValues.gender) {
+      filtered = filtered.filter(
+        (u) => u.gender === Number(searchValues.gender),
+      );
+    }
+    if (searchValues.dept) {
+      filtered = filtered.filter((u) => u.dept === searchValues.dept);
+    }
+    if (searchValues.jobTitle) {
+      filtered = filtered.filter((u) => u.jobTitle === searchValues.jobTitle);
+    }
+    if (searchValues.status) {
+      filtered = filtered.filter(
+        (u) => u.status === Number(searchValues.status),
+      );
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFilteredUsers(filtered);
+    setTotal(filtered.length);
+  }, [users, searchValues]);
   const hasPermission = (operation: string) => {
     if (userPermissions.has("*")) return true;
     const basePerm = "system:user";
     return userPermissions.has(`${basePerm}:${operation}`);
   };
+  const handleSearchChange = (key: string, value: string) => {
+    setSearchValues((prev) => ({ ...prev, [key]: value }));
+  };
   const handleSearch = () => {
-    setSearchKeyword(keyword);
+    setPage(1);
+  };
+  const handleReset = () => {
+    setSearchValues({
+      keyword: "",
+      gender: "",
+      dept: "",
+      jobTitle: "",
+      role: "",
+      status: "",
+    });
     setPage(1);
   };
   const handleDelete = async (id: number) => {
@@ -237,13 +279,7 @@ export default function SystemUserPanel() {
     }
   };
   const handleBatchDelete = async () => {
-    if (selectedRowKeys.length === 0) {
-      error(
-        isCn ? "未选择" : "No Selection",
-        isCn ? "请先选择要删除的用户" : "Please select users to delete first",
-      );
-      return;
-    }
+    if (selectedRowKeys.length === 0) return;
     const confirmed = await confirm({
       title: isCn ? "批量删除" : "Batch Delete",
       titleEn: "Batch Delete",
@@ -276,10 +312,19 @@ export default function SystemUserPanel() {
       );
     }
   };
-  const handleExport = () => {
+  const handleExport = (
+    selectedOnly: boolean,
+    selectedKeys: (number | string)[],
+  ) => {
     const header =
       "id,username,nickname,realName,email,phone,dept,jobTitle,gender,status,isSuper,lastLoginTime,createTime";
-    const rows = users.map((u) =>
+    let dataToExport: SystemUser[];
+    if (selectedOnly && selectedKeys.length > 0) {
+      dataToExport = filteredUsers.filter((u) => selectedKeys.includes(u.id));
+    } else {
+      dataToExport = filteredUsers;
+    }
+    const rows = dataToExport.map((u) =>
       [
         u.id,
         u.username,
@@ -304,10 +349,54 @@ export default function SystemUserPanel() {
     a.download = "system_users.csv";
     a.click();
     URL.revokeObjectURL(url);
-    success(
-      isCn ? "导出成功" : "Exported",
-      isCn ? "用户数据已导出" : "User data has been exported",
-    );
+    const exportMessage =
+      selectedOnly && selectedKeys.length > 0
+        ? isCn
+          ? `已导出选中的 ${dataToExport.length} 条用户数据`
+          : `Exported ${dataToExport.length} selected users`
+        : isCn
+          ? `已导出 ${dataToExport.length} 条用户数据`
+          : `Exported ${dataToExport.length} users`;
+    success(isCn ? "导出成功" : "Exported", exportMessage);
+  };
+  const handleImport = async (
+    rows: Record<string, string>[],
+  ): Promise<boolean> => {
+    try {
+      let imported = 0;
+      for (const row of rows) {
+        if (!row.username) continue;
+        await post(API_PATHS.systemUser.list, {
+          username: row.username,
+          password: "123456",
+          nickname: row.nickname || null,
+          realName: row.realName || null,
+          email: row.email || null,
+          phone: row.phone || null,
+          dept: row.dept || null,
+          jobTitle: row.jobTitle || null,
+          gender: row.gender ? Number(row.gender) : 1,
+          status: row.status ? Number(row.status) : 1,
+          isSuper: 0,
+          isDeleted: 0,
+          loginFailCount: 0,
+        });
+        imported++;
+      }
+      success(
+        isCn ? "导入成功" : "Import Successful",
+        isCn ? `已导入 ${imported} 条记录` : `Imported ${imported} records`,
+      );
+      loadData();
+      return true;
+    } catch (err) {
+      console.error("Failed to import users:", err);
+      error(
+        isCn ? "导入失败" : "Import Failed",
+        isCn ? "无法导入用户数据" : "Failed to import user data",
+      );
+      return false;
+    }
   };
   const formFields: FieldDef[] = [
     {
@@ -479,45 +568,6 @@ export default function SystemUserPanel() {
       return false;
     }
   };
-  const handleImport = async (
-    rows: Record<string, string>[],
-  ): Promise<boolean> => {
-    try {
-      let imported = 0;
-      for (const row of rows) {
-        if (!row.username) continue;
-        await post(API_PATHS.systemUser.list, {
-          username: row.username,
-          password: "123456",
-          nickname: row.nickname || null,
-          realName: row.realName || null,
-          email: row.email || null,
-          phone: row.phone || null,
-          dept: row.dept || null,
-          jobTitle: row.jobTitle || null,
-          gender: row.gender ? Number(row.gender) : 1,
-          status: row.status ? Number(row.status) : 1,
-          isSuper: 0,
-          isDeleted: 0,
-          loginFailCount: 0,
-        });
-        imported++;
-      }
-      success(
-        isCn ? "导入成功" : "Import Successful",
-        isCn ? `已导入 ${imported} 条记录` : `Imported ${imported} records`,
-      );
-      loadData();
-      return true;
-    } catch (err) {
-      console.error("Failed to import users:", err);
-      error(
-        isCn ? "导入失败" : "Import Failed",
-        isCn ? "无法导入用户数据" : "Failed to import user data",
-      );
-      return false;
-    }
-  };
   const getGenderText = (gender?: number) => {
     if (gender === 1) return isCn ? "男" : "Male";
     if (gender === 2) return isCn ? "女" : "Female";
@@ -623,78 +673,69 @@ export default function SystemUserPanel() {
       ),
     },
   ];
+  const searchFields = [
+    {
+      key: "keyword",
+      placeholder: isCn ? "搜索用户名、昵称" : "Search username, nickname",
+      placeholderEn: "Search username, nickname",
+      type: "text" as const,
+      width: "w-40",
+    },
+    {
+      key: "gender",
+      placeholder: isCn ? "性别" : "Gender",
+      placeholderEn: "Gender",
+      type: "select" as const,
+      options: [
+        { value: "1", label: isCn ? "男" : "Male", labelEn: "Male" },
+        { value: "2", label: isCn ? "女" : "Female", labelEn: "Female" },
+      ],
+      width: "w-24",
+    },
+    {
+      key: "dept",
+      placeholder: isCn ? "部门" : "Department",
+      placeholderEn: "Department",
+      type: "select" as const,
+      options: depts.map((d) => ({
+        value: d.name,
+        label: isCn ? d.name : d.nameEn || d.name,
+        labelEn: d.nameEn || d.name,
+      })),
+      width: "w-32",
+    },
+    {
+      key: "jobTitle",
+      placeholder: isCn ? "职务" : "Job Title",
+      placeholderEn: "Job Title",
+      type: "select" as const,
+      options: jobTitles.map((j) => ({
+        value: j.name,
+        label: isCn ? j.name : j.nameEn || j.name,
+        labelEn: j.nameEn || j.name,
+      })),
+      width: "w-32",
+    },
+    {
+      key: "status",
+      placeholder: isCn ? "状态" : "Status",
+      placeholderEn: "Status",
+      type: "select" as const,
+      options: [
+        { value: "1", label: isCn ? "启用" : "Active", labelEn: "Active" },
+        { value: "0", label: isCn ? "禁用" : "Disabled", labelEn: "Disabled" },
+      ],
+      width: "w-24",
+    },
+  ];
   return (
     <div className="p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-foreground">
-          {isCn ? "用户管理" : "User Management"}
-        </h1>
-        <div className="flex items-center gap-2">
-          {hasPermission("list") && (
-            <button
-              onClick={handleExport}
-              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-            >
-              <Download className="w-4 h-4" />
-              {isCn ? "导出" : "Export"}
-            </button>
-          )}
-          {hasPermission("update") && (
-            <button
-              onClick={() => setImportOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-            >
-              <Upload className="w-4 h-4" />
-              {isCn ? "导入" : "Import"}
-            </button>
-          )}
-          {hasPermission("delete") && selectedRowKeys.length > 0 && (
-            <button
-              onClick={handleBatchDelete}
-              className="flex items-center gap-2 px-4 py-2 border border-red-500 text-red-500 rounded-lg text-sm font-medium hover:bg-red-500/10 transition-colors"
-            >
-              <Trash2 className="w-4 h-4" />
-              {isCn
-                ? `删除 (${selectedRowKeys.length})`
-                : `Delete (${selectedRowKeys.length})`}
-            </button>
-          )}
-          {hasPermission("create") && (
-            <button
-              onClick={handleCreate}
-              className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              {isCn ? "新增用户" : "Add User"}
-            </button>
-          )}
-        </div>
-      </div>
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-2">
-          <input
-            type="text"
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-            placeholder={
-              isCn
-                ? "搜索用户名、昵称、姓名"
-                : "Search username, nickname, name"
-            }
-            className="px-3 py-2 text-sm bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-foreground/20 w-64"
-          />
-          <button
-            onClick={handleSearch}
-            className="p-2 rounded-lg border border-border hover:bg-muted transition-colors"
-          >
-            <Search className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
+      <h1 className="text-lg font-semibold text-foreground">
+        {isCn ? "用户管理" : "User Management"}
+      </h1>
       <DataTable
         columns={columns}
-        data={users}
+        data={filteredUsers}
         loading={loading}
         total={total}
         page={page}
@@ -702,9 +743,26 @@ export default function SystemUserPanel() {
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
         emptyText={isCn ? "暂无数据" : "No data"}
+        emptyTextEn="No data"
         selectable
         selectedRowKeys={selectedRowKeys}
         onSelect={setSelectedRowKeys}
+        searchFields={searchFields}
+        searchValues={searchValues}
+        onSearchChange={handleSearchChange}
+        onSearch={handleSearch}
+        onReset={handleReset}
+        showCreate
+        showDelete
+        showExport
+        showImport
+        onCreate={handleCreate}
+        onDelete={handleBatchDelete}
+        onExport={handleExport}
+        onImport={() => setImportOpen(true)}
+        hasPermission={hasPermission}
+        createLabel={isCn ? "新增用户" : "Add User"}
+        createLabelEn="Add User"
       />
       <PupopModalWindow
         open={modalOpen}

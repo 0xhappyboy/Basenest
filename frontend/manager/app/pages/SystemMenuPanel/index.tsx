@@ -7,7 +7,7 @@ import DataTable from "../../components/DataTable";
 import PupopModalWindow, { FieldDef } from "../../components/PupopModalWindow";
 import { useConfirmDialog } from "../../components/ConfirmDialog";
 import { useToast } from "../../components/Toast";
-import { Plus, Trash2, Edit, Download, Upload, X } from "lucide-react";
+import { Edit, Trash2, X } from "lucide-react";
 import { getMenuIcon, MENU_ICONS } from "./menuIcons";
 interface SystemMenu {
   id: number;
@@ -41,6 +41,7 @@ export default function SystemMenuPanel() {
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const { success, error, toastContainer } = useToast();
   const [menus, setMenus] = useState<SystemMenu[]>([]);
+  const [filteredMenus, setFilteredMenus] = useState<SystemMenu[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -57,6 +58,13 @@ export default function SystemMenuPanel() {
   const [userPermissions, setUserPermissions] = useState<Set<string>>(
     new Set(),
   );
+  // Search values
+  const [searchValues, setSearchValues] = useState<Record<string, string>>({
+    keyword: "",
+    level: "",
+    visible: "",
+    status: "",
+  });
   const loadData = async () => {
     try {
       setLoading(true);
@@ -118,10 +126,54 @@ export default function SystemMenuPanel() {
     loadData();
     loadUserPermissions();
   }, [page, pageSize]);
+  // Filter menus based on search criteria
+  useEffect(() => {
+    let filtered = [...menus];
+    if (searchValues.keyword) {
+      const keyword = searchValues.keyword.toLowerCase();
+      filtered = filtered.filter(
+        (m) =>
+          m.code.toLowerCase().includes(keyword) ||
+          m.name.toLowerCase().includes(keyword) ||
+          m.nameEn?.toLowerCase().includes(keyword),
+      );
+    }
+    if (searchValues.level) {
+      filtered = filtered.filter((m) => m.level === Number(searchValues.level));
+    }
+    if (searchValues.visible) {
+      filtered = filtered.filter(
+        (m) => m.visible === Number(searchValues.visible),
+      );
+    }
+    if (searchValues.status) {
+      filtered = filtered.filter(
+        (m) => m.status === Number(searchValues.status),
+      );
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFilteredMenus(filtered);
+    setTotal(filtered.length);
+  }, [menus, searchValues]);
   const hasPermission = (operation: string) => {
     if (userPermissions.has("*")) return true;
     const basePerm = "system:menu";
     return userPermissions.has(`${basePerm}:${operation}`);
+  };
+  const handleSearchChange = (key: string, value: string) => {
+    setSearchValues((prev) => ({ ...prev, [key]: value }));
+  };
+  const handleSearch = () => {
+    setPage(1);
+  };
+  const handleReset = () => {
+    setSearchValues({
+      keyword: "",
+      level: "",
+      visible: "",
+      status: "",
+    });
+    setPage(1);
   };
   const handleDelete = async (id: number) => {
     const confirmed = await confirm({
@@ -152,13 +204,7 @@ export default function SystemMenuPanel() {
     }
   };
   const handleBatchDelete = async () => {
-    if (selectedRowKeys.length === 0) {
-      error(
-        isCn ? "未选择" : "No Selection",
-        isCn ? "请先选择要删除的菜单" : "Please select menus to delete first",
-      );
-      return;
-    }
+    if (selectedRowKeys.length === 0) return;
     const confirmed = await confirm({
       title: isCn ? "批量删除" : "Batch Delete",
       titleEn: "Batch Delete",
@@ -191,10 +237,19 @@ export default function SystemMenuPanel() {
       );
     }
   };
-  const handleExport = () => {
+  const handleExport = (
+    selectedOnly: boolean,
+    selectedKeys: (number | string)[],
+  ) => {
     const header =
       "id,parentId,level,name,nameEn,code,icon,permission,sortOrder,visible,status,createTime";
-    const rows = menus.map((m) =>
+    let dataToExport: SystemMenu[];
+    if (selectedOnly && selectedKeys.length > 0) {
+      dataToExport = filteredMenus.filter((m) => selectedKeys.includes(m.id));
+    } else {
+      dataToExport = filteredMenus;
+    }
+    const rows = dataToExport.map((m) =>
       [
         m.id,
         m.parentId,
@@ -218,10 +273,52 @@ export default function SystemMenuPanel() {
     a.download = "system_menus.csv";
     a.click();
     URL.revokeObjectURL(url);
-    success(
-      isCn ? "导出成功" : "Exported",
-      isCn ? "菜单数据已导出" : "Menu data has been exported",
-    );
+    const exportMessage =
+      selectedOnly && selectedKeys.length > 0
+        ? isCn
+          ? `已导出选中的 ${dataToExport.length} 条菜单数据`
+          : `Exported ${dataToExport.length} selected menus`
+        : isCn
+          ? `已导出 ${dataToExport.length} 条菜单数据`
+          : `Exported ${dataToExport.length} menus`;
+    success(isCn ? "导出成功" : "Exported", exportMessage);
+  };
+  const handleImport = async (
+    rows: Record<string, string>[],
+  ): Promise<boolean> => {
+    try {
+      let imported = 0;
+      for (const row of rows) {
+        if (!row.name || !row.code) continue;
+        await post(API_PATHS.systemMenu.list, {
+          parentId: row.parentId ? Number(row.parentId) : 0,
+          level: row.level ? Number(row.level) : 1,
+          name: row.name,
+          nameEn: row.nameEn || null,
+          code: row.code,
+          icon: row.icon || null,
+          permission: row.permission || null,
+          sortOrder: row.sortOrder ? Number(row.sortOrder) : 0,
+          visible: row.visible ? Number(row.visible) : 1,
+          status: row.status ? Number(row.status) : 1,
+          isDeleted: 0,
+        });
+        imported++;
+      }
+      success(
+        isCn ? "导入成功" : "Import Successful",
+        isCn ? `已导入 ${imported} 条记录` : `Imported ${imported} records`,
+      );
+      loadData();
+      return true;
+    } catch (err) {
+      console.error("Failed to import menus:", err);
+      error(
+        isCn ? "导入失败" : "Import Failed",
+        isCn ? "无法导入菜单数据" : "Failed to import menu data",
+      );
+      return false;
+    }
   };
   const parentMenuOptions = [
     { value: 0, label: isCn ? "根目录" : "Root", labelEn: "Root" },
@@ -377,43 +474,6 @@ export default function SystemMenuPanel() {
       return false;
     }
   };
-  const handleImport = async (
-    rows: Record<string, string>[],
-  ): Promise<boolean> => {
-    try {
-      let imported = 0;
-      for (const row of rows) {
-        if (!row.name || !row.code) continue;
-        await post(API_PATHS.systemMenu.list, {
-          parentId: row.parentId ? Number(row.parentId) : 0,
-          level: row.level ? Number(row.level) : 1,
-          name: row.name,
-          nameEn: row.nameEn || null,
-          code: row.code,
-          icon: row.icon || null,
-          permission: row.permission || null,
-          sortOrder: row.sortOrder ? Number(row.sortOrder) : 0,
-          visible: row.visible ? Number(row.visible) : 1,
-          status: row.status ? Number(row.status) : 1,
-          isDeleted: 0,
-        });
-        imported++;
-      }
-      success(
-        isCn ? "导入成功" : "Import Successful",
-        isCn ? `已导入 ${imported} 条记录` : `Imported ${imported} records`,
-      );
-      loadData();
-      return true;
-    } catch (err) {
-      console.error("Failed to import menus:", err);
-      error(
-        isCn ? "导入失败" : "Import Failed",
-        isCn ? "无法导入菜单数据" : "Failed to import menu data",
-      );
-      return false;
-    }
-  };
   const getParentName = (parentId: number) => {
     if (parentId === 0) return isCn ? "根目录" : "Root";
     const parent = menus.find((m) => m.id === parentId);
@@ -515,56 +575,57 @@ export default function SystemMenuPanel() {
       ),
     },
   ];
+  const searchFields = [
+    {
+      key: "keyword",
+      placeholder: isCn ? "搜索编码、名称" : "Search code, name",
+      placeholderEn: "Search code, name",
+      type: "text" as const,
+      width: "w-40",
+    },
+    {
+      key: "level",
+      placeholder: isCn ? "层级" : "Level",
+      placeholderEn: "Level",
+      type: "select" as const,
+      options: [
+        { value: "1", label: isCn ? "一级" : "Level 1", labelEn: "Level 1" },
+        { value: "2", label: isCn ? "二级" : "Level 2", labelEn: "Level 2" },
+        { value: "3", label: isCn ? "三级" : "Level 3", labelEn: "Level 3" },
+      ],
+      width: "w-24",
+    },
+    {
+      key: "visible",
+      placeholder: isCn ? "可见" : "Visible",
+      placeholderEn: "Visible",
+      type: "select" as const,
+      options: [
+        { value: "1", label: isCn ? "显示" : "Show", labelEn: "Show" },
+        { value: "0", label: isCn ? "隐藏" : "Hide", labelEn: "Hide" },
+      ],
+      width: "w-24",
+    },
+    {
+      key: "status",
+      placeholder: isCn ? "状态" : "Status",
+      placeholderEn: "Status",
+      type: "select" as const,
+      options: [
+        { value: "1", label: isCn ? "启用" : "Active", labelEn: "Active" },
+        { value: "0", label: isCn ? "禁用" : "Disabled", labelEn: "Disabled" },
+      ],
+      width: "w-24",
+    },
+  ];
   return (
     <div className="p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-foreground">
-          {isCn ? "菜单管理" : "Menu Management"}
-        </h1>
-        <div className="flex items-center gap-2">
-          {hasPermission("list") && (
-            <button
-              onClick={handleExport}
-              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-            >
-              <Download className="w-4 h-4" />
-              {isCn ? "导出" : "Export"}
-            </button>
-          )}
-          {hasPermission("update") && (
-            <button
-              onClick={() => setImportOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-            >
-              <Upload className="w-4 h-4" />
-              {isCn ? "导入" : "Import"}
-            </button>
-          )}
-          {hasPermission("delete") && selectedRowKeys.length > 0 && (
-            <button
-              onClick={handleBatchDelete}
-              className="flex items-center gap-2 px-4 py-2 border border-red-500 text-red-500 rounded-lg text-sm font-medium hover:bg-red-500/10 transition-colors"
-            >
-              <Trash2 className="w-4 h-4" />
-              {isCn
-                ? `删除 (${selectedRowKeys.length})`
-                : `Delete (${selectedRowKeys.length})`}
-            </button>
-          )}
-          {hasPermission("create") && (
-            <button
-              onClick={handleCreate}
-              className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              {isCn ? "新增菜单" : "Add Menu"}
-            </button>
-          )}
-        </div>
-      </div>
+      <h1 className="text-lg font-semibold text-foreground">
+        {isCn ? "菜单管理" : "Menu Management"}
+      </h1>
       <DataTable
         columns={columns}
-        data={menus}
+        data={filteredMenus}
         loading={loading}
         total={total}
         page={page}
@@ -572,9 +633,26 @@ export default function SystemMenuPanel() {
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
         emptyText={isCn ? "暂无数据" : "No data"}
+        emptyTextEn="No data"
         selectable
         selectedRowKeys={selectedRowKeys}
         onSelect={setSelectedRowKeys}
+        searchFields={searchFields}
+        searchValues={searchValues}
+        onSearchChange={handleSearchChange}
+        onSearch={handleSearch}
+        onReset={handleReset}
+        showCreate
+        showDelete
+        showExport
+        showImport
+        onCreate={handleCreate}
+        onDelete={handleBatchDelete}
+        onExport={handleExport}
+        onImport={() => setImportOpen(true)}
+        hasPermission={hasPermission}
+        createLabel={isCn ? "新增菜单" : "Add Menu"}
+        createLabelEn="Add Menu"
       />
       <PupopModalWindow
         open={modalOpen}

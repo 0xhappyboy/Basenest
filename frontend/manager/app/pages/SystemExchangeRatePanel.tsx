@@ -4,7 +4,7 @@ import { useI18n } from "../providers/I18nProvider";
 import { get } from "../api/client";
 import { API_PATHS } from "../api/paths";
 import DataTable from "../components/DataTable";
-import { Plus, Edit } from "lucide-react";
+import { Edit } from "lucide-react";
 interface ExchangeRate {
   id: number;
   currencyCode: string;
@@ -20,6 +20,7 @@ export default function SystemExchangeRatePanel() {
   const { locale } = useI18n();
   const isCn = locale === "cn";
   const [rates, setRates] = useState<ExchangeRate[]>([]);
+  const [filteredRates, setFilteredRates] = useState<ExchangeRate[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -27,6 +28,11 @@ export default function SystemExchangeRatePanel() {
   const [userPermissions, setUserPermissions] = useState<Set<string>>(
     new Set(),
   );
+  // Search values
+  const [searchValues, setSearchValues] = useState<Record<string, string>>({
+    keyword: "",
+    status: "",
+  });
   const loadData = async () => {
     try {
       setLoading(true);
@@ -84,10 +90,44 @@ export default function SystemExchangeRatePanel() {
     loadData();
     loadUserPermissions();
   }, [page, pageSize]);
+  // Filter rates based on search criteria
+  useEffect(() => {
+    let filtered = [...rates];
+    if (searchValues.keyword) {
+      const keyword = searchValues.keyword.toLowerCase();
+      filtered = filtered.filter(
+        (r) =>
+          r.currencyCode.toLowerCase().includes(keyword) ||
+          r.currencyName.toLowerCase().includes(keyword) ||
+          r.currencyNameEn?.toLowerCase().includes(keyword),
+      );
+    }
+    if (searchValues.status) {
+      filtered = filtered.filter(
+        (r) => r.status === Number(searchValues.status),
+      );
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFilteredRates(filtered);
+    setTotal(filtered.length);
+  }, [rates, searchValues]);
   const hasPermission = (operation: string) => {
     if (userPermissions.has("*")) return true;
     const basePerm = "system:economy:exchange-rate";
     return userPermissions.has(`${basePerm}:${operation}`);
+  };
+  const handleSearchChange = (key: string, value: string) => {
+    setSearchValues((prev) => ({ ...prev, [key]: value }));
+  };
+  const handleSearch = () => {
+    setPage(1);
+  };
+  const handleReset = () => {
+    setSearchValues({
+      keyword: "",
+      status: "",
+    });
+    setPage(1);
   };
   const columns = [
     { key: "id", title: "ID" },
@@ -177,22 +217,34 @@ export default function SystemExchangeRatePanel() {
       ),
     },
   ];
+  const searchFields = [
+    {
+      key: "keyword",
+      placeholder: isCn ? "搜索货币代码、名称" : "Search currency code, name",
+      placeholderEn: "Search currency code, name",
+      type: "text" as const,
+      width: "w-40",
+    },
+    {
+      key: "status",
+      placeholder: isCn ? "状态" : "Status",
+      placeholderEn: "Status",
+      type: "select" as const,
+      options: [
+        { value: "1", label: isCn ? "启用" : "Active", labelEn: "Active" },
+        { value: "0", label: isCn ? "禁用" : "Disabled", labelEn: "Disabled" },
+      ],
+      width: "w-24",
+    },
+  ];
   return (
     <div className="p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-foreground">
-          {isCn ? "汇率管理" : "Exchange Rate Management"}
-        </h1>
-        {hasPermission("create") && (
-          <button className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors">
-            <Plus className="w-4 h-4" />
-            {isCn ? "新增汇率" : "Add Rate"}
-          </button>
-        )}
-      </div>
+      <h1 className="text-lg font-semibold text-foreground">
+        {isCn ? "汇率管理" : "Exchange Rate Management"}
+      </h1>
       <DataTable
         columns={columns}
-        data={rates}
+        data={filteredRates}
         loading={loading}
         total={total}
         page={page}
@@ -200,6 +252,16 @@ export default function SystemExchangeRatePanel() {
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
         emptyText={isCn ? "暂无数据" : "No data"}
+        emptyTextEn="No data"
+        searchFields={searchFields}
+        searchValues={searchValues}
+        onSearchChange={handleSearchChange}
+        onSearch={handleSearch}
+        onReset={handleReset}
+        showCreate
+        hasPermission={hasPermission}
+        createLabel={isCn ? "新增汇率" : "Add Rate"}
+        createLabelEn="Add Rate"
       />
     </div>
   );

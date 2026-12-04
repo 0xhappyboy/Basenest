@@ -27,15 +27,87 @@ export default function SystemModelPanel() {
   const { locale } = useI18n();
   const isCn = locale === "cn";
   const [models, setModels] = useState<AiModel[]>([]);
+  const [filteredModels, setFilteredModels] = useState<AiModel[]>([]);
   const [vendors, setVendors] = useState<Map<number, AiVendor>>(new Map());
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const [total, setTotal] = useState(0);
-  const [modalityFilter, setModalityFilter] = useState("");
   const [userPermissions, setUserPermissions] = useState<Set<string>>(
     new Set(),
   );
+  // Search values
+  const [searchValues, setSearchValues] = useState<Record<string, string>>({
+    keyword: "",
+    vendor: "",
+    modality: "",
+    status: "",
+  });
+  useEffect(() => {
+    const fetchVendors = async () => {
+      try {
+        const result = await get<AiVendor[]>(API_PATHS.aiVendor.list);
+        if (result) {
+          const vendorMap = new Map<number, AiVendor>();
+          result.forEach((vendor) => {
+            vendorMap.set(vendor.id, vendor);
+          });
+          setVendors(vendorMap);
+        }
+      } catch (error) {
+        console.error("Failed to load vendors:", error);
+      }
+    };
+    fetchVendors();
+    // eslint-disable-next-line react-hooks/immutability
+    loadUserPermissions();
+  }, []);
+  useEffect(() => {
+    const fetchModels = async () => {
+      try {
+        setLoading(true);
+        const result = await get<AiModel[]>(API_PATHS.aiModel.list);
+        if (result) {
+          setModels(result);
+          setTotal(result.length);
+        }
+      } catch (error) {
+        console.error("Failed to load models:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchModels();
+  }, [page, pageSize]);
+  // Filter models based on search criteria
+  useEffect(() => {
+    let filtered = [...models];
+    if (searchValues.keyword) {
+      const keyword = searchValues.keyword.toLowerCase();
+      filtered = filtered.filter(
+        (m) =>
+          m.modelCode.toLowerCase().includes(keyword) ||
+          m.modelName.toLowerCase().includes(keyword) ||
+          m.modelNameEn?.toLowerCase().includes(keyword),
+      );
+    }
+    if (searchValues.vendor) {
+      filtered = filtered.filter(
+        (m) => m.vendorId === Number(searchValues.vendor),
+      );
+    }
+    if (searchValues.modality) {
+      filtered = filtered.filter((m) => m.modality === searchValues.modality);
+    }
+    if (searchValues.status) {
+      filtered = filtered.filter(
+        (m) => m.status === Number(searchValues.status),
+      );
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFilteredModels(filtered);
+    setTotal(filtered.length);
+  }, [models, searchValues]);
   const loadUserPermissions = async () => {
     try {
       const token = localStorage.getItem("auth_token");
@@ -74,53 +146,25 @@ export default function SystemModelPanel() {
       console.error("Failed to load user permissions:", err);
     }
   };
-  useEffect(() => {
-    const fetchVendors = async () => {
-      try {
-        const result = await get<AiVendor[]>(API_PATHS.aiVendor.list);
-        if (result) {
-          const vendorMap = new Map<number, AiVendor>();
-          result.forEach((vendor) => {
-            vendorMap.set(vendor.id, vendor);
-          });
-          setVendors(vendorMap);
-        }
-      } catch (error) {
-        console.error("Failed to load vendors:", error);
-      }
-    };
-    fetchVendors();
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    loadUserPermissions();
-  }, []);
-  useEffect(() => {
-    const fetchModels = async () => {
-      try {
-        setLoading(true);
-        let result;
-        if (modalityFilter) {
-          result = await get<AiModel[]>(
-            API_PATHS.aiModel.byModality(modalityFilter),
-          );
-        } else {
-          result = await get<AiModel[]>(API_PATHS.aiModel.list);
-        }
-        if (result) {
-          setModels(result);
-          setTotal(result.length);
-        }
-      } catch (error) {
-        console.error("Failed to load models:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchModels();
-  }, [page, pageSize, modalityFilter]);
   const hasPermission = (operation: string) => {
     if (userPermissions.has("*")) return true;
     const basePerm = "system:vendor:model";
     return userPermissions.has(`${basePerm}:${operation}`);
+  };
+  const handleSearchChange = (key: string, value: string) => {
+    setSearchValues((prev) => ({ ...prev, [key]: value }));
+  };
+  const handleSearch = () => {
+    setPage(1);
+  };
+  const handleReset = () => {
+    setSearchValues({
+      keyword: "",
+      vendor: "",
+      modality: "",
+      status: "",
+    });
+    setPage(1);
   };
   const getVendorName = (vendorId: number) => {
     const vendor = vendors.get(vendorId);
@@ -206,27 +250,60 @@ export default function SystemModelPanel() {
       ),
     },
   ];
+  const vendorOptions = Array.from(vendors.values()).map((v) => ({
+    value: String(v.id),
+    label: isCn ? v.nameCn : v.nameEn,
+    labelEn: v.nameEn,
+  }));
+  const searchFields = [
+    {
+      key: "keyword",
+      placeholder: isCn ? "搜索编码、名称" : "Search code, name",
+      placeholderEn: "Search code, name",
+      type: "text" as const,
+      width: "w-40",
+    },
+    {
+      key: "vendor",
+      placeholder: isCn ? "供应商" : "Vendor",
+      placeholderEn: "Vendor",
+      type: "select" as const,
+      options: vendorOptions,
+      width: "w-32",
+    },
+    {
+      key: "modality",
+      placeholder: isCn ? "类型" : "Modality",
+      placeholderEn: "Modality",
+      type: "select" as const,
+      options: [
+        { value: "chat", label: isCn ? "对话" : "Chat", labelEn: "Chat" },
+        { value: "image", label: isCn ? "图片" : "Image", labelEn: "Image" },
+        { value: "video", label: isCn ? "视频" : "Video", labelEn: "Video" },
+        { value: "audio", label: isCn ? "音频" : "Audio", labelEn: "Audio" },
+      ],
+      width: "w-24",
+    },
+    {
+      key: "status",
+      placeholder: isCn ? "状态" : "Status",
+      placeholderEn: "Status",
+      type: "select" as const,
+      options: [
+        { value: "1", label: isCn ? "启用" : "Active", labelEn: "Active" },
+        { value: "0", label: isCn ? "禁用" : "Disabled", labelEn: "Disabled" },
+      ],
+      width: "w-24",
+    },
+  ];
   return (
     <div className="p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-foreground">
-          {isCn ? "模型管理" : "Model Management"}
-        </h1>
-        <select
-          value={modalityFilter}
-          onChange={(e) => setModalityFilter(e.target.value)}
-          className="px-3 py-2 text-sm bg-muted/50 border border-border rounded-lg focus:outline-none focus:ring-1 focus:ring-foreground/20"
-        >
-          <option value="">{isCn ? "全部类型" : "All Types"}</option>
-          <option value="chat">{isCn ? "对话" : "Chat"}</option>
-          <option value="image">{isCn ? "图片" : "Image"}</option>
-          <option value="video">{isCn ? "视频" : "Video"}</option>
-          <option value="audio">{isCn ? "音频" : "Audio"}</option>
-        </select>
-      </div>
+      <h1 className="text-lg font-semibold text-foreground">
+        {isCn ? "模型管理" : "Model Management"}
+      </h1>
       <DataTable
         columns={columns}
-        data={models}
+        data={filteredModels}
         loading={loading}
         total={total}
         page={page}
@@ -234,6 +311,13 @@ export default function SystemModelPanel() {
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
         emptyText={isCn ? "暂无数据" : "No data"}
+        emptyTextEn="No data"
+        searchFields={searchFields}
+        searchValues={searchValues}
+        onSearchChange={handleSearchChange}
+        onSearch={handleSearch}
+        onReset={handleReset}
+        hasPermission={hasPermission}
       />
     </div>
   );

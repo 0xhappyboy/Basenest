@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * @ClassName UserMemberController
  * @Description User member controller
@@ -24,6 +26,11 @@ public class UserMemberController {
     @PostMapping
     public ResponseEntity<Long> create(@RequestBody UserMemberDO userMember) {
         return ResponseEntity.ok(userMemberService.addMember(userMember));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<UserMemberDO>> getAll() {
+        return ResponseEntity.ok(userMemberService.getAllMembers());
     }
 
     @GetMapping("/{id}")

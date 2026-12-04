@@ -4,7 +4,7 @@ import { useI18n } from "../providers/I18nProvider";
 import { get } from "../api/client";
 import { API_PATHS } from "../api/paths";
 import DataTable from "../components/DataTable";
-import { Plus, Trash2, Edit } from "lucide-react";
+import { Edit, Trash2 } from "lucide-react";
 interface AiVendor {
   id: number;
   vendorCode: string;
@@ -34,6 +34,7 @@ export default function SystemVendorPanel() {
   const { locale } = useI18n();
   const isCn = locale === "cn";
   const [vendors, setVendors] = useState<AiVendor[]>([]);
+  const [filteredVendors, setFilteredVendors] = useState<AiVendor[]>([]);
   const [models, setModels] = useState<Map<number, AiModel[]>>(new Map());
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
@@ -48,6 +49,11 @@ export default function SystemVendorPanel() {
   const [userPermissions, setUserPermissions] = useState<Set<string>>(
     new Set(),
   );
+  // Search values
+  const [searchValues, setSearchValues] = useState<Record<string, string>>({
+    keyword: "",
+    status: "",
+  });
   const loadData = async () => {
     try {
       setLoading(true);
@@ -105,10 +111,44 @@ export default function SystemVendorPanel() {
     loadData();
     loadUserPermissions();
   }, [page, pageSize]);
+  // Filter vendors based on search criteria
+  useEffect(() => {
+    let filtered = [...vendors];
+    if (searchValues.keyword) {
+      const keyword = searchValues.keyword.toLowerCase();
+      filtered = filtered.filter(
+        (v) =>
+          v.vendorCode.toLowerCase().includes(keyword) ||
+          v.nameCn.toLowerCase().includes(keyword) ||
+          v.nameEn.toLowerCase().includes(keyword),
+      );
+    }
+    if (searchValues.status) {
+      filtered = filtered.filter(
+        (v) => v.status === Number(searchValues.status),
+      );
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFilteredVendors(filtered);
+    setTotal(filtered.length);
+  }, [vendors, searchValues]);
   const hasPermission = (operation: string) => {
     if (userPermissions.has("*")) return true;
     const basePerm = "system:vendor";
     return userPermissions.has(`${basePerm}:${operation}`);
+  };
+  const handleSearchChange = (key: string, value: string) => {
+    setSearchValues((prev) => ({ ...prev, [key]: value }));
+  };
+  const handleSearch = () => {
+    setPage(1);
+  };
+  const handleReset = () => {
+    setSearchValues({
+      keyword: "",
+      status: "",
+    });
+    setPage(1);
   };
   const fetchModelsByVendor = async (vendorId: number) => {
     try {
@@ -298,6 +338,26 @@ export default function SystemVendorPanel() {
       ),
     },
   ];
+  const searchFields = [
+    {
+      key: "keyword",
+      placeholder: isCn ? "搜索编码、名称" : "Search code, name",
+      placeholderEn: "Search code, name",
+      type: "text" as const,
+      width: "w-40",
+    },
+    {
+      key: "status",
+      placeholder: isCn ? "状态" : "Status",
+      placeholderEn: "Status",
+      type: "select" as const,
+      options: [
+        { value: "1", label: isCn ? "启用" : "Active", labelEn: "Active" },
+        { value: "0", label: isCn ? "禁用" : "Disabled", labelEn: "Disabled" },
+      ],
+      width: "w-24",
+    },
+  ];
   const filterTabs: { key: ModalityFilter; label: string }[] = [
     { key: "all", label: isCn ? "全部" : "All" },
     { key: "chat", label: isCn ? "对话" : "Chat" },
@@ -307,20 +367,12 @@ export default function SystemVendorPanel() {
   ];
   return (
     <div className="p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-foreground">
-          {isCn ? "供应商管理" : "Vendor Management"}
-        </h1>
-        {hasPermission("create") && (
-          <button className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors">
-            <Plus className="w-4 h-4" />
-            {isCn ? "新增供应商" : "Add Vendor"}
-          </button>
-        )}
-      </div>
+      <h1 className="text-lg font-semibold text-foreground">
+        {isCn ? "供应商管理" : "Vendor Management"}
+      </h1>
       <DataTable
         columns={columns}
-        data={vendors}
+        data={filteredVendors}
         loading={loading}
         total={total}
         page={page}
@@ -328,6 +380,16 @@ export default function SystemVendorPanel() {
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
         emptyText={isCn ? "暂无数据" : "No data"}
+        emptyTextEn="No data"
+        searchFields={searchFields}
+        searchValues={searchValues}
+        onSearchChange={handleSearchChange}
+        onSearch={handleSearch}
+        onReset={handleReset}
+        showCreate
+        hasPermission={hasPermission}
+        createLabel={isCn ? "新增供应商" : "Add Vendor"}
+        createLabelEn="Add Vendor"
         expandable
         expandedRowKeys={expandedRowKeys}
         onExpand={handleExpand}
@@ -358,6 +420,7 @@ export default function SystemVendorPanel() {
                 page={1}
                 pageSize={50}
                 emptyText={isCn ? "暂无模型" : "No models"}
+                emptyTextEn="No models"
               />
             </div>
           );

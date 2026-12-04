@@ -18,6 +18,13 @@
         <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
     </resultMap>
 
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_user_llm_integral
+        WHERE is_deleted = 0
+        ORDER BY id DESC
+    </select>
+
     <insert id="insert" useGeneratedKeys="true" keyProperty="userLlmIntegralDO.id">
         INSERT INTO t_user_llm_integral (user_id, tenant_id, integral, total_recharge, total_consume,
                                          first_recharge_time, last_recharge_time, status, is_deleted)

@@ -28,6 +28,11 @@ public class SystemPermissionCodeController {
         return ResponseEntity.ok(systemPermissionCodeService.addPermissionCode(permissionCode));
     }
 
+    @GetMapping
+    public ResponseEntity<List<SystemPermissionCodeDO>> getAll() {
+        return ResponseEntity.ok(systemPermissionCodeService.getAllPermissionCodes());
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<SystemPermissionCodeDO> getById(@PathVariable Long id) {
         SystemPermissionCodeDO pc = systemPermissionCodeService.getPermissionCodeById(id);

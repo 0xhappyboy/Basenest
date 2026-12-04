@@ -18,6 +18,12 @@
         <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
     </resultMap>
 
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_user_llm_usage
+        ORDER BY id DESC
+    </select>
+
     <insert id="insert" useGeneratedKeys="true" keyProperty="userLlmUsageDO.id">
         INSERT INTO t_user_llm_usage (user_id, tenant_id, kind, provider_code, model_id, tokens, usage_type,
                                       duration_ms, success, request_id, created_at)

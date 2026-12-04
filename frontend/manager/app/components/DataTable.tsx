@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, Fragment } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -9,11 +9,27 @@ import {
   ChevronUp,
   ChevronRight as ChevronRightIcon,
   ArrowUpDown,
+  Search,
+  Plus,
+  Trash2,
+  Edit,
+  Download,
+  Upload,
+  X,
 } from "lucide-react";
+import { useI18n } from "../providers/I18nProvider";
 type SortDirection = "asc" | "desc" | null;
 interface SortConfig {
   key: string;
   direction: SortDirection;
+}
+interface SearchField {
+  key: string;
+  placeholder: string;
+  placeholderEn?: string;
+  type?: "text" | "select";
+  options?: { value: string; label: string; labelEn?: string }[];
+  width?: string;
 }
 interface Column<T> {
   key: keyof T | string;
@@ -31,6 +47,7 @@ interface DataTableProps<T> {
   onPageChange?: (page: number) => void;
   onPageSizeChange?: (pageSize: number) => void;
   emptyText?: string;
+  emptyTextEn?: string;
   expandable?: boolean;
   renderExpanded?: (item: T) => React.ReactNode;
   expandedRowKeys?: (number | string)[];
@@ -39,6 +56,101 @@ interface DataTableProps<T> {
   selectedRowKeys?: (number | string)[];
   onSelect?: (selectedKeys: (number | string)[]) => void;
   onSort?: (config: SortConfig) => void;
+  searchFields?: SearchField[];
+  searchValues?: Record<string, string>;
+  onSearchChange?: (key: string, value: string) => void;
+  onSearch?: () => void;
+  onReset?: () => void;
+  showCreate?: boolean;
+  showDelete?: boolean;
+  showExport?: boolean;
+  showImport?: boolean;
+  onCreate?: () => void;
+  onDelete?: () => void;
+  onExport?: (selectedOnly: boolean, selectedKeys: (number | string)[]) => void;
+  onImport?: () => void;
+  hasPermission?: (operation: string) => boolean;
+  createLabel?: string;
+  createLabelEn?: string;
+}
+// Custom Dropdown Component
+interface CustomDropdownProps {
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string; labelEn?: string }[];
+  placeholder: string;
+  placeholderEn?: string;
+  width?: string;
+}
+function CustomDropdown({ value, onChange, options, placeholder, placeholderEn, width = "w-32" }: CustomDropdownProps) {
+  const { locale } = useI18n();
+  const isCn = locale === "cn";
+  const [isOpen, setIsOpen] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+  useEffect(() => {
+    if (isOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setIsVisible(true);
+    } else {
+      const timer = setTimeout(() => setIsVisible(false), 200);
+      return () => clearTimeout(timer);
+    }
+  }, [isOpen]);
+  const selectedOption = options.find((o) => o.value === value);
+  const displayPlaceholder = isCn ? placeholder : (placeholderEn || placeholder);
+  return (
+    <div className={`relative ${width}`} ref={dropdownRef}>
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        className="w-full flex items-center justify-between px-2.5 py-1.5 text-xs bg-muted/50 border border-border rounded-md hover:bg-muted transition-colors focus:outline-none focus:ring-1 focus:ring-foreground/20"
+      >
+        <span className={`truncate ${selectedOption ? "text-foreground" : "text-muted-foreground"}`}>
+          {selectedOption ? (isCn ? selectedOption.label : (selectedOption.labelEn || selectedOption.label)) : displayPlaceholder}
+        </span>
+        <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform flex-shrink-0 ml-1 ${isOpen ? "rotate-180" : ""}`} />
+      </button>
+      {isOpen && (
+        <div className={`absolute z-50 mt-1 w-full bg-background border border-border rounded-md shadow-lg overflow-hidden transition-all duration-200 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-1"}`}>
+          <div className="max-h-40 overflow-y-auto custom-scrollbar">
+            <button
+              type="button"
+              onClick={() => {
+                onChange("");
+                setIsOpen(false);
+              }}
+              className={`w-full px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-muted ${!value ? "bg-muted text-foreground" : "text-muted-foreground"}`}
+            >
+              {displayPlaceholder}
+            </button>
+            {options.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => {
+                  onChange(option.value);
+                  setIsOpen(false);
+                }}
+                className={`w-full px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-muted ${value === option.value ? "bg-muted text-foreground" : "text-muted-foreground"}`}
+              >
+                {isCn ? option.label : (option.labelEn || option.label)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 export default function DataTable<T extends { id?: number | string }>({
   columns,
@@ -50,6 +162,7 @@ export default function DataTable<T extends { id?: number | string }>({
   onPageChange,
   onPageSizeChange,
   emptyText = "No data",
+  emptyTextEn,
   expandable = false,
   renderExpanded,
   expandedRowKeys = [],
@@ -58,19 +171,45 @@ export default function DataTable<T extends { id?: number | string }>({
   selectedRowKeys = [],
   onSelect,
   onSort,
+  searchFields = [],
+  searchValues = {},
+  onSearchChange,
+  onSearch,
+  onReset,
+  showCreate = false,
+  showDelete = false,
+  showExport = false,
+  showImport = false,
+  onCreate,
+  onDelete,
+  onExport,
+  onImport,
+  hasPermission,
+  createLabel,
+  createLabelEn,
 }: DataTableProps<T>) {
+  const { locale } = useI18n();
+  const isCn = locale === "cn";
   const [internalPageSize, setInternalPageSize] = useState(pageSize);
   const [sortConfig, setSortConfig] = useState<SortConfig>({
     key: "",
     direction: null,
   });
-  const [internalSelectedKeys, setInternalSelectedKeys] =
-    useState<(number | string)[]>(selectedRowKeys);
+  const [internalSelectedKeys, setInternalSelectedKeys] = useState<
+    (number | string)[]
+  >(selectedRowKeys);
+  // Use ref to track previous selectedRowKeys to avoid infinite loop
+  const prevSelectedKeysRef = useRef<string>("");
+  // Sync selectedRowKeys only when content actually changes
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setInternalSelectedKeys(selectedRowKeys);
+    const currentKeysStr = JSON.stringify(selectedRowKeys);
+    if (prevSelectedKeysRef.current !== currentKeysStr) {
+      prevSelectedKeysRef.current = currentKeysStr;
+      setInternalSelectedKeys(selectedRowKeys);
+    }
   }, [selectedRowKeys]);
   const totalPages = Math.ceil(total / internalPageSize);
+  const hasSelectedItems = internalSelectedKeys.length > 0;
   const handlePageSizeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newSize = parseInt(e.target.value);
     setInternalPageSize(newSize);
@@ -189,6 +328,33 @@ export default function DataTable<T extends { id?: number | string }>({
       <ChevronDown className="w-3 h-3 ml-1 text-foreground inline" />
     );
   };
+  const checkPermission = (operation: string): boolean => {
+    if (!hasPermission) return true;
+    return hasPermission(operation);
+  };
+  const handleExportClick = () => {
+    if (onExport) {
+      onExport(hasSelectedItems, internalSelectedKeys);
+    }
+  };
+  const hasSearchArea = searchFields.length > 0;
+  const hasActionArea = showCreate || showDelete || showExport || showImport;
+  const labels = {
+    search: isCn ? "搜索" : "Search",
+    reset: isCn ? "重置" : "Reset",
+    export: isCn ? "导出" : "Export",
+    exportSelected: isCn ? "导出选中" : "Export Selected",
+    import: isCn ? "导入" : "Import",
+    delete: isCn ? "删除" : "Delete",
+    add: isCn ? "新增" : "Add",
+    rowsPerPage: isCn ? "每页行数" : "Rows per page",
+    total: isCn ? "总计" : "Total",
+    noData: isCn ? (emptyTextEn ? emptyText : emptyText) : (emptyTextEn || emptyText),
+  };
+  const displayCreateLabel = createLabel 
+    ? (isCn ? createLabel : (createLabelEn || createLabel))
+    : labels.add;
+  const exportLabel = hasSelectedItems ? labels.exportSelected : labels.export;
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -200,7 +366,99 @@ export default function DataTable<T extends { id?: number | string }>({
   const colSpan =
     columns.length + (hasExpandable ? 1 : 0) + (selectable ? 1 : 0);
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
+      {(hasSearchArea || hasActionArea) && (
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          {hasSearchArea && (
+            <div className="flex items-center gap-2 flex-wrap">
+              {searchFields.map((field) => (
+                <div key={field.key}>
+                  {field.type === "select" ? (
+                    <CustomDropdown
+                      value={searchValues[field.key] || ""}
+                      onChange={(value) => onSearchChange?.(field.key, value)}
+                      options={field.options || []}
+                      placeholder={field.placeholder}
+                      placeholderEn={field.placeholderEn}
+                      width={field.width || "w-32"}
+                    />
+                  ) : (
+                    <input
+                      type="text"
+                      value={searchValues[field.key] || ""}
+                      onChange={(e) => onSearchChange?.(field.key, e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && onSearch?.()}
+                      placeholder={isCn ? field.placeholder : (field.placeholderEn || field.placeholder)}
+                      className={`px-2.5 py-1.5 text-xs bg-muted/50 border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-foreground/20 ${field.width || "w-40"}`}
+                    />
+                  )}
+                </div>
+              ))}
+              <button
+                onClick={onSearch}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-foreground text-background rounded-md text-xs font-medium hover:bg-foreground/90 transition-colors"
+              >
+                <Search className="w-3.5 h-3.5" />
+                {labels.search}
+              </button>
+              {onReset && (
+                <button
+                  onClick={onReset}
+                  className="flex items-center gap-1.5 px-3 py-1.5 border border-border rounded-md text-xs font-medium hover:bg-muted transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  {labels.reset}
+                </button>
+              )}
+            </div>
+          )}
+          {hasActionArea && (
+            <div className="flex items-center gap-2">
+              {showExport && checkPermission("list") && onExport && (
+                <button
+                  onClick={handleExportClick}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 border rounded-md text-xs font-medium transition-colors ${
+                    hasSelectedItems
+                      ? "border-blue-500 text-blue-500 hover:bg-blue-500/10"
+                      : "border-border hover:bg-muted"
+                  }`}
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  {exportLabel}
+                  {hasSelectedItems && ` (${internalSelectedKeys.length})`}
+                </button>
+              )}
+              {showImport && checkPermission("update") && onImport && (
+                <button
+                  onClick={onImport}
+                  className="flex items-center gap-1.5 px-3 py-1.5 border border-border rounded-md text-xs font-medium hover:bg-muted transition-colors"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  {labels.import}
+                </button>
+              )}
+              {showDelete && checkPermission("delete") && hasSelectedItems && onDelete && (
+                <button
+                  onClick={onDelete}
+                  className="flex items-center gap-1.5 px-3 py-1.5 border border-red-500 text-red-500 rounded-md text-xs font-medium hover:bg-red-500/10 transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  {labels.delete} ({internalSelectedKeys.length})
+                </button>
+              )}
+              {showCreate && checkPermission("create") && onCreate && (
+                <button
+                  onClick={onCreate}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-foreground text-background rounded-md text-xs font-medium hover:bg-foreground/90 transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  {displayCreateLabel}
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
       <div className="overflow-x-auto border border-border rounded-lg table-scrollbar">
         <table className="w-full text-sm">
           <thead>
@@ -217,7 +475,7 @@ export default function DataTable<T extends { id?: number | string }>({
               {hasExpandable && <th className="w-10 px-2 py-3" />}
               {columns.map((col, index) => (
                 <th
-                  key={index}
+                  key={`header-${index}`}
                   className={`px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider whitespace-nowrap ${
                     col.sortable
                       ? "cursor-pointer select-none hover:text-foreground"
@@ -240,67 +498,70 @@ export default function DataTable<T extends { id?: number | string }>({
                   colSpan={colSpan}
                   className="px-4 py-12 text-center text-muted-foreground"
                 >
-                  {emptyText}
+                  {labels.noData}
                 </td>
               </tr>
             ) : (
-              data.map((item, index) => (
-                <>
-                  <tr
-                    key={item.id || index}
-                    className={`hover:bg-muted/30 ${
-                      isSelected(item) ? "bg-muted/50" : ""
-                    }`}
-                  >
-                    {selectable && (
-                      <td className="w-10 px-2 py-3">
-                        <CustomCheckbox
-                          checked={isSelected(item)}
-                          onChange={() => handleSelectRow(item)}
-                        />
-                      </td>
-                    )}
-                    {hasExpandable && (
-                      <td className="w-10 px-2 py-3">
-                        <button
-                          onClick={() => handleExpand(item)}
-                          className="p-1 rounded hover:bg-muted transition-colors"
+              data.map((item, index) => {
+                const rowKey = item.id !== undefined ? item.id : `row-${index}`;
+                const isRowExpanded = isExpanded(item);
+                return (
+                  <Fragment key={rowKey}>
+                    <tr
+                      className={`hover:bg-muted/30 ${
+                        isSelected(item) ? "bg-muted/50" : ""
+                      }`}
+                    >
+                      {selectable && (
+                        <td className="w-10 px-2 py-3">
+                          <CustomCheckbox
+                            checked={isSelected(item)}
+                            onChange={() => handleSelectRow(item)}
+                          />
+                        </td>
+                      )}
+                      {hasExpandable && (
+                        <td className="w-10 px-2 py-3">
+                          <button
+                            onClick={() => handleExpand(item)}
+                            className="p-1 rounded hover:bg-muted transition-colors"
+                          >
+                            {isRowExpanded ? (
+                              <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                            ) : (
+                              <ChevronRightIcon className="w-4 h-4 text-muted-foreground" />
+                            )}
+                          </button>
+                        </td>
+                      )}
+                      {columns.map((col, colIndex) => (
+                        <td
+                          key={`cell-${rowKey}-${colIndex}`}
+                          className="px-4 py-3 text-foreground cell-content"
                         >
-                          {isExpanded(item) ? (
-                            <ChevronDown className="w-4 h-4 text-muted-foreground" />
-                          ) : (
-                            <ChevronRightIcon className="w-4 h-4 text-muted-foreground" />
-                          )}
-                        </button>
-                      </td>
-                    )}
-                    {columns.map((col, colIndex) => (
-                      <td
-                        key={colIndex}
-                        className="px-4 py-3 text-foreground cell-content"
-                      >
-                        {col.render
-                          ? col.render(item, index)
-                          : String(item[col.key as keyof T] ?? "-")}
-                      </td>
-                    ))}
-                  </tr>
-                  {hasExpandable && isExpanded(item) && (
-                    <tr key={`${item.id || index}-expanded`}>
-                      <td colSpan={colSpan} className="px-4 py-3 bg-muted/20">
-                        {renderExpanded(item)}
-                      </td>
+                          {col.render
+                            ? col.render(item, index)
+                            : String(item[col.key as keyof T] ?? "-")}
+                        </td>
+                      ))}
                     </tr>
-                  )}
-                </>
-              ))
+                    {hasExpandable && isRowExpanded && (
+                      <tr key={`expanded-${rowKey}`}>
+                        <td colSpan={colSpan} className="px-4 py-3 bg-muted/20">
+                          {renderExpanded(item)}
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })
             )}
           </tbody>
         </table>
       </div>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">Rows per page:</span>
+          <span className="text-xs text-muted-foreground">{labels.rowsPerPage}:</span>
           <select
             value={internalPageSize}
             onChange={handlePageSizeChange}
@@ -329,12 +590,12 @@ export default function DataTable<T extends { id?: number | string }>({
           </button>
           {renderPageNumbers().map((p, index) =>
             p === "..." ? (
-              <span key={index} className="px-2 text-muted-foreground">
+              <span key={`ellipsis-${index}`} className="px-2 text-muted-foreground">
                 ...
               </span>
             ) : (
               <button
-                key={index}
+                key={`page-${p}`}
                 onClick={() => onPageChange?.(p as number)}
                 className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors ${
                   page === p
@@ -361,7 +622,7 @@ export default function DataTable<T extends { id?: number | string }>({
             <ChevronsRight className="w-3.5 h-3.5" />
           </button>
         </div>
-        <div className="text-xs text-muted-foreground">Total: {total}</div>
+        <div className="text-xs text-muted-foreground">{labels.total}: {total}</div>
       </div>
       <style jsx>{`
         .table-scrollbar::-webkit-scrollbar {
@@ -375,6 +636,19 @@ export default function DataTable<T extends { id?: number | string }>({
           border-radius: 5px;
         }
         .table-scrollbar::-webkit-scrollbar-thumb:hover {
+          background: var(--muted-foreground);
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 5px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background: var(--border);
+          border-radius: 5px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
           background: var(--muted-foreground);
         }
         .cell-content {

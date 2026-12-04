@@ -1,8 +1,10 @@
-package com.basenest.core.dao.mapper;
+package com.basenest.core.dao.mapper.user;
 
 import com.basenest.core.dao.dos.user.UserLlmIntegralDO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
 
 /**
  * @ClassName UserLlmIntegralMapper
@@ -14,6 +16,8 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface UserLlmIntegralMapper {
     int insert(@Param("userLlmIntegralDO") UserLlmIntegralDO integral);
+
+    List<UserLlmIntegralDO> selectAll();
 
     UserLlmIntegralDO selectById(@Param("id") Long id);
 

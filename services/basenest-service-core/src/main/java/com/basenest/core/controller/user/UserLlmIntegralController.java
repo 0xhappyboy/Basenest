@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * @ClassName UserLlmIntegralController
  * @Description User LLM integral controller
@@ -24,6 +26,11 @@ public class UserLlmIntegralController {
     @PostMapping
     public ResponseEntity<Long> create(@RequestBody UserLlmIntegralDO integral) {
         return ResponseEntity.ok(userLlmIntegralService.addIntegral(integral));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<UserLlmIntegralDO>> getAll() {
+        return ResponseEntity.ok(userLlmIntegralService.getAllIntegrals());
     }
 
     @GetMapping("/{id}")

@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 /**
  * @ClassName UserMemberServiceImpl
  * @Description User member service impl
@@ -35,6 +37,11 @@ public class UserMemberServiceImpl implements IUserMemberService {
     @Override
     public UserMemberDO getMemberByUserId(Long userId) {
         return userMemberMapper.selectByUserId(userId);
+    }
+
+    @Override
+    public List<UserMemberDO> getAllMembers() {
+        return userMemberMapper.selectAll();
     }
 
     @Override

@@ -9,6 +9,8 @@ public interface IUserLlmUsageService {
 
     UserLlmUsageDO getUsageById(Long id);
 
+    List<UserLlmUsageDO> getAllUsages();
+
     List<UserLlmUsageDO> getUsagesByUserId(Long userId);
 
     List<UserLlmUsageDO> getUsagesByTenantId(Long tenantId);

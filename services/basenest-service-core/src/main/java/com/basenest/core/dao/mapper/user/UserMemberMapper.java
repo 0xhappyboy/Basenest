@@ -4,6 +4,8 @@ import com.basenest.core.dao.dos.user.UserMemberDO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.List;
+
 /**
  * @ClassName UserMemberMapper
  * @Description User member mapper
@@ -14,6 +16,8 @@ import org.apache.ibatis.annotations.Param;
 @Mapper
 public interface UserMemberMapper {
     int insert(@Param("userMemberDO") UserMemberDO userMember);
+
+    List<UserMemberDO> selectAll();
 
     UserMemberDO selectById(@Param("id") Long id);
 

@@ -1,11 +1,13 @@
 package com.basenest.core.service.impl;
 
 import com.basenest.core.dao.dos.user.UserLlmIntegralDO;
-import com.basenest.core.dao.mapper.UserLlmIntegralMapper;
+import com.basenest.core.dao.mapper.user.UserLlmIntegralMapper;
 import com.basenest.core.service.IUserLlmIntegralService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 /**
  * @ClassName UserLlmIntegralServiceImpl
@@ -35,6 +37,11 @@ public class UserLlmIntegralServiceImpl implements IUserLlmIntegralService {
     @Override
     public UserLlmIntegralDO getIntegralByUserId(Long userId) {
         return userLlmIntegralMapper.selectByUserId(userId);
+    }
+
+    @Override
+    public List<UserLlmIntegralDO> getAllIntegrals() {
+        return userLlmIntegralMapper.selectAll();
     }
 
     @Override

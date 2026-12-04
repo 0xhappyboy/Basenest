@@ -7,7 +7,7 @@ import DataTable from "../components/DataTable";
 import PupopModalWindow, { FieldDef } from "../components/PupopModalWindow";
 import { useConfirmDialog } from "../components/ConfirmDialog";
 import { useToast } from "../components/Toast";
-import { Plus, Trash2, Edit, Download, Upload } from "lucide-react";
+import { Edit, Trash2 } from "lucide-react";
 interface SystemJobTitle {
   id: number;
   name: string;
@@ -39,6 +39,9 @@ export default function SystemJobTitlePanel() {
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const { success, error, toastContainer } = useToast();
   const [jobTitles, setJobTitles] = useState<SystemJobTitle[]>([]);
+  const [filteredJobTitles, setFilteredJobTitles] = useState<SystemJobTitle[]>(
+    [],
+  );
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -53,6 +56,11 @@ export default function SystemJobTitlePanel() {
   const [userPermissions, setUserPermissions] = useState<Set<string>>(
     new Set(),
   );
+  // Search values
+  const [searchValues, setSearchValues] = useState<Record<string, string>>({
+    keyword: "",
+    status: "",
+  });
   const loadData = async () => {
     try {
       setLoading(true);
@@ -114,10 +122,44 @@ export default function SystemJobTitlePanel() {
     loadData();
     loadUserPermissions();
   }, [page, pageSize]);
+  // Filter job titles based on search criteria
+  useEffect(() => {
+    let filtered = [...jobTitles];
+    if (searchValues.keyword) {
+      const keyword = searchValues.keyword.toLowerCase();
+      filtered = filtered.filter(
+        (j) =>
+          j.code.toLowerCase().includes(keyword) ||
+          j.name.toLowerCase().includes(keyword) ||
+          j.nameEn?.toLowerCase().includes(keyword),
+      );
+    }
+    if (searchValues.status) {
+      filtered = filtered.filter(
+        (j) => j.status === Number(searchValues.status),
+      );
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFilteredJobTitles(filtered);
+    setTotal(filtered.length);
+  }, [jobTitles, searchValues]);
   const hasPermission = (operation: string) => {
     if (userPermissions.has("*")) return true;
     const basePerm = "system:job";
     return userPermissions.has(`${basePerm}:${operation}`);
+  };
+  const handleSearchChange = (key: string, value: string) => {
+    setSearchValues((prev) => ({ ...prev, [key]: value }));
+  };
+  const handleSearch = () => {
+    setPage(1);
+  };
+  const handleReset = () => {
+    setSearchValues({
+      keyword: "",
+      status: "",
+    });
+    setPage(1);
   };
   const handleDelete = async (id: number) => {
     const confirmed = await confirm({
@@ -148,15 +190,7 @@ export default function SystemJobTitlePanel() {
     }
   };
   const handleBatchDelete = async () => {
-    if (selectedRowKeys.length === 0) {
-      error(
-        isCn ? "未选择" : "No Selection",
-        isCn
-          ? "请先选择要删除的职务"
-          : "Please select job titles to delete first",
-      );
-      return;
-    }
+    if (selectedRowKeys.length === 0) return;
     const confirmed = await confirm({
       title: isCn ? "批量删除" : "Batch Delete",
       titleEn: "Batch Delete",
@@ -189,10 +223,21 @@ export default function SystemJobTitlePanel() {
       );
     }
   };
-  const handleExport = () => {
+  const handleExport = (
+    selectedOnly: boolean,
+    selectedKeys: (number | string)[],
+  ) => {
     const header =
       "id,name,nameEn,code,level,description,descriptionEn,sortOrder,status,createTime";
-    const rows = jobTitles.map((j) =>
+    let dataToExport: SystemJobTitle[];
+    if (selectedOnly && selectedKeys.length > 0) {
+      dataToExport = filteredJobTitles.filter((j) =>
+        selectedKeys.includes(j.id),
+      );
+    } else {
+      dataToExport = filteredJobTitles;
+    }
+    const rows = dataToExport.map((j) =>
       [
         j.id,
         j.name,
@@ -214,10 +259,50 @@ export default function SystemJobTitlePanel() {
     a.download = "system_job_titles.csv";
     a.click();
     URL.revokeObjectURL(url);
-    success(
-      isCn ? "导出成功" : "Exported",
-      isCn ? "职务数据已导出" : "Job title data has been exported",
-    );
+    const exportMessage =
+      selectedOnly && selectedKeys.length > 0
+        ? isCn
+          ? `已导出选中的 ${dataToExport.length} 条职务数据`
+          : `Exported ${dataToExport.length} selected job titles`
+        : isCn
+          ? `已导出 ${dataToExport.length} 条职务数据`
+          : `Exported ${dataToExport.length} job titles`;
+    success(isCn ? "导出成功" : "Exported", exportMessage);
+  };
+  const handleImport = async (
+    rows: Record<string, string>[],
+  ): Promise<boolean> => {
+    try {
+      let imported = 0;
+      for (const row of rows) {
+        if (!row.name || !row.code) continue;
+        await post(API_PATHS.systemJobTitle.list, {
+          name: row.name,
+          nameEn: row.nameEn || null,
+          code: row.code,
+          level: row.level ? Number(row.level) : 0,
+          description: row.description || null,
+          descriptionEn: null,
+          sortOrder: row.sortOrder ? Number(row.sortOrder) : 0,
+          status: row.status ? Number(row.status) : 1,
+          isDeleted: 0,
+        });
+        imported++;
+      }
+      success(
+        isCn ? "导入成功" : "Import Successful",
+        isCn ? `已导入 ${imported} 条记录` : `Imported ${imported} records`,
+      );
+      loadData();
+      return true;
+    } catch (err) {
+      console.error("Failed to import job titles:", err);
+      error(
+        isCn ? "导入失败" : "Import Failed",
+        isCn ? "无法导入职务数据" : "Failed to import job title data",
+      );
+      return false;
+    }
   };
   const formFields: FieldDef[] = [
     {
@@ -328,41 +413,6 @@ export default function SystemJobTitlePanel() {
       return false;
     }
   };
-  const handleImport = async (
-    rows: Record<string, string>[],
-  ): Promise<boolean> => {
-    try {
-      let imported = 0;
-      for (const row of rows) {
-        if (!row.name || !row.code) continue;
-        await post(API_PATHS.systemJobTitle.list, {
-          name: row.name,
-          nameEn: row.nameEn || null,
-          code: row.code,
-          level: row.level ? Number(row.level) : 0,
-          description: row.description || null,
-          descriptionEn: null,
-          sortOrder: row.sortOrder ? Number(row.sortOrder) : 0,
-          status: row.status ? Number(row.status) : 1,
-          isDeleted: 0,
-        });
-        imported++;
-      }
-      success(
-        isCn ? "导入成功" : "Import Successful",
-        isCn ? `已导入 ${imported} 条记录` : `Imported ${imported} records`,
-      );
-      loadData();
-      return true;
-    } catch (err) {
-      console.error("Failed to import job titles:", err);
-      error(
-        isCn ? "导入失败" : "Import Failed",
-        isCn ? "无法导入职务数据" : "Failed to import job title data",
-      );
-      return false;
-    }
-  };
   const getLevelBadge = (level: number) => {
     const colors: Record<string, string> = {
       10: "bg-purple-500/10 text-purple-500",
@@ -459,56 +509,34 @@ export default function SystemJobTitlePanel() {
       ),
     },
   ];
+  const searchFields = [
+    {
+      key: "keyword",
+      placeholder: isCn ? "搜索编码、名称" : "Search code, name",
+      placeholderEn: "Search code, name",
+      type: "text" as const,
+      width: "w-40",
+    },
+    {
+      key: "status",
+      placeholder: isCn ? "状态" : "Status",
+      placeholderEn: "Status",
+      type: "select" as const,
+      options: [
+        { value: "1", label: isCn ? "启用" : "Active", labelEn: "Active" },
+        { value: "0", label: isCn ? "禁用" : "Disabled", labelEn: "Disabled" },
+      ],
+      width: "w-24",
+    },
+  ];
   return (
     <div className="p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-foreground">
-          {isCn ? "职务管理" : "Job Title Management"}
-        </h1>
-        <div className="flex items-center gap-2">
-          {hasPermission("list") && (
-            <button
-              onClick={handleExport}
-              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-            >
-              <Download className="w-4 h-4" />
-              {isCn ? "导出" : "Export"}
-            </button>
-          )}
-          {hasPermission("update") && (
-            <button
-              onClick={() => setImportOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-            >
-              <Upload className="w-4 h-4" />
-              {isCn ? "导入" : "Import"}
-            </button>
-          )}
-          {hasPermission("delete") && selectedRowKeys.length > 0 && (
-            <button
-              onClick={handleBatchDelete}
-              className="flex items-center gap-2 px-4 py-2 border border-red-500 text-red-500 rounded-lg text-sm font-medium hover:bg-red-500/10 transition-colors"
-            >
-              <Trash2 className="w-4 h-4" />
-              {isCn
-                ? `删除 (${selectedRowKeys.length})`
-                : `Delete (${selectedRowKeys.length})`}
-            </button>
-          )}
-          {hasPermission("create") && (
-            <button
-              onClick={handleCreate}
-              className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              {isCn ? "新增职务" : "Add Job Title"}
-            </button>
-          )}
-        </div>
-      </div>
+      <h1 className="text-lg font-semibold text-foreground">
+        {isCn ? "职务管理" : "Job Title Management"}
+      </h1>
       <DataTable
         columns={columns}
-        data={jobTitles}
+        data={filteredJobTitles}
         loading={loading}
         total={total}
         page={page}
@@ -516,9 +544,26 @@ export default function SystemJobTitlePanel() {
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
         emptyText={isCn ? "暂无数据" : "No data"}
+        emptyTextEn="No data"
         selectable
         selectedRowKeys={selectedRowKeys}
         onSelect={setSelectedRowKeys}
+        searchFields={searchFields}
+        searchValues={searchValues}
+        onSearchChange={handleSearchChange}
+        onSearch={handleSearch}
+        onReset={handleReset}
+        showCreate
+        showDelete
+        showExport
+        showImport
+        onCreate={handleCreate}
+        onDelete={handleBatchDelete}
+        onExport={handleExport}
+        onImport={() => setImportOpen(true)}
+        hasPermission={hasPermission}
+        createLabel={isCn ? "新增职务" : "Add Job Title"}
+        createLabelEn="Add Job Title"
       />
       <PupopModalWindow
         open={modalOpen}

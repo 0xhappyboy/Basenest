@@ -17,6 +17,8 @@ import java.util.List;
 public interface UserLlmUsageMapper {
     int insert(@Param("userLlmUsageDO") UserLlmUsageDO usage);
 
+    List<UserLlmUsageDO> selectAll();
+
     UserLlmUsageDO selectById(@Param("id") Long id);
 
     List<UserLlmUsageDO> selectByUserId(@Param("userId") Long userId);

@@ -4,7 +4,7 @@ import { useI18n } from "../providers/I18nProvider";
 import { get } from "../api/client";
 import { API_PATHS } from "../api/paths";
 import DataTable from "../components/DataTable";
-import { Plus, Edit } from "lucide-react";
+import { Edit } from "lucide-react";
 interface ModelBilling {
   id: number;
   vendorId: number;
@@ -31,6 +31,7 @@ export default function SystemModelBillingPanel() {
   const { locale } = useI18n();
   const isCn = locale === "cn";
   const [billings, setBillings] = useState<ModelBilling[]>([]);
+  const [filteredBillings, setFilteredBillings] = useState<ModelBilling[]>([]);
   const [models, setModels] = useState<Map<number, AiModel>>(new Map());
   const [vendors, setVendors] = useState<Map<number, AiVendor>>(new Map());
   const [loading, setLoading] = useState(true);
@@ -40,6 +41,13 @@ export default function SystemModelBillingPanel() {
   const [userPermissions, setUserPermissions] = useState<Set<string>>(
     new Set(),
   );
+  // Search values
+  const [searchValues, setSearchValues] = useState<Record<string, string>>({
+    keyword: "",
+    vendor: "",
+    billingUnit: "",
+    status: "",
+  });
   const loadData = async () => {
     try {
       setLoading(true);
@@ -111,10 +119,60 @@ export default function SystemModelBillingPanel() {
     loadData();
     loadUserPermissions();
   }, [page, pageSize]);
+  // Filter billings based on search criteria
+  useEffect(() => {
+    let filtered = [...billings];
+    if (searchValues.keyword) {
+      const keyword = searchValues.keyword.toLowerCase();
+      filtered = filtered.filter((b) => {
+        const model = models.get(b.modelId);
+        const vendor = vendors.get(b.vendorId);
+        return (
+          model?.modelCode.toLowerCase().includes(keyword) ||
+          model?.modelName.toLowerCase().includes(keyword) ||
+          vendor?.nameCn.toLowerCase().includes(keyword) ||
+          vendor?.nameEn.toLowerCase().includes(keyword)
+        );
+      });
+    }
+    if (searchValues.vendor) {
+      filtered = filtered.filter(
+        (b) => b.vendorId === Number(searchValues.vendor),
+      );
+    }
+    if (searchValues.billingUnit) {
+      filtered = filtered.filter(
+        (b) => b.billingUnit === searchValues.billingUnit,
+      );
+    }
+    if (searchValues.status) {
+      filtered = filtered.filter(
+        (b) => b.status === Number(searchValues.status),
+      );
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFilteredBillings(filtered);
+    setTotal(filtered.length);
+  }, [billings, searchValues, models, vendors]);
   const hasPermission = (operation: string) => {
     if (userPermissions.has("*")) return true;
     const basePerm = "system:economy:model-billing";
     return userPermissions.has(`${basePerm}:${operation}`);
+  };
+  const handleSearchChange = (key: string, value: string) => {
+    setSearchValues((prev) => ({ ...prev, [key]: value }));
+  };
+  const handleSearch = () => {
+    setPage(1);
+  };
+  const handleReset = () => {
+    setSearchValues({
+      keyword: "",
+      vendor: "",
+      billingUnit: "",
+      status: "",
+    });
+    setPage(1);
   };
   const getModelName = (modelId: number) => {
     const model = models.get(modelId);
@@ -212,22 +270,59 @@ export default function SystemModelBillingPanel() {
       ),
     },
   ];
+  const vendorOptions = Array.from(vendors.values()).map((v) => ({
+    value: String(v.id),
+    label: isCn ? v.nameCn : v.nameEn,
+    labelEn: v.nameEn,
+  }));
+  const searchFields = [
+    {
+      key: "keyword",
+      placeholder: isCn ? "搜索模型、供应商" : "Search model, vendor",
+      placeholderEn: "Search model, vendor",
+      type: "text" as const,
+      width: "w-40",
+    },
+    {
+      key: "vendor",
+      placeholder: isCn ? "供应商" : "Vendor",
+      placeholderEn: "Vendor",
+      type: "select" as const,
+      options: vendorOptions,
+      width: "w-32",
+    },
+    {
+      key: "billingUnit",
+      placeholder: isCn ? "计费单位" : "Billing Unit",
+      placeholderEn: "Billing Unit",
+      type: "select" as const,
+      options: [
+        { value: "k_token", label: "k_token", labelEn: "k_token" },
+        { value: "second", label: "second", labelEn: "second" },
+        { value: "image", label: "image", labelEn: "image" },
+      ],
+      width: "w-28",
+    },
+    {
+      key: "status",
+      placeholder: isCn ? "状态" : "Status",
+      placeholderEn: "Status",
+      type: "select" as const,
+      options: [
+        { value: "1", label: isCn ? "启用" : "Active", labelEn: "Active" },
+        { value: "0", label: isCn ? "禁用" : "Disabled", labelEn: "Disabled" },
+      ],
+      width: "w-24",
+    },
+  ];
   return (
     <div className="p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-foreground">
-          {isCn ? "模型计费" : "Model Billing"}
-        </h1>
-        {hasPermission("create") && (
-          <button className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors">
-            <Plus className="w-4 h-4" />
-            {isCn ? "新增计费" : "Add Billing"}
-          </button>
-        )}
-      </div>
+      <h1 className="text-lg font-semibold text-foreground">
+        {isCn ? "模型计费" : "Model Billing"}
+      </h1>
       <DataTable
         columns={columns}
-        data={billings}
+        data={filteredBillings}
         loading={loading}
         total={total}
         page={page}
@@ -235,6 +330,16 @@ export default function SystemModelBillingPanel() {
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
         emptyText={isCn ? "暂无数据" : "No data"}
+        emptyTextEn="No data"
+        searchFields={searchFields}
+        searchValues={searchValues}
+        onSearchChange={handleSearchChange}
+        onSearch={handleSearch}
+        onReset={handleReset}
+        showCreate
+        hasPermission={hasPermission}
+        createLabel={isCn ? "新增计费" : "Add Billing"}
+        createLabelEn="Add Billing"
       />
     </div>
   );

@@ -28,6 +28,11 @@ public class UserLlmUsageController {
         return ResponseEntity.ok(userLlmUsageService.addUsage(usage));
     }
 
+    @GetMapping
+    public ResponseEntity<List<UserLlmUsageDO>> getAll() {
+        return ResponseEntity.ok(userLlmUsageService.getAllUsages());
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<UserLlmUsageDO> getById(@PathVariable Long id) {
         UserLlmUsageDO usage = userLlmUsageService.getUsageById(id);

@@ -7,7 +7,7 @@ import DataTable from "../components/DataTable";
 import PupopModalWindow, { FieldDef } from "../components/PupopModalWindow";
 import { useConfirmDialog } from "../components/ConfirmDialog";
 import { useToast } from "../components/Toast";
-import { Plus, Trash2, Edit, Download, Upload } from "lucide-react";
+import { Edit, Trash2 } from "lucide-react";
 interface SystemDept {
   id: number;
   parentId: number;
@@ -38,6 +38,7 @@ export default function SystemDeptPanel() {
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const { success, error, toastContainer } = useToast();
   const [depts, setDepts] = useState<SystemDept[]>([]);
+  const [filteredDepts, setFilteredDepts] = useState<SystemDept[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -52,6 +53,11 @@ export default function SystemDeptPanel() {
   const [userPermissions, setUserPermissions] = useState<Set<string>>(
     new Set(),
   );
+  // Search values
+  const [searchValues, setSearchValues] = useState<Record<string, string>>({
+    keyword: "",
+    status: "",
+  });
   const loadData = async () => {
     try {
       setLoading(true);
@@ -113,10 +119,44 @@ export default function SystemDeptPanel() {
     loadData();
     loadUserPermissions();
   }, [page, pageSize]);
+  // Filter depts based on search criteria
+  useEffect(() => {
+    let filtered = [...depts];
+    if (searchValues.keyword) {
+      const keyword = searchValues.keyword.toLowerCase();
+      filtered = filtered.filter(
+        (d) =>
+          d.code.toLowerCase().includes(keyword) ||
+          d.name.toLowerCase().includes(keyword) ||
+          d.nameEn?.toLowerCase().includes(keyword),
+      );
+    }
+    if (searchValues.status) {
+      filtered = filtered.filter(
+        (d) => d.status === Number(searchValues.status),
+      );
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFilteredDepts(filtered);
+    setTotal(filtered.length);
+  }, [depts, searchValues]);
   const hasPermission = (operation: string) => {
     if (userPermissions.has("*")) return true;
     const basePerm = "system:dept";
     return userPermissions.has(`${basePerm}:${operation}`);
+  };
+  const handleSearchChange = (key: string, value: string) => {
+    setSearchValues((prev) => ({ ...prev, [key]: value }));
+  };
+  const handleSearch = () => {
+    setPage(1);
+  };
+  const handleReset = () => {
+    setSearchValues({
+      keyword: "",
+      status: "",
+    });
+    setPage(1);
   };
   const handleDelete = async (id: number) => {
     const confirmed = await confirm({
@@ -147,15 +187,7 @@ export default function SystemDeptPanel() {
     }
   };
   const handleBatchDelete = async () => {
-    if (selectedRowKeys.length === 0) {
-      error(
-        isCn ? "未选择" : "No Selection",
-        isCn
-          ? "请先选择要删除的部门"
-          : "Please select departments to delete first",
-      );
-      return;
-    }
+    if (selectedRowKeys.length === 0) return;
     const confirmed = await confirm({
       title: isCn ? "批量删除" : "Batch Delete",
       titleEn: "Batch Delete",
@@ -188,10 +220,19 @@ export default function SystemDeptPanel() {
       );
     }
   };
-  const handleExport = () => {
+  const handleExport = (
+    selectedOnly: boolean,
+    selectedKeys: (number | string)[],
+  ) => {
     const header =
       "id,parentId,name,nameEn,code,leader,phone,email,sortOrder,status,createTime";
-    const rows = depts.map((d) =>
+    let dataToExport: SystemDept[];
+    if (selectedOnly && selectedKeys.length > 0) {
+      dataToExport = filteredDepts.filter((d) => selectedKeys.includes(d.id));
+    } else {
+      dataToExport = filteredDepts;
+    }
+    const rows = dataToExport.map((d) =>
       [
         d.id,
         d.parentId,
@@ -214,10 +255,51 @@ export default function SystemDeptPanel() {
     a.download = "system_departments.csv";
     a.click();
     URL.revokeObjectURL(url);
-    success(
-      isCn ? "导出成功" : "Exported",
-      isCn ? "部门数据已导出" : "Department data has been exported",
-    );
+    const exportMessage =
+      selectedOnly && selectedKeys.length > 0
+        ? isCn
+          ? `已导出选中的 ${dataToExport.length} 条部门数据`
+          : `Exported ${dataToExport.length} selected departments`
+        : isCn
+          ? `已导出 ${dataToExport.length} 条部门数据`
+          : `Exported ${dataToExport.length} departments`;
+    success(isCn ? "导出成功" : "Exported", exportMessage);
+  };
+  const handleImport = async (
+    rows: Record<string, string>[],
+  ): Promise<boolean> => {
+    try {
+      let imported = 0;
+      for (const row of rows) {
+        if (!row.name || !row.code) continue;
+        await post(API_PATHS.systemDept.list, {
+          parentId: row.parentId ? Number(row.parentId) : 0,
+          name: row.name,
+          nameEn: row.nameEn || null,
+          code: row.code,
+          leader: row.leader || null,
+          phone: row.phone || null,
+          email: row.email || null,
+          sortOrder: row.sortOrder ? Number(row.sortOrder) : 0,
+          status: row.status ? Number(row.status) : 1,
+          isDeleted: 0,
+        });
+        imported++;
+      }
+      success(
+        isCn ? "导入成功" : "Import Successful",
+        isCn ? `已导入 ${imported} 条记录` : `Imported ${imported} records`,
+      );
+      loadData();
+      return true;
+    } catch (err) {
+      console.error("Failed to import depts:", err);
+      error(
+        isCn ? "导入失败" : "Import Failed",
+        isCn ? "无法导入部门数据" : "Failed to import department data",
+      );
+      return false;
+    }
   };
   const parentDeptOptions = [
     { value: 0, label: isCn ? "根部门" : "Root", labelEn: "Root" },
@@ -340,42 +422,6 @@ export default function SystemDeptPanel() {
       return false;
     }
   };
-  const handleImport = async (
-    rows: Record<string, string>[],
-  ): Promise<boolean> => {
-    try {
-      let imported = 0;
-      for (const row of rows) {
-        if (!row.name || !row.code) continue;
-        await post(API_PATHS.systemDept.list, {
-          parentId: row.parentId ? Number(row.parentId) : 0,
-          name: row.name,
-          nameEn: row.nameEn || null,
-          code: row.code,
-          leader: row.leader || null,
-          phone: row.phone || null,
-          email: row.email || null,
-          sortOrder: row.sortOrder ? Number(row.sortOrder) : 0,
-          status: row.status ? Number(row.status) : 1,
-          isDeleted: 0,
-        });
-        imported++;
-      }
-      success(
-        isCn ? "导入成功" : "Import Successful",
-        isCn ? `已导入 ${imported} 条记录` : `Imported ${imported} records`,
-      );
-      loadData();
-      return true;
-    } catch (err) {
-      console.error("Failed to import depts:", err);
-      error(
-        isCn ? "导入失败" : "Import Failed",
-        isCn ? "无法导入部门数据" : "Failed to import department data",
-      );
-      return false;
-    }
-  };
   const getParentName = (parentId: number) => {
     if (parentId === 0) return isCn ? "根部门" : "Root";
     const parent = depts.find((d) => d.id === parentId);
@@ -463,56 +509,34 @@ export default function SystemDeptPanel() {
       ),
     },
   ];
+  const searchFields = [
+    {
+      key: "keyword",
+      placeholder: isCn ? "搜索编码、名称" : "Search code, name",
+      placeholderEn: "Search code, name",
+      type: "text" as const,
+      width: "w-40",
+    },
+    {
+      key: "status",
+      placeholder: isCn ? "状态" : "Status",
+      placeholderEn: "Status",
+      type: "select" as const,
+      options: [
+        { value: "1", label: isCn ? "启用" : "Active", labelEn: "Active" },
+        { value: "0", label: isCn ? "禁用" : "Disabled", labelEn: "Disabled" },
+      ],
+      width: "w-24",
+    },
+  ];
   return (
     <div className="p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-foreground">
-          {isCn ? "部门管理" : "Department Management"}
-        </h1>
-        <div className="flex items-center gap-2">
-          {hasPermission("list") && (
-            <button
-              onClick={handleExport}
-              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-            >
-              <Download className="w-4 h-4" />
-              {isCn ? "导出" : "Export"}
-            </button>
-          )}
-          {hasPermission("update") && (
-            <button
-              onClick={() => setImportOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-            >
-              <Upload className="w-4 h-4" />
-              {isCn ? "导入" : "Import"}
-            </button>
-          )}
-          {hasPermission("delete") && selectedRowKeys.length > 0 && (
-            <button
-              onClick={handleBatchDelete}
-              className="flex items-center gap-2 px-4 py-2 border border-red-500 text-red-500 rounded-lg text-sm font-medium hover:bg-red-500/10 transition-colors"
-            >
-              <Trash2 className="w-4 h-4" />
-              {isCn
-                ? `删除 (${selectedRowKeys.length})`
-                : `Delete (${selectedRowKeys.length})`}
-            </button>
-          )}
-          {hasPermission("create") && (
-            <button
-              onClick={handleCreate}
-              className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              {isCn ? "新增部门" : "Add Department"}
-            </button>
-          )}
-        </div>
-      </div>
+      <h1 className="text-lg font-semibold text-foreground">
+        {isCn ? "部门管理" : "Department Management"}
+      </h1>
       <DataTable
         columns={columns}
-        data={depts}
+        data={filteredDepts}
         loading={loading}
         total={total}
         page={page}
@@ -520,9 +544,26 @@ export default function SystemDeptPanel() {
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
         emptyText={isCn ? "暂无数据" : "No data"}
+        emptyTextEn="No data"
         selectable
         selectedRowKeys={selectedRowKeys}
         onSelect={setSelectedRowKeys}
+        searchFields={searchFields}
+        searchValues={searchValues}
+        onSearchChange={handleSearchChange}
+        onSearch={handleSearch}
+        onReset={handleReset}
+        showCreate
+        showDelete
+        showExport
+        showImport
+        onCreate={handleCreate}
+        onDelete={handleBatchDelete}
+        onExport={handleExport}
+        onImport={() => setImportOpen(true)}
+        hasPermission={hasPermission}
+        createLabel={isCn ? "新增部门" : "Add Department"}
+        createLabelEn="Add Department"
       />
       <PupopModalWindow
         open={modalOpen}

@@ -7,7 +7,7 @@ import DataTable from "../components/DataTable";
 import PupopModalWindow, { FieldDef } from "../components/PupopModalWindow";
 import { useConfirmDialog } from "../components/ConfirmDialog";
 import { useToast } from "../components/Toast";
-import { Plus, Trash2, Edit, Download, Upload } from "lucide-react";
+import { Edit, Trash2 } from "lucide-react";
 interface SystemPermissionCode {
   id: number;
   code: string;
@@ -37,6 +37,9 @@ export default function SystemPermissionPanel() {
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const { success, error, toastContainer } = useToast();
   const [permissions, setPermissions] = useState<SystemPermissionCode[]>([]);
+  const [filteredPermissions, setFilteredPermissions] = useState<
+    SystemPermissionCode[]
+  >([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -53,6 +56,15 @@ export default function SystemPermissionPanel() {
   const [userPermissions, setUserPermissions] = useState<Set<string>>(
     new Set(),
   );
+  // Search values
+  const [searchValues, setSearchValues] = useState<Record<string, string>>({
+    keyword: "",
+    systemType: "",
+    module: "",
+    resource: "",
+    operation: "",
+    type: "",
+  });
   const loadData = async () => {
     try {
       setLoading(true);
@@ -116,10 +128,113 @@ export default function SystemPermissionPanel() {
     loadData();
     loadUserPermissions();
   }, [page, pageSize]);
+  // Filter permissions based on search criteria
+  useEffect(() => {
+    let filtered = [...permissions];
+    if (searchValues.keyword) {
+      const keyword = searchValues.keyword.toLowerCase();
+      filtered = filtered.filter(
+        (p) =>
+          p.code.toLowerCase().includes(keyword) ||
+          p.name.toLowerCase().includes(keyword) ||
+          p.nameEn?.toLowerCase().includes(keyword),
+      );
+    }
+    if (searchValues.systemType) {
+      filtered = filtered.filter((p) =>
+        p.code.startsWith(searchValues.systemType),
+      );
+    }
+    if (searchValues.module) {
+      filtered = filtered.filter((p) => {
+        const parts = p.code.split(":");
+        return parts.length >= 2 && parts[1] === searchValues.module;
+      });
+    }
+    if (searchValues.resource) {
+      filtered = filtered.filter((p) => {
+        const parts = p.code.split(":");
+        return parts.length >= 3 && parts[2] === searchValues.resource;
+      });
+    }
+    if (searchValues.operation) {
+      filtered = filtered.filter((p) => {
+        const parts = p.code.split(":");
+        return parts.length >= 4 && parts[3] === searchValues.operation;
+      });
+    }
+    if (searchValues.type) {
+      filtered = filtered.filter((p) => p.type === searchValues.type);
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFilteredPermissions(filtered);
+    setTotal(filtered.length);
+  }, [permissions, searchValues]);
   const hasPermission = (operation: string) => {
     if (userPermissions.has("*")) return true;
     const basePerm = "system:permission";
     return userPermissions.has(`${basePerm}:${operation}`);
+  };
+  // Extract unique values for dropdown options
+  const systemTypes = Array.from(
+    new Set(permissions.map((p) => p.code.split(":")[0])),
+  ).filter(Boolean);
+  const modules = Array.from(
+    new Set(
+      permissions
+        .filter(
+          (p) =>
+            !searchValues.systemType ||
+            p.code.startsWith(searchValues.systemType),
+        )
+        .map((p) => p.code.split(":")[1]),
+    ),
+  ).filter(Boolean);
+  const resources = Array.from(
+    new Set(
+      permissions
+        .filter((p) => {
+          const parts = p.code.split(":");
+          return (
+            parts.length >= 2 &&
+            (!searchValues.module || parts[1] === searchValues.module)
+          );
+        })
+        .map((p) => p.code.split(":")[2]),
+    ),
+  ).filter(Boolean);
+  const operations = Array.from(
+    new Set(
+      permissions
+        .filter((p) => {
+          const parts = p.code.split(":");
+          return (
+            parts.length >= 3 &&
+            (!searchValues.resource || parts[2] === searchValues.resource)
+          );
+        })
+        .map((p) => p.code.split(":")[3]),
+    ),
+  ).filter(Boolean);
+  const types = Array.from(new Set(permissions.map((p) => p.type))).filter(
+    Boolean,
+  );
+  const handleSearchChange = (key: string, value: string) => {
+    setSearchValues((prev) => ({ ...prev, [key]: value }));
+  };
+  const handleSearch = () => {
+    setPage(1);
+  };
+  const handleReset = () => {
+    setSearchValues({
+      keyword: "",
+      systemType: "",
+      module: "",
+      resource: "",
+      operation: "",
+      type: "",
+    });
+    setPage(1);
   };
   const handleDelete = async (id: number) => {
     const confirmed = await confirm({
@@ -150,15 +265,7 @@ export default function SystemPermissionPanel() {
     }
   };
   const handleBatchDelete = async () => {
-    if (selectedRowKeys.length === 0) {
-      error(
-        isCn ? "未选择" : "No Selection",
-        isCn
-          ? "请先选择要删除的权限"
-          : "Please select permissions to delete first",
-      );
-      return;
-    }
+    if (selectedRowKeys.length === 0) return;
     const confirmed = await confirm({
       title: isCn ? "批量删除" : "Batch Delete",
       titleEn: "Batch Delete",
@@ -191,10 +298,23 @@ export default function SystemPermissionPanel() {
       );
     }
   };
-  const handleExport = () => {
+  const handleExport = (
+    selectedOnly: boolean,
+    selectedKeys: (number | string)[],
+  ) => {
     const header =
       "id,code,name,nameEn,module,type,description,sortOrder,status,createTime";
-    const rows = permissions.map((p) =>
+    let dataToExport: SystemPermissionCode[];
+    if (selectedOnly && selectedKeys.length > 0) {
+      // Export only selected items
+      dataToExport = filteredPermissions.filter((p) =>
+        selectedKeys.includes(p.id),
+      );
+    } else {
+      // Export all filtered data
+      dataToExport = filteredPermissions;
+    }
+    const rows = dataToExport.map((p) =>
       [
         p.id,
         p.code,
@@ -216,10 +336,50 @@ export default function SystemPermissionPanel() {
     a.download = "system_permissions.csv";
     a.click();
     URL.revokeObjectURL(url);
-    success(
-      isCn ? "导出成功" : "Exported",
-      isCn ? "权限数据已导出" : "Permission data has been exported",
-    );
+    const exportMessage =
+      selectedOnly && selectedKeys.length > 0
+        ? isCn
+          ? `已导出选中的 ${dataToExport.length} 条权限数据`
+          : `Exported ${dataToExport.length} selected permissions`
+        : isCn
+          ? `已导出 ${dataToExport.length} 条权限数据`
+          : `Exported ${dataToExport.length} permissions`;
+    success(isCn ? "导出成功" : "Exported", exportMessage);
+  };
+  const handleImport = async (
+    rows: Record<string, string>[],
+  ): Promise<boolean> => {
+    try {
+      let imported = 0;
+      for (const row of rows) {
+        if (!row.code || !row.name || !row.module) continue;
+        await post(API_PATHS.systemPermissionCode.list, {
+          code: row.code,
+          name: row.name,
+          nameEn: row.nameEn || null,
+          module: row.module,
+          type: row.type || "api",
+          description: row.description || null,
+          sortOrder: row.sortOrder ? Number(row.sortOrder) : 0,
+          status: row.status ? Number(row.status) : 1,
+          isDeleted: 0,
+        });
+        imported++;
+      }
+      success(
+        isCn ? "导入成功" : "Import Successful",
+        isCn ? `已导入 ${imported} 条记录` : `Imported ${imported} records`,
+      );
+      loadData();
+      return true;
+    } catch (err) {
+      console.error("Failed to import permissions:", err);
+      error(
+        isCn ? "导入失败" : "Import Failed",
+        isCn ? "无法导入权限数据" : "Failed to import permission data",
+      );
+      return false;
+    }
   };
   const formFields: FieldDef[] = [
     {
@@ -342,41 +502,6 @@ export default function SystemPermissionPanel() {
       return false;
     }
   };
-  const handleImport = async (
-    rows: Record<string, string>[],
-  ): Promise<boolean> => {
-    try {
-      let imported = 0;
-      for (const row of rows) {
-        if (!row.code || !row.name || !row.module) continue;
-        await post(API_PATHS.systemPermissionCode.list, {
-          code: row.code,
-          name: row.name,
-          nameEn: row.nameEn || null,
-          module: row.module,
-          type: row.type || "api",
-          description: row.description || null,
-          sortOrder: row.sortOrder ? Number(row.sortOrder) : 0,
-          status: row.status ? Number(row.status) : 1,
-          isDeleted: 0,
-        });
-        imported++;
-      }
-      success(
-        isCn ? "导入成功" : "Import Successful",
-        isCn ? `已导入 ${imported} 条记录` : `Imported ${imported} records`,
-      );
-      loadData();
-      return true;
-    } catch (err) {
-      console.error("Failed to import permissions:", err);
-      error(
-        isCn ? "导入失败" : "Import Failed",
-        isCn ? "无法导入权限数据" : "Failed to import permission data",
-      );
-      return false;
-    }
-  };
   const getTypeBadge = (type: string) => {
     const colors: Record<string, string> = {
       menu: "bg-blue-500/10 text-blue-500",
@@ -482,56 +607,63 @@ export default function SystemPermissionPanel() {
       ),
     },
   ];
+  const searchFields = [
+    {
+      key: "keyword",
+      placeholder: isCn ? "搜索编码、名称" : "Search code, name",
+      placeholderEn: "Search code, name",
+      type: "text" as const,
+      width: "w-40",
+    },
+    {
+      key: "systemType",
+      placeholder: isCn ? "系统类型" : "System Type",
+      placeholderEn: "System Type",
+      type: "select" as const,
+      options: systemTypes.map((t) => ({ value: t, label: t, labelEn: t })),
+      width: "w-28",
+    },
+    {
+      key: "module",
+      placeholder: isCn ? "模块" : "Module",
+      placeholderEn: "Module",
+      type: "select" as const,
+      options: modules.map((m) => ({ value: m, label: m, labelEn: m })),
+      width: "w-32",
+    },
+    {
+      key: "resource",
+      placeholder: isCn ? "资源" : "Resource",
+      placeholderEn: "Resource",
+      type: "select" as const,
+      options: resources.map((r) => ({ value: r, label: r, labelEn: r })),
+      width: "w-28",
+    },
+    {
+      key: "operation",
+      placeholder: isCn ? "操作" : "Operation",
+      placeholderEn: "Operation",
+      type: "select" as const,
+      options: operations.map((o) => ({ value: o, label: o, labelEn: o })),
+      width: "w-24",
+    },
+    {
+      key: "type",
+      placeholder: isCn ? "类型" : "Type",
+      placeholderEn: "Type",
+      type: "select" as const,
+      options: types.map((t) => ({ value: t, label: t, labelEn: t })),
+      width: "w-24",
+    },
+  ];
   return (
     <div className="p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-lg font-semibold text-foreground">
-          {isCn ? "权限管理" : "Permission Management"}
-        </h1>
-        <div className="flex items-center gap-2">
-          {hasPermission("list") && (
-            <button
-              onClick={handleExport}
-              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-            >
-              <Download className="w-4 h-4" />
-              {isCn ? "导出" : "Export"}
-            </button>
-          )}
-          {hasPermission("update") && (
-            <button
-              onClick={() => setImportOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted transition-colors"
-            >
-              <Upload className="w-4 h-4" />
-              {isCn ? "导入" : "Import"}
-            </button>
-          )}
-          {hasPermission("delete") && selectedRowKeys.length > 0 && (
-            <button
-              onClick={handleBatchDelete}
-              className="flex items-center gap-2 px-4 py-2 border border-red-500 text-red-500 rounded-lg text-sm font-medium hover:bg-red-500/10 transition-colors"
-            >
-              <Trash2 className="w-4 h-4" />
-              {isCn
-                ? `删除 (${selectedRowKeys.length})`
-                : `Delete (${selectedRowKeys.length})`}
-            </button>
-          )}
-          {hasPermission("create") && (
-            <button
-              onClick={handleCreate}
-              className="flex items-center gap-2 px-4 py-2 bg-foreground text-background rounded-lg text-sm font-medium hover:bg-foreground/90 transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              {isCn ? "新增权限" : "Add Permission"}
-            </button>
-          )}
-        </div>
-      </div>
+      <h1 className="text-lg font-semibold text-foreground">
+        {isCn ? "权限管理" : "Permission Management"}
+      </h1>
       <DataTable
         columns={columns}
-        data={permissions}
+        data={filteredPermissions}
         loading={loading}
         total={total}
         page={page}
@@ -539,9 +671,26 @@ export default function SystemPermissionPanel() {
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
         emptyText={isCn ? "暂无数据" : "No data"}
+        emptyTextEn="No data"
         selectable
         selectedRowKeys={selectedRowKeys}
         onSelect={setSelectedRowKeys}
+        searchFields={searchFields}
+        searchValues={searchValues}
+        onSearchChange={handleSearchChange}
+        onSearch={handleSearch}
+        onReset={handleReset}
+        showCreate
+        showDelete
+        showExport
+        showImport
+        onCreate={handleCreate}
+        onDelete={handleBatchDelete}
+        onExport={handleExport}
+        onImport={() => setImportOpen(true)}
+        hasPermission={hasPermission}
+        createLabel={isCn ? "新增权限" : "Add Permission"}
+        createLabelEn="Add Permission"
       />
       <PupopModalWindow
         open={modalOpen}
