@@ -391,16 +391,24 @@ def mock_user_member_recharge_record(conn: pymysql.Connection, count: int = 50) 
     user_tenant_map = get_user_tenant_map(cursor)
     user_ids = list(user_tenant_map.keys()) if user_tenant_map else [1]
     
-    member_types = ["monthly", "quarterly", "yearly", "weekly"]
+    # Get member type dict for member_type_id
+    cursor.execute("""
+        SELECT id, duration_days, price, currency 
+        FROM `basenest-system`.t_sys_dict_member_type 
+        WHERE status = 1 AND is_deleted = 0
+    """)
+    member_types = cursor.fetchall()
+    if not member_types:
+        # Fallback if no dict data
+        member_types = [(1, 7, 2.99, 'USD'), (2, 30, 9.99, 'USD'), (3, 90, 24.99, 'USD'), (4, 365, 99.99, 'USD')]
+    
     payment_methods = ["stripe", "paypal", "alipay", "wechat", "bank_transfer"]
     
     for i in range(count):
         record_no = f"MRC-{datetime.now().strftime('%Y%m%d')}-{i+1:06d}"
         user_id = random.choice(user_ids)
         tenant_id = user_tenant_map.get(user_id, 0)
-        member_type = random.choice(member_types)
-        duration_days = {"weekly": 7, "monthly": 30, "quarterly": 90, "yearly": 365}[member_type]
-        amount = {"weekly": 2.99, "monthly": 9.99, "quarterly": 24.99, "yearly": 99.99}[member_type]
+        member_type_id, duration_days, price, currency = random.choice(member_types)
         payment_method = random.choice(payment_methods)
         transaction_id = f"txn_{random.randint(100000, 999999)}"
         status = random.choice([1, 1, 1, 0, 2])  # 60% success, 20% pending, 20% failed
@@ -408,7 +416,7 @@ def mock_user_member_recharge_record(conn: pymysql.Connection, count: int = 50) 
         cursor.execute(
             """
             INSERT INTO t_user_member_recharge_record 
-            (record_no, user_id, tenant_id, member_type, duration_days, amount, currency,
+            (record_no, user_id, tenant_id, member_type_id, duration_days, amount, currency,
              payment_method, transaction_id, status, is_deleted, create_time)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 0, %s)
             ON DUPLICATE KEY UPDATE status=VALUES(status)
@@ -417,10 +425,10 @@ def mock_user_member_recharge_record(conn: pymysql.Connection, count: int = 50) 
                 record_no,
                 user_id,
                 tenant_id,
-                member_type,
+                member_type_id,
                 duration_days,
-                amount,
-                "USD",
+                price,
+                currency,
                 payment_method,
                 transaction_id,
                 status,
