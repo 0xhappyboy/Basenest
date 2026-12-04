@@ -95,21 +95,58 @@ export default function Sidebar({
     menus: MenuNode[],
     permissions: string[],
   ): MenuNode[] => {
-    const leafMenus = menus.filter((m) => m.level > 1);
-    const parentMenus = menus.filter((m) => m.level === 1);
-    const filteredLeafMenus = leafMenus.filter((menu) => {
-      if (!menu.permission) return true;
-      return permissions.includes(menu.permission);
+    // Collect all menu IDs that should be visible
+    const visibleIds = new Set<number>();
+    // Leaf menus (level 3 or level 2 without children) need permission check
+    const leafMenus = menus.filter((m) => {
+      if (m.level === 1) return false;
+      const hasChildren = menus.some((child) => child.parentId === m.id);
+      return !hasChildren;
     });
-    const visibleParentIds = new Set<number>();
-    filteredLeafMenus.forEach((menu) => {
-      visibleParentIds.add(menu.parentId);
+    // Check which leaf menus are visible
+    const visibleLeafIds = new Set<number>();
+    leafMenus.forEach((menu) => {
+      if (!menu.permission || permissions.includes(menu.permission)) {
+        visibleLeafIds.add(menu.id);
+      }
     });
-    const filteredParentMenus = parentMenus.filter((menu) =>
-      visibleParentIds.has(menu.id),
-    );
-    const allFilteredMenus = [...filteredParentMenus, ...filteredLeafMenus];
-    return buildMenuTree(allFilteredMenus);
+    // Build parent chain visibility
+    const parentMap = new Map<number, number>();
+    menus.forEach((m) => {
+      if (m.parentId !== 0) {
+        parentMap.set(m.id, m.parentId);
+      }
+    });
+    // Add all ancestors of visible leaves
+    visibleLeafIds.forEach((leafId) => {
+      visibleIds.add(leafId);
+      let currentId = leafId;
+      while (parentMap.has(currentId)) {
+        const parentId = parentMap.get(currentId)!;
+        visibleIds.add(parentId);
+        currentId = parentId;
+      }
+    });
+    // Also add level-2 menus that have visible children
+    menus.forEach((m) => {
+      if (m.level === 2) {
+        const hasVisibleChildren = menus.some(
+          (child) => child.parentId === m.id && visibleIds.has(child.id),
+        );
+        if (hasVisibleChildren) {
+          visibleIds.add(m.id);
+          // Add ancestors
+          let currentId = m.id;
+          while (parentMap.has(currentId)) {
+            const parentId = parentMap.get(currentId)!;
+            visibleIds.add(parentId);
+            currentId = parentId;
+          }
+        }
+      }
+    });
+    const filteredMenus = menus.filter((m) => visibleIds.has(m.id));
+    return buildMenuTree(filteredMenus);
   };
   useEffect(() => {
     const fetchMenus = async () => {

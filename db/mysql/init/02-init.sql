@@ -258,15 +258,64 @@ CREATE TABLE
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'Currency exchange rate';
 
 -- ============================================================
+-- System operation log table
+-- ============================================================
+CREATE TABLE
+    IF NOT EXISTS `t_sys_operation_log` (
+        `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
+        `user_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Operator user id',
+        `username` VARCHAR(64) DEFAULT NULL COMMENT 'Operator username',
+        `module` VARCHAR(64) NOT NULL COMMENT 'Module name',
+        `operation` VARCHAR(64) NOT NULL COMMENT 'Operation type',
+        `method` VARCHAR(255) DEFAULT NULL COMMENT 'Request method signature',
+        `params` TEXT DEFAULT NULL COMMENT 'Request parameters',
+        `result` TEXT DEFAULT NULL COMMENT 'Operation result',
+        `ip_address` VARCHAR(64) DEFAULT NULL COMMENT 'Request IP',
+        `user_agent` VARCHAR(512) DEFAULT NULL COMMENT 'User agent',
+        `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status: 0-failed 1-success',
+        `error_msg` TEXT DEFAULT NULL COMMENT 'Error message',
+        `duration_ms` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Duration in ms',
+        `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
+        `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
+        PRIMARY KEY (`id`),
+        KEY `idx_user_id` (`user_id`),
+        KEY `idx_module` (`module`),
+        KEY `idx_status` (`status`),
+        KEY `idx_create_time` (`create_time`)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'System operation log';
+
+-- ============================================================
+-- Member type dictionary table
+-- ============================================================
+CREATE TABLE
+    IF NOT EXISTS `t_sys_dict_member_type` (
+        `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
+        `code` VARCHAR(64) NOT NULL COMMENT 'Member type code',
+        `name` VARCHAR(64) NOT NULL COMMENT 'Member type name (Chinese)',
+        `name_en` VARCHAR(64) NOT NULL COMMENT 'Member type name (English)',
+        `duration_days` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Duration in days',
+        `price` DECIMAL(16, 8) NOT NULL DEFAULT 0.00000000 COMMENT 'Default price',
+        `currency` VARCHAR(8) NOT NULL DEFAULT 'USD' COMMENT 'Currency',
+        `sort_order` INT NOT NULL DEFAULT 0 COMMENT 'Display sort order',
+        `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status',
+        `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT 'Soft delete',
+        `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
+        `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
+        PRIMARY KEY (`id`),
+        UNIQUE KEY `uk_code` (`code`),
+        KEY `idx_status` (`status`),
+        KEY `idx_is_deleted` (`is_deleted`),
+        KEY `idx_sort_order` (`sort_order`)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'Member type dictionary';
+
+-- ============================================================
 -- Initialization data
 -- ============================================================
 INSERT INTO
     `t_sys_user` (`id`, `username`, `password`, `nickname`, `nickname_en`, `real_name`, `email`, `is_super`, `status`, `is_deleted`)
 VALUES
     (1, 'admin', '$2a$10$TotG3xHI4b9K3Ql0SZCcPuu47DPvDZjYj3q3WI35VnWEepo96AJZe', '管理员', 'Admin', 'Administrator', 'admin@basenest.local', 1, 1, 0) ON DUPLICATE KEY
-UPDATE `nickname` =
-VALUES
-    (`nickname`);
+UPDATE `nickname` = VALUES(`nickname`);
 
 -- System role initialization data
 INSERT INTO
@@ -275,17 +324,13 @@ VALUES
     (1, '超级管理员', 'Super Admin', 'SUPER_ADMIN', '拥有完全控制权的超级管理员', 'Super administrator with full control', 1, 1, 0),
     (2, '管理员', 'Admin', 'ADMIN', '日常运营管理员', 'Administrator for daily operations', 2, 1, 0),
     (3, '普通用户', 'User', 'USER', '只读访问的普通用户', 'Normal user with read-only access', 3, 1, 0) ON DUPLICATE KEY
-UPDATE `name` =
-VALUES
-    (`name`);
+UPDATE `name` = VALUES(`name`);
 
 INSERT INTO
     `t_sys_user_role` (`user_id`, `role_id`, `status`)
 VALUES
     (1, 1, 1) ON DUPLICATE KEY
-UPDATE `status` =
-VALUES
-    (`status`);
+UPDATE `status` = VALUES(`status`);
 
 -- Departments
 INSERT INTO
@@ -295,9 +340,7 @@ VALUES
     (2, 1, '技术部', 'Technology', 'TECH', 'Admin', '13800000001', 'tech@basenest.local', 1, 1, 0),
     (3, 1, '产品部', 'Product', 'PRODUCT', 'Admin', '13800000002', 'product@basenest.local', 2, 1, 0),
     (4, 1, '运营部', 'Operations', 'OPS', 'Admin', '13800000003', 'ops@basenest.local', 3, 1, 0) ON DUPLICATE KEY
-UPDATE `name` =
-VALUES
-    (`name`);
+UPDATE `name` = VALUES(`name`);
 
 -- Job titles
 INSERT INTO
@@ -308,9 +351,17 @@ VALUES
     (3, '产品经理', 'Product Manager', 'PM', 5, '产品负责人', 'Product Manager', 3, 1, 0),
     (4, '高级工程师', 'Senior Engineer', 'SR_ENG', 6, '高级技术工程师', 'Senior Engineer', 4, 1, 0),
     (5, '工程师', 'Engineer', 'ENG', 4, '技术工程师', 'Engineer', 5, 1, 0) ON DUPLICATE KEY
-UPDATE `name` =
+UPDATE `name` = VALUES(`name`);
+
+-- Member type dictionary initialization
+INSERT INTO
+    `t_sys_dict_member_type` (`id`, `code`, `name`, `name_en`, `duration_days`, `price`, `currency`, `sort_order`, `status`, `is_deleted`)
 VALUES
-    (`name`);
+    (1, 'weekly', '周卡', 'Weekly', 7, 2.99000000, 'USD', 1, 1, 0),
+    (2, 'monthly', '月卡', 'Monthly', 30, 9.99000000, 'USD', 2, 1, 0),
+    (3, 'quarterly', '季卡', 'Quarterly', 90, 24.99000000, 'USD', 3, 1, 0),
+    (4, 'yearly', '年卡', 'Yearly', 365, 99.99000000, 'USD', 4, 1, 0) ON DUPLICATE KEY
+UPDATE `name` = VALUES(`name`), `name_en` = VALUES(`name_en`);
 
 -- Permission codes: system type
 INSERT INTO
@@ -380,45 +431,51 @@ VALUES
     (62, 'system:economy:credit-rate:list', '积分汇率列表', 'Credit Rate List', 'system', 'api', '查询积分汇率', 'Query credit rates', 1, 1, 0),
     (63, 'system:economy:credit-rate:create', '创建积分汇率', 'Create Credit Rate', 'system', 'api', '创建积分汇率', 'Create credit rate', 2, 1, 0),
     (64, 'system:economy:credit-rate:update', '更新积分汇率', 'Update Credit Rate', 'system', 'api', '更新积分汇率', 'Update credit rate', 3, 1, 0),
-    (65, 'system:economy:credit-rate:delete', '删除积分汇率', 'Delete Credit Rate', 'system', 'api', '删除积分汇率', 'Delete credit rate', 4, 1, 0) ON DUPLICATE KEY
-UPDATE `name` =
-VALUES
-    (`name`);
+    (65, 'system:economy:credit-rate:delete', '删除积分汇率', 'Delete Credit Rate', 'system', 'api', '删除积分汇率', 'Delete credit rate', 4, 1, 0),
+    (66, 'system:operation-log', '操作日志', 'Operation Log', 'system', 'menu', '系统操作日志', 'System operation log', 7, 1, 0),
+    (67, 'system:operation-log:list', '操作日志列表', 'Operation Log List', 'system', 'api', '查询操作日志', 'Query operation logs', 1, 1, 0),
+    (68, 'system:operation-log:delete', '删除操作日志', 'Delete Operation Log', 'system', 'api', '删除操作日志', 'Delete operation log', 2, 1, 0) ON DUPLICATE KEY
+UPDATE `name` = VALUES(`name`);
 
 -- Permission codes: business type
 INSERT INTO
     `t_sys_permission_code` (`id`, `code`, `name`, `name_en`, `module`, `type`, `description`, `description_en`, `sort_order`, `status`, `is_deleted`)
 VALUES
-    (66, 'business', '业务系统管理', 'Service Management', 'business', 'menu', '业务系统管理', 'Service management', 4, 1, 0),
-    (67, 'business:user', '业务用户管理', 'Service User', 'business', 'menu', '业务用户管理', 'Service user management', 1, 1, 0),
-    (68, 'business:user:list', '业务用户列表', 'Service User List', 'business', 'api', '查询业务用户', 'Query service users', 1, 1, 0),
-    (69, 'business:user:create', '创建业务用户', 'Create Service User', 'business', 'api', '创建业务用户', 'Create service user', 2, 1, 0),
-    (70, 'business:user:update', '更新业务用户', 'Update Service User', 'business', 'api', '更新业务用户', 'Update service user', 3, 1, 0),
-    (71, 'business:user:delete', '删除业务用户', 'Delete Service User', 'business', 'api', '删除业务用户', 'Delete service user', 4, 1, 0),
-    (72, 'business:app', '应用管理', 'App Management', 'business', 'menu', '应用管理', 'App management', 2, 1, 0),
-    (73, 'business:app:list', '应用列表', 'App List', 'business', 'api', '查询应用', 'Query apps', 1, 1, 0),
-    (74, 'business:app:create', '创建应用', 'Create App', 'business', 'api', '创建应用', 'Create app', 2, 1, 0),
-    (75, 'business:app:update', '更新应用', 'Update App', 'business', 'api', '更新应用', 'Update app', 3, 1, 0),
-    (76, 'business:app:delete', '删除应用', 'Delete App', 'business', 'api', '删除应用', 'Delete app', 4, 1, 0),
-    (77, 'business:tenant', '租户管理', 'Tenant Management', 'business', 'menu', '租户管理', 'Tenant management', 3, 1, 0),
-    (78, 'business:tenant:list', '租户列表', 'Tenant List', 'business', 'api', '查询租户', 'Query tenants', 1, 1, 0),
-    (79, 'business:tenant:create', '创建租户', 'Create Tenant', 'business', 'api', '创建租户', 'Create tenant', 2, 1, 0),
-    (80, 'business:tenant:update', '更新租户', 'Update Tenant', 'business', 'api', '更新租户', 'Update tenant', 3, 1, 0),
-    (81, 'business:tenant:delete', '删除租户', 'Delete Tenant', 'business', 'api', '删除租户', 'Delete tenant', 4, 1, 0),
-    (82, 'business:usage', '用量统计', 'Usage Statistics', 'business', 'menu', '用量统计', 'Usage statistics', 4, 1, 0),
-    (83, 'business:usage:list', '用量列表', 'Usage List', 'business', 'api', '查询用量', 'Query usage', 1, 1, 0),
-    (84, 'business:integral', '积分管理', 'Integral Management', 'business', 'menu', '积分管理', 'Integral management', 5, 1, 0),
-    (85, 'business:integral:list', '积分列表', 'Integral List', 'business', 'api', '查询积分', 'Query integrals', 1, 1, 0),
-    (86, 'business:integral:update', '更新积分', 'Update Integral', 'business', 'api', '更新积分', 'Update integral', 2, 1, 0),
-    (87, 'business:member', '会员管理', 'Member Management', 'business', 'menu', '会员管理', 'Member management', 6, 1, 0),
-    (88, 'business:member:list', '会员列表', 'Member List', 'business', 'api', '查询会员', 'Query members', 1, 1, 0),
-    (89, 'business:member:update', '更新会员', 'Update Member', 'business', 'api', '更新会员', 'Update member', 2, 1, 0),
-    (90, 'business:cost-record', '消费记录', 'Cost Record', 'business', 'menu', '消费记录管理', 'Cost record management', 7, 1, 0),
-    (91, 'business:cost-record:list', '消费记录列表', 'Cost Record List', 'business', 'api', '查询消费记录', 'Query cost records', 1, 1, 0),
-    (92, 'business:cost-record:delete', '删除消费记录', 'Delete Cost Record', 'business', 'api', '删除消费记录', 'Delete cost record', 2, 1, 0) ON DUPLICATE KEY
-UPDATE `name` =
-VALUES
-    (`name`);
+    (69, 'business', '业务系统管理', 'Service Management', 'business', 'menu', '业务系统管理', 'Service management', 4, 1, 0),
+    (70, 'business:user', '业务用户管理', 'Service User', 'business', 'menu', '业务用户管理', 'Service user management', 1, 1, 0),
+    (71, 'business:user:list', '业务用户列表', 'Service User List', 'business', 'api', '查询业务用户', 'Query service users', 1, 1, 0),
+    (72, 'business:user:create', '创建业务用户', 'Create Service User', 'business', 'api', '创建业务用户', 'Create service user', 2, 1, 0),
+    (73, 'business:user:update', '更新业务用户', 'Update Service User', 'business', 'api', '更新业务用户', 'Update service user', 3, 1, 0),
+    (74, 'business:user:delete', '删除业务用户', 'Delete Service User', 'business', 'api', '删除业务用户', 'Delete service user', 4, 1, 0),
+    (75, 'business:app', '应用管理', 'App Management', 'business', 'menu', '应用管理', 'App management', 2, 1, 0),
+    (76, 'business:app:list', '应用列表', 'App List', 'business', 'api', '查询应用', 'Query apps', 1, 1, 0),
+    (77, 'business:app:create', '创建应用', 'Create App', 'business', 'api', '创建应用', 'Create app', 2, 1, 0),
+    (78, 'business:app:update', '更新应用', 'Update App', 'business', 'api', '更新应用', 'Update app', 3, 1, 0),
+    (79, 'business:app:delete', '删除应用', 'Delete App', 'business', 'api', '删除应用', 'Delete app', 4, 1, 0),
+    (80, 'business:tenant', '租户管理', 'Tenant Management', 'business', 'menu', '租户管理', 'Tenant management', 3, 1, 0),
+    (81, 'business:tenant:list', '租户列表', 'Tenant List', 'business', 'api', '查询租户', 'Query tenants', 1, 1, 0),
+    (82, 'business:tenant:create', '创建租户', 'Create Tenant', 'business', 'api', '创建租户', 'Create tenant', 2, 1, 0),
+    (83, 'business:tenant:update', '更新租户', 'Update Tenant', 'business', 'api', '更新租户', 'Update tenant', 3, 1, 0),
+    (84, 'business:tenant:delete', '删除租户', 'Delete Tenant', 'business', 'api', '删除租户', 'Delete tenant', 4, 1, 0),
+    (85, 'business:usage', '用量统计', 'Usage Statistics', 'business', 'menu', '用量统计', 'Usage statistics', 4, 1, 0),
+    (86, 'business:usage:list', '用量列表', 'Usage List', 'business', 'api', '查询用量', 'Query usage', 1, 1, 0),
+    (87, 'business:integral', '积分管理', 'Integral Management', 'business', 'menu', '积分管理', 'Integral management', 5, 1, 0),
+    (88, 'business:integral:list', '积分列表', 'Integral List', 'business', 'api', '查询积分', 'Query integrals', 1, 1, 0),
+    (89, 'business:integral:update', '更新积分', 'Update Integral', 'business', 'api', '更新积分', 'Update integral', 2, 1, 0),
+    (90, 'business:member', '会员管理', 'Member Management', 'business', 'menu', '会员管理', 'Member management', 6, 1, 0),
+    (91, 'business:member:list', '会员列表', 'Member List', 'business', 'api', '查询会员', 'Query members', 1, 1, 0),
+    (92, 'business:member:update', '更新会员', 'Update Member', 'business', 'api', '更新会员', 'Update member', 2, 1, 0),
+    (93, 'business:recharge', '充值记录', 'Recharge Record', 'business', 'menu', '充值记录管理', 'Recharge record management', 7, 1, 0),
+    (94, 'business:recharge:member-recharge', '会员充值记录', 'Member Recharge', 'business', 'menu', '会员充值记录', 'Member recharge record', 1, 1, 0),
+    (95, 'business:recharge:member-recharge:list', '会员充值记录列表', 'Member Recharge List', 'business', 'api', '查询会员充值记录', 'Query member recharge records', 1, 1, 0),
+    (96, 'business:recharge:member-recharge:delete', '删除会员充值记录', 'Delete Member Recharge', 'business', 'api', '删除会员充值记录', 'Delete member recharge record', 2, 1, 0),
+    (97, 'business:recharge:integral-recharge', '积分充值记录', 'Integral Recharge', 'business', 'menu', '积分充值记录', 'Integral recharge record', 2, 1, 0),
+    (98, 'business:recharge:integral-recharge:list', '积分充值记录列表', 'Integral Recharge List', 'business', 'api', '查询积分充值记录', 'Query integral recharge records', 1, 1, 0),
+    (99, 'business:recharge:integral-recharge:delete', '删除积分充值记录', 'Delete Integral Recharge', 'business', 'api', '删除积分充值记录', 'Delete integral recharge record', 2, 1, 0),
+    (100, 'business:call-record', '调用记录', 'Call Record', 'business', 'menu', '模型调用记录', 'Model call record', 8, 1, 0),
+    (101, 'business:call-record:list', '调用记录列表', 'Call Record List', 'business', 'api', '查询调用记录', 'Query call records', 1, 1, 0),
+    (102, 'business:call-record:delete', '删除调用记录', 'Delete Call Record', 'business', 'api', '删除调用记录', 'Delete call record', 2, 1, 0) ON DUPLICATE KEY
+UPDATE `name` = VALUES(`name`);
 
 -- Role-permission bindings
 INSERT INTO
@@ -489,6 +546,9 @@ VALUES
     (1, 'system:economy:credit-rate:create', 1),
     (1, 'system:economy:credit-rate:update', 1),
     (1, 'system:economy:credit-rate:delete', 1),
+    (1, 'system:operation-log', 1),
+    (1, 'system:operation-log:list', 1),
+    (1, 'system:operation-log:delete', 1),
     (1, 'business', 1),
     (1, 'business:user', 1),
     (1, 'business:user:list', 1),
@@ -513,9 +573,16 @@ VALUES
     (1, 'business:member', 1),
     (1, 'business:member:list', 1),
     (1, 'business:member:update', 1),
-    (1, 'business:cost-record', 1),
-    (1, 'business:cost-record:list', 1),
-    (1, 'business:cost-record:delete', 1),
+    (1, 'business:recharge', 1),
+    (1, 'business:recharge:member-recharge', 1),
+    (1, 'business:recharge:member-recharge:list', 1),
+    (1, 'business:recharge:member-recharge:delete', 1),
+    (1, 'business:recharge:integral-recharge', 1),
+    (1, 'business:recharge:integral-recharge:list', 1),
+    (1, 'business:recharge:integral-recharge:delete', 1),
+    (1, 'business:call-record', 1),
+    (1, 'business:call-record:list', 1),
+    (1, 'business:call-record:delete', 1),
     (2, 'system', 1),
     (2, 'system:user', 1),
     (2, 'system:user:list', 1),
@@ -569,6 +636,8 @@ VALUES
     (2, 'system:economy:credit-rate:list', 1),
     (2, 'system:economy:credit-rate:create', 1),
     (2, 'system:economy:credit-rate:update', 1),
+    (2, 'system:operation-log', 1),
+    (2, 'system:operation-log:list', 1),
     (2, 'business', 1),
     (2, 'business:user', 1),
     (2, 'business:user:list', 1),
@@ -590,8 +659,13 @@ VALUES
     (2, 'business:member', 1),
     (2, 'business:member:list', 1),
     (2, 'business:member:update', 1),
-    (2, 'business:cost-record', 1),
-    (2, 'business:cost-record:list', 1),
+    (2, 'business:recharge', 1),
+    (2, 'business:recharge:member-recharge', 1),
+    (2, 'business:recharge:member-recharge:list', 1),
+    (2, 'business:recharge:integral-recharge', 1),
+    (2, 'business:recharge:integral-recharge:list', 1),
+    (2, 'business:call-record', 1),
+    (2, 'business:call-record:list', 1),
     (3, 'system', 1),
     (3, 'system:user', 1),
     (3, 'system:user:list', 1),
@@ -620,6 +694,8 @@ VALUES
     (3, 'system:economy:model-billing:list', 1),
     (3, 'system:economy:credit-rate', 1),
     (3, 'system:economy:credit-rate:list', 1),
+    (3, 'system:operation-log', 1),
+    (3, 'system:operation-log:list', 1),
     (3, 'business', 1),
     (3, 'business:user', 1),
     (3, 'business:user:list', 1),
@@ -633,11 +709,14 @@ VALUES
     (3, 'business:integral:list', 1),
     (3, 'business:member', 1),
     (3, 'business:member:list', 1),
-    (3, 'business:cost-record', 1),
-    (3, 'business:cost-record:list', 1) ON DUPLICATE KEY
-UPDATE `status` =
-VALUES
-    (`status`);
+    (3, 'business:recharge', 1),
+    (3, 'business:recharge:member-recharge', 1),
+    (3, 'business:recharge:member-recharge:list', 1),
+    (3, 'business:recharge:integral-recharge', 1),
+    (3, 'business:recharge:integral-recharge:list', 1),
+    (3, 'business:call-record', 1),
+    (3, 'business:call-record:list', 1) ON DUPLICATE KEY
+UPDATE `status` = VALUES(`status`);
 
 -- Menus
 INSERT INTO
@@ -659,14 +738,16 @@ VALUES
     (14, 10, 2, '菜单管理', 'Menu', 'system:menu:list', 'MenuOutlined', 'system:menu:list', 4, 1, 1, 0),
     (15, 10, 2, '部门管理', 'Department', 'system:dept:list', 'BuildingOutlined', 'system:dept:list', 5, 1, 1, 0),
     (16, 10, 2, '职务管理', 'Job Title', 'system:job:list', 'BriefcaseOutlined', 'system:job:list', 6, 1, 1, 0),
+    (25, 10, 2, '操作日志', 'Operation Log', 'system:operation-log:list', 'FileTextOutlined', 'system:operation-log:list', 7, 1, 1, 0),
     (17, 0, 1, '业务系统管理', 'Service Management', 'business', 'CloudOutlined', 'business', 4, 1, 1, 0),
     (18, 17, 2, '业务用户管理', 'Service User', 'business:user:list', 'UserOutlined', 'business:user:list', 1, 1, 1, 0),
     (19, 17, 2, '用量统计', 'Usage Statistics', 'business:usage:list', 'BarChartOutlined', 'business:usage:list', 2, 1, 1, 0),
     (20, 17, 2, '积分管理', 'Integral Management', 'business:integral:list', 'DollarOutlined', 'business:integral:list', 3, 1, 1, 0),
     (21, 17, 2, '会员管理', 'Member Management', 'business:member:list', 'CrownOutlined', 'business:member:list', 4, 1, 1, 0),
-    (22, 17, 2, '消费记录', 'Cost Record', 'business:cost-record:list', 'FileTextOutlined', 'business:cost-record:list', 5, 1, 1, 0),
-    (23, 17, 2, '应用管理', 'App Management', 'business:app:list', 'AppstoreOutlined', 'business:app:list', 6, 1, 1, 0),
-    (24, 17, 2, '租户管理', 'Tenant Management', 'business:tenant:list', 'TeamOutlined', 'business:tenant:list', 7, 1, 1, 0) ON DUPLICATE KEY
-UPDATE `name` =
-VALUES
-    (`name`);
+    (22, 17, 2, '应用管理', 'App Management', 'business:app:list', 'AppstoreOutlined', 'business:app:list', 5, 1, 1, 0),
+    (23, 17, 2, '租户管理', 'Tenant Management', 'business:tenant:list', 'TeamOutlined', 'business:tenant:list', 6, 1, 1, 0),
+    (26, 17, 2, '充值记录', 'Recharge Record', 'business:recharge', 'MoneyOutlined', 'business:recharge', 7, 1, 1, 0),
+    (27, 26, 3, '会员充值记录', 'Member Recharge', 'business:recharge:member-recharge:list', 'CrownOutlined', 'business:recharge:member-recharge:list', 1, 1, 1, 0),
+    (28, 26, 3, '积分充值记录', 'Integral Recharge', 'business:recharge:integral-recharge:list', 'DollarOutlined', 'business:recharge:integral-recharge:list', 2, 1, 1, 0),
+    (29, 17, 2, '调用记录', 'Call Record', 'business:call-record:list', 'BarChartOutlined', 'business:call-record:list', 8, 1, 1, 0) ON DUPLICATE KEY
+UPDATE `name` = VALUES(`name`);

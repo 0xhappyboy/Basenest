@@ -354,18 +354,21 @@ CREATE TABLE
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'User member';
 
 -- ============================================================
--- User model cost record table
+-- User member recharge record table
 -- ============================================================
 CREATE TABLE
-    IF NOT EXISTS `t_user_model_cost_record` (
+    IF NOT EXISTS `t_user_member_recharge_record` (
         `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
         `record_no` VARCHAR(64) NOT NULL COMMENT 'Record number',
         `user_id` BIGINT UNSIGNED NOT NULL COMMENT 'User id',
         `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Tenant id',
-        `vendor_id` BIGINT UNSIGNED NOT NULL COMMENT 'Vendor id',
-        `model_id` BIGINT UNSIGNED NOT NULL COMMENT 'Model id',
-        `modality` VARCHAR(16) NOT NULL DEFAULT 'chat' COMMENT 'Model kind',
-        `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status',
+        `member_type_id` BIGINT UNSIGNED NOT NULL COMMENT 'Member type id (t_sys_dict_member_type.id)',
+        `duration_days` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Recharge duration in days',
+        `amount` DECIMAL(16, 8) NOT NULL DEFAULT 0.00000000 COMMENT 'Recharge amount',
+        `currency` VARCHAR(8) NOT NULL DEFAULT 'USD' COMMENT 'Currency',
+        `payment_method` VARCHAR(32) DEFAULT NULL COMMENT 'Payment method',
+        `transaction_id` VARCHAR(128) DEFAULT NULL COMMENT 'Third-party transaction id',
+        `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status: 0-pending 1-success 2-failed',
         `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT 'Soft delete',
         `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
         `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
@@ -373,13 +376,73 @@ CREATE TABLE
         UNIQUE KEY `uk_record_no` (`record_no`),
         KEY `idx_user_time` (`user_id`, `create_time`),
         KEY `idx_tenant_time` (`tenant_id`, `create_time`),
-        KEY `idx_vendor_id` (`vendor_id`),
-        KEY `idx_model_id` (`model_id`),
-        KEY `idx_modality_time` (`modality`, `create_time`),
+        KEY `idx_member_type_id` (`member_type_id`),
         KEY `idx_status` (`status`),
         KEY `idx_is_deleted` (`is_deleted`),
         KEY `idx_create_time` (`create_time`)
-    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'User model cost record';
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'User member recharge record';
+
+-- ============================================================
+-- User integral recharge record table
+-- ============================================================
+CREATE TABLE
+    IF NOT EXISTS `t_user_integral_recharge_record` (
+        `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
+        `record_no` VARCHAR(64) NOT NULL COMMENT 'Record number',
+        `user_id` BIGINT UNSIGNED NOT NULL COMMENT 'User id',
+        `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Tenant id',
+        `integral` BIGINT NOT NULL DEFAULT 0 COMMENT 'Recharged integral',
+        `amount` DECIMAL(16, 8) NOT NULL DEFAULT 0.00000000 COMMENT 'Recharge amount',
+        `currency` VARCHAR(8) NOT NULL DEFAULT 'USD' COMMENT 'Currency',
+        `payment_method` VARCHAR(32) DEFAULT NULL COMMENT 'Payment method',
+        `transaction_id` VARCHAR(128) DEFAULT NULL COMMENT 'Third-party transaction id',
+        `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status: 0-pending 1-success 2-failed',
+        `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT 'Soft delete',
+        `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
+        `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
+        PRIMARY KEY (`id`),
+        UNIQUE KEY `uk_record_no` (`record_no`),
+        KEY `idx_user_time` (`user_id`, `create_time`),
+        KEY `idx_tenant_time` (`tenant_id`, `create_time`),
+        KEY `idx_status` (`status`),
+        KEY `idx_is_deleted` (`is_deleted`),
+        KEY `idx_create_time` (`create_time`)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'User integral recharge record';
+
+-- ============================================================
+-- Service model call record table
+-- ============================================================
+CREATE TABLE
+    IF NOT EXISTS `t_service_model_call_record` (
+        `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
+        `user_id` BIGINT UNSIGNED NOT NULL COMMENT 'User id',
+        `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Tenant id',
+        `application_id` BIGINT UNSIGNED NOT NULL COMMENT 'Application id',
+        `vendor_id` BIGINT UNSIGNED NOT NULL COMMENT 'Vendor id',
+        `model_id` BIGINT UNSIGNED NOT NULL COMMENT 'Model id',
+        `modality` VARCHAR(16) NOT NULL DEFAULT 'chat' COMMENT 'Model kind',
+        `billing_unit` VARCHAR(16) NOT NULL DEFAULT 'k_token' COMMENT 'Billing unit',
+        `usage_value` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Usage value in billing unit',
+        `unit_price_usd` DECIMAL(16, 8) NOT NULL DEFAULT 0.00000000 COMMENT 'Unit price at call time',
+        `total_cost_usd` DECIMAL(16, 8) NOT NULL DEFAULT 0.00000000 COMMENT 'Total cost in USD',
+        `credit_cost` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Credit consumed',
+        `success` TINYINT NOT NULL DEFAULT 1 COMMENT 'Success',
+        `request_id` VARCHAR(64) DEFAULT NULL COMMENT 'Request id',
+        `call_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Call time',
+        `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status',
+        `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT 'Soft delete',
+        `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
+        `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
+        PRIMARY KEY (`id`),
+        KEY `idx_user_time` (`user_id`, `call_time`),
+        KEY `idx_tenant_time` (`tenant_id`, `call_time`),
+        KEY `idx_application_id` (`application_id`),
+        KEY `idx_vendor_model` (`vendor_id`, `model_id`),
+        KEY `idx_modality` (`modality`),
+        KEY `idx_call_time` (`call_time`),
+        KEY `idx_status` (`status`),
+        KEY `idx_is_deleted` (`is_deleted`)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'Service model call record';
 
 -- ============================================================
 -- Initialization data
@@ -403,12 +466,30 @@ VALUES
     (`name`);
 
 INSERT INTO
-    `t_user_model_cost_record` (`id`, `record_no`, `user_id`, `tenant_id`, `vendor_id`, `model_id`, `modality`, `status`, `is_deleted`)
+    `t_user_member_recharge_record` (`id`, `record_no`, `user_id`, `tenant_id`, `member_type_id`, `duration_days`, `amount`, `currency`, `payment_method`, `transaction_id`, `status`, `is_deleted`)
 VALUES
-    (1, 'COST-20250101-000001', 1, 0, 1, 1, 'chat', 1, 0),
-    (2, 'COST-20250101-000002', 1, 0, 23, 15, 'video', 1, 0),
-    (3, 'COST-20250101-000003', 1, 0, 34, 29, 'image', 1, 0),
-    (4, 'COST-20250101-000004', 1, 0, 40, 35, 'audio', 1, 0) ON DUPLICATE KEY
+    (1, 'MRC-20250101-000001', 1, 0, 2, 30, 9.99000000, 'USD', 'stripe', 'txn_001', 1, 0),
+    (2, 'MRC-20250101-000002', 1, 0, 4, 365, 99.99000000, 'USD', 'stripe', 'txn_002', 1, 0) ON DUPLICATE KEY
 UPDATE `record_no` =
 VALUES
     (`record_no`);
+
+INSERT INTO
+    `t_user_integral_recharge_record` (`id`, `record_no`, `user_id`, `tenant_id`, `integral`, `amount`, `currency`, `payment_method`, `transaction_id`, `status`, `is_deleted`)
+VALUES
+    (1, 'IRC-20250101-000001', 1, 0, 1000, 10.00000000, 'USD', 'stripe', 'txn_101', 1, 0),
+    (2, 'IRC-20250101-000002', 1, 0, 5000, 45.00000000, 'USD', 'stripe', 'txn_102', 1, 0) ON DUPLICATE KEY
+UPDATE `record_no` =
+VALUES
+    (`record_no`);
+
+INSERT INTO
+    `t_service_model_call_record` (`id`, `user_id`, `tenant_id`, `application_id`, `vendor_id`, `model_id`, `modality`, `billing_unit`, `usage_value`, `unit_price_usd`, `total_cost_usd`, `credit_cost`, `success`, `request_id`, `call_time`, `status`, `is_deleted`)
+VALUES
+    (1, 1, 0, 1, 1, 1, 'chat', 'k_token', 12, 0.00500000, 0.06000000, 12, 1, 'req-001', '2025-01-01 10:00:00', 1, 0),
+    (2, 1, 0, 1, 23, 15, 'video', 'second', 10, 0.09000000, 0.90000000, 10, 1, 'req-002', '2025-01-01 10:05:00', 1, 0),
+    (3, 1, 0, 1, 34, 29, 'image', 'image', 3, 0.04000000, 0.12000000, 3, 1, 'req-003', '2025-01-01 10:10:00', 1, 0),
+    (4, 1, 0, 1, 40, 35, 'audio', 'second', 30, 0.00010000, 0.00300000, 30, 1, 'req-004', '2025-01-01 10:15:00', 1, 0) ON DUPLICATE KEY
+UPDATE `usage_value` =
+VALUES
+    (`usage_value`);

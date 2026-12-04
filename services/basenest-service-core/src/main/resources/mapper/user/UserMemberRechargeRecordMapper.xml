@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.basenest.core.dao.mapper.user.UserMemberRechargeRecordMapper">
+
+    <resultMap id="BaseResultMap" type="com.basenest.core.dao.dos.user.UserMemberRechargeRecordDO">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="record_no" property="recordNo" jdbcType="VARCHAR"/>
+        <result column="user_id" property="userId" jdbcType="BIGINT"/>
+        <result column="tenant_id" property="tenantId" jdbcType="BIGINT"/>
+        <result column="member_type_id" property="memberTypeId" jdbcType="BIGINT"/>
+        <result column="duration_days" property="durationDays" jdbcType="INTEGER"/>
+        <result column="amount" property="amount" jdbcType="DECIMAL"/>
+        <result column="currency" property="currency" jdbcType="VARCHAR"/>
+        <result column="payment_method" property="paymentMethod" jdbcType="VARCHAR"/>
+        <result column="transaction_id" property="transactionId" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="TINYINT"/>
+        <result column="is_deleted" property="isDeleted" jdbcType="TINYINT"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <resultMap id="BaseResultMapWithMemberType" type="com.basenest.core.dao.dos.user.UserMemberRechargeRecordDO" extends="BaseResultMap">
+        <result column="member_type_code" property="memberTypeCode" jdbcType="VARCHAR"/>
+        <result column="member_type_name" property="memberTypeName" jdbcType="VARCHAR"/>
+        <result column="member_type_name_en" property="memberTypeNameEn" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, record_no, user_id, tenant_id, member_type_id, duration_days,
+        amount, currency, payment_method, transaction_id, status, is_deleted,
+        create_time, update_time
+    </sql>
+
+    <sql id="Base_Column_List_With_Member_Type">
+        r.id, r.record_no, r.user_id, r.tenant_id, r.member_type_id, r.duration_days,
+        r.amount, r.currency, r.payment_method, r.transaction_id, r.status, r.is_deleted,
+        r.create_time, r.update_time,
+        mt.code AS member_type_code, mt.name AS member_type_name, mt.name_en AS member_type_name_en
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="userMemberRechargeRecordDO.id">
+        INSERT INTO t_user_member_recharge_record (record_no, user_id, tenant_id, member_type_id, duration_days,
+                                                   amount, currency, payment_method, transaction_id, status, is_deleted)
+        VALUES (#{userMemberRechargeRecordDO.recordNo}, #{userMemberRechargeRecordDO.userId},
+                #{userMemberRechargeRecordDO.tenantId}, #{userMemberRechargeRecordDO.memberTypeId},
+                #{userMemberRechargeRecordDO.durationDays}, #{userMemberRechargeRecordDO.amount},
+                #{userMemberRechargeRecordDO.currency}, #{userMemberRechargeRecordDO.paymentMethod},
+                #{userMemberRechargeRecordDO.transactionId}, #{userMemberRechargeRecordDO.status},
+                #{userMemberRechargeRecordDO.isDeleted})
+    </insert>
+
+    <select id="selectById" resultMap="BaseResultMapWithMemberType">
+        SELECT
+        <include refid="Base_Column_List_With_Member_Type"/>
+        FROM t_user_member_recharge_record r
+        LEFT JOIN `basenest-system`.t_sys_dict_member_type mt ON r.member_type_id = mt.id AND mt.is_deleted = 0
+        WHERE r.id = #{id}
+        AND r.is_deleted = 0
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMapWithMemberType">
+        SELECT
+        <include refid="Base_Column_List_With_Member_Type"/>
+        FROM t_user_member_recharge_record r
+        LEFT JOIN `basenest-system`.t_sys_dict_member_type mt ON r.member_type_id = mt.id AND mt.is_deleted = 0
+        WHERE r.is_deleted = 0
+        ORDER BY r.id DESC
+    </select>
+
+    <select id="selectByUserId" resultMap="BaseResultMapWithMemberType">
+        SELECT
+        <include refid="Base_Column_List_With_Member_Type"/>
+        FROM t_user_member_recharge_record r
+        LEFT JOIN `basenest-system`.t_sys_dict_member_type mt ON r.member_type_id = mt.id AND mt.is_deleted = 0
+        WHERE r.user_id = #{userId}
+        AND r.is_deleted = 0
+        ORDER BY r.id DESC
+    </select>
+
+    <select id="selectByTenantId" resultMap="BaseResultMapWithMemberType">
+        SELECT
+        <include refid="Base_Column_List_With_Member_Type"/>
+        FROM t_user_member_recharge_record r
+        LEFT JOIN `basenest-system`.t_sys_dict_member_type mt ON r.member_type_id = mt.id AND mt.is_deleted = 0
+        WHERE r.tenant_id = #{tenantId}
+        AND r.is_deleted = 0
+        ORDER BY r.id DESC
+    </select>
+
+    <update id="update">
+        UPDATE t_user_member_recharge_record
+        SET record_no      = #{userMemberRechargeRecordDO.recordNo},
+            user_id        = #{userMemberRechargeRecordDO.userId},
+            tenant_id      = #{userMemberRechargeRecordDO.tenantId},
+            member_type_id = #{userMemberRechargeRecordDO.memberTypeId},
+            duration_days  = #{userMemberRechargeRecordDO.durationDays},
+            amount         = #{userMemberRechargeRecordDO.amount},
+            currency       = #{userMemberRechargeRecordDO.currency},
+            payment_method = #{userMemberRechargeRecordDO.paymentMethod},
+            transaction_id = #{userMemberRechargeRecordDO.transactionId},
+            status         = #{userMemberRechargeRecordDO.status}
+        WHERE id = #{userMemberRechargeRecordDO.id}
+          AND is_deleted = 0
+    </update>
+
+    <update id="delete">
+        UPDATE t_user_member_recharge_record
+        SET is_deleted = 1
+        WHERE id = #{id}
+    </update>
+</mapper>

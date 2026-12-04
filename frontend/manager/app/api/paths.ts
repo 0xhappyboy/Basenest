@@ -65,6 +65,15 @@ export const API_PATHS = {
         byId: (id: number | string) => `/system/job-title/${id}`,
         byCode: (code: string) => `/system/job-title/code/${encodeURIComponent(code)}`,
     },
+    /* ----- System: operation log ----- */
+    systemOperationLog: {
+        list: "/system/operation-log/list",
+        byId: (id: number | string) => `/system/operation-log/${id}`,
+        byUserId: (userId: number | string) => `/system/operation-log/user/${userId}`,
+        byModule: (module: string) => `/system/operation-log/module/${encodeURIComponent(module)}`,
+        add: "/system/operation-log/add",
+        delete: (id: number | string) => `/system/operation-log/${id}`,
+    },
     /* ----- AI: vendor ----- */
     aiVendor: {
         list: "/ai/vendor",
@@ -142,11 +151,35 @@ export const API_PATHS = {
         byId: (id: number | string) => `/user/member/${id}`,
         byUserId: (userId: number | string) => `/user/member/user/${userId}`,
     },
-    /* ----- User: cost record ----- */
-    userCostRecord: {
-        list: "/user/cost-record",
-        byId: (id: number | string) => `/user/cost-record/${id}`,
-        byUserId: (userId: number | string) => `/user/cost-record/user/${userId}`,
-        byModelId: (modelId: number | string) => `/user/cost-record/model/${modelId}`,
+    /* ----- User: member recharge record ----- */
+    userMemberRechargeRecord: {
+        list: "/user/member-recharge-record/list",
+        byId: (id: number | string) => `/user/member-recharge-record/${id}`,
+        byUserId: (userId: number | string) => `/user/member-recharge-record/user/${userId}`,
+        byTenantId: (tenantId: number | string) => `/user/member-recharge-record/tenant/${tenantId}`,
+        add: "/user/member-recharge-record/add",
+        update: (id: number | string) => `/user/member-recharge-record/${id}`,
+        delete: (id: number | string) => `/user/member-recharge-record/${id}`,
+    },
+    /* ----- User: integral recharge record ----- */
+    userIntegralRechargeRecord: {
+        list: "/user/integral-recharge-record/list",
+        byId: (id: number | string) => `/user/integral-recharge-record/${id}`,
+        byUserId: (userId: number | string) => `/user/integral-recharge-record/user/${userId}`,
+        byTenantId: (tenantId: number | string) => `/user/integral-recharge-record/tenant/${tenantId}`,
+        add: "/user/integral-recharge-record/add",
+        update: (id: number | string) => `/user/integral-recharge-record/${id}`,
+        delete: (id: number | string) => `/user/integral-recharge-record/${id}`,
+    },
+    /* ----- User: model call record ----- */
+    userModelCallRecord: {
+        list: "/user/model-call-record/list",
+        byId: (id: number | string) => `/user/model-call-record/${id}`,
+        byUserId: (userId: number | string) => `/user/model-call-record/user/${userId}`,
+        byApplicationId: (applicationId: number | string) => `/user/model-call-record/app/${applicationId}`,
+        byModelId: (modelId: number | string) => `/user/model-call-record/model/${modelId}`,
+        add: "/user/model-call-record/add",
+        update: (id: number | string) => `/user/model-call-record/${id}`,
+        delete: (id: number | string) => `/user/model-call-record/${id}`,
     },
 } as const;

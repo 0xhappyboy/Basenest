@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.basenest.core.dao.mapper.system.SystemOperationLogMapper">
+
+    <resultMap id="BaseResultMap" type="com.basenest.core.dao.dos.system.SystemOperationLogDO">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="user_id" property="userId" jdbcType="BIGINT"/>
+        <result column="username" property="username" jdbcType="VARCHAR"/>
+        <result column="module" property="module" jdbcType="VARCHAR"/>
+        <result column="operation" property="operation" jdbcType="VARCHAR"/>
+        <result column="method" property="method" jdbcType="VARCHAR"/>
+        <result column="params" property="params" jdbcType="VARCHAR"/>
+        <result column="result" property="result" jdbcType="VARCHAR"/>
+        <result column="ip_address" property="ipAddress" jdbcType="VARCHAR"/>
+        <result column="user_agent" property="userAgent" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="TINYINT"/>
+        <result column="error_msg" property="errorMsg" jdbcType="VARCHAR"/>
+        <result column="duration_ms" property="durationMs" jdbcType="INTEGER"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="systemOperationLogDO.id">
+        INSERT INTO t_sys_operation_log (user_id, username, module, operation, method, params,
+                                         result, ip_address, user_agent, status, error_msg, duration_ms)
+        VALUES (#{systemOperationLogDO.userId}, #{systemOperationLogDO.username},
+                #{systemOperationLogDO.module}, #{systemOperationLogDO.operation},
+                #{systemOperationLogDO.method}, #{systemOperationLogDO.params},
+                #{systemOperationLogDO.result}, #{systemOperationLogDO.ipAddress},
+                #{systemOperationLogDO.userAgent}, #{systemOperationLogDO.status},
+                #{systemOperationLogDO.errorMsg}, #{systemOperationLogDO.durationMs})
+    </insert>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_sys_operation_log
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_sys_operation_log
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_sys_operation_log
+        WHERE user_id = #{userId}
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectByModule" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_sys_operation_log
+        WHERE module = #{module}
+        ORDER BY id DESC
+    </select>
+
+    <delete id="delete">
+        DELETE FROM t_sys_operation_log
+        WHERE id = #{id}
+    </delete>
+</mapper>

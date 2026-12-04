@@ -21,6 +21,7 @@ import java.util.List;
 @Service
 @Transactional
 public class UserLlmUsageServiceImpl implements IUserLlmUsageService {
+
     @Autowired
     private UserLlmUsageMapper userLlmUsageMapper;
 
@@ -69,12 +70,14 @@ public class UserLlmUsageServiceImpl implements IUserLlmUsageService {
     @Override
     public UserLlmUsageStatsBO getUsageStats() {
         UserLlmUsageStatsBO stats = new UserLlmUsageStatsBO();
+
         stats.setTotalUsers(userLlmUsageMapper.selectTotalUsers());
         stats.setTotalCalls(userLlmUsageMapper.selectTotalCalls());
         stats.setTotalTokens(userLlmUsageMapper.selectTotalTokens());
         stats.setTotalDurationMs(userLlmUsageMapper.selectTotalDurationMs());
         stats.setSuccessCalls(userLlmUsageMapper.selectSuccessCalls());
         stats.setFailCalls(userLlmUsageMapper.selectFailCalls());
+
         Long totalCalls = stats.getTotalCalls();
         if (totalCalls != null && totalCalls > 0) {
             stats.setSuccessRate((double) stats.getSuccessCalls() / totalCalls * 100);
@@ -85,6 +88,7 @@ public class UserLlmUsageServiceImpl implements IUserLlmUsageService {
             stats.setAvgDurationMs(0.0);
             stats.setAvgTokensPerCall(0.0);
         }
+
         stats.setChatCalls(userLlmUsageMapper.selectKindCalls("chat"));
         stats.setChatTokens(userLlmUsageMapper.selectKindTokens("chat"));
         stats.setImageCalls(userLlmUsageMapper.selectKindCalls("image"));
@@ -93,10 +97,12 @@ public class UserLlmUsageServiceImpl implements IUserLlmUsageService {
         stats.setAudioTokens(userLlmUsageMapper.selectKindTokens("audio"));
         stats.setVideoCalls(userLlmUsageMapper.selectKindCalls("video"));
         stats.setVideoTokens(userLlmUsageMapper.selectKindTokens("video"));
+
         stats.setProviderStats(userLlmUsageMapper.selectProviderStats());
         stats.setModelStats(userLlmUsageMapper.selectModelStats());
         stats.setDailyStats(userLlmUsageMapper.selectDailyStats());
         stats.setHourlyStats(userLlmUsageMapper.selectHourlyStats());
+
         return stats;
     }
 }

@@ -19,7 +19,10 @@ import ServiceTenantPanel from "../pages/ServiceTenantPanel";
 import ServiceUsagePanel from "../pages/ServiceUsagePanel";
 import ServiceIntegralPanel from "../pages/ServiceIntegralPanel";
 import ServiceMemberPanel from "../pages/ServiceMemberPanel";
-import ServiceCostRecordPanel from "../pages/ServiceCostRecordPanel";
+import SystemOperationLogPanel from "../pages/SystemOperationLogPanel";
+import ServiceIntegralRechargeRecordPanel from "../pages/ServiceIntegralRechargeRecordPanel";
+import ServiceMemberRechargeRecordPanel from "../pages/ServiceMemberRechargeRecordPanel";
+import ServiceModelCallRecordPanel from "../pages/ServiceModelCallRecordPanel";
 export const DEFAULT_MENU_ID = "welcome";
 export const MENU_COMPONENTS: Record<string, ComponentType> = {
   welcome: WelcomePanel,
@@ -36,11 +39,14 @@ export const MENU_COMPONENTS: Record<string, ComponentType> = {
   "system:economy:exchange-rate:list": SystemExchangeRatePanel,
   "system:economy:model-billing:list": SystemModelBillingPanel,
   "system:economy:credit-rate:list": SystemCreditRatePanel,
+  "system:operation-log:list": SystemOperationLogPanel,
   "business:user:list": ServiceUserPanel,
   "business:app:list": ServiceAppPanel,
   "business:tenant:list": ServiceTenantPanel,
   "business:usage:list": ServiceUsagePanel,
   "business:integral:list": ServiceIntegralPanel,
   "business:member:list": ServiceMemberPanel,
-  "business:cost-record:list": ServiceCostRecordPanel,
+  "business:recharge:member-recharge:list": ServiceMemberRechargeRecordPanel,
+  "business:recharge:integral-recharge:list": ServiceIntegralRechargeRecordPanel,
+  "business:call-record:list": ServiceModelCallRecordPanel,
 };

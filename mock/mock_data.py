@@ -66,6 +66,15 @@ def get_user_tenant_map(cursor) -> dict:
     return result
 
 
+def table_exists(cursor, table_name: str) -> bool:
+    """Check if table exists in current database."""
+    cursor.execute("""
+        SELECT COUNT(*) FROM information_schema.tables 
+        WHERE table_schema = DATABASE() AND table_name = %s
+    """, (table_name,))
+    return cursor.fetchone()[0] > 0
+
+
 # basenest-service database mocks
 def mock_user_info(conn: pymysql.Connection, count: int = 50) -> None:
     """Insert mock user data. About 70% with tenant, 30% without tenant."""
@@ -368,34 +377,208 @@ def mock_app_info(conn: pymysql.Connection) -> None:
     print(f"Mocked {len(apps)} apps in t_app_info")
 
 
-def mock_user_model_cost_record(conn: pymysql.Connection, count: int = 100) -> None:
-    """Insert mock cost records."""
+def mock_user_member_recharge_record(conn: pymysql.Connection, count: int = 50) -> None:
+    """Insert mock member recharge records."""
     cursor = conn.cursor()
+    
+    # Check if table exists
+    if not table_exists(cursor, 't_user_member_recharge_record'):
+        print("Table t_user_member_recharge_record does not exist, skipping...")
+        cursor.close()
+        return
+    
     # Get user-tenant mapping from relation table
     user_tenant_map = get_user_tenant_map(cursor)
     user_ids = list(user_tenant_map.keys()) if user_tenant_map else [1]
     
-    modalities = ["chat", "image", "video", "audio"]
-    vendors = list(range(1, 48))  # Vendor IDs 1-47
+    member_types = ["monthly", "quarterly", "yearly", "weekly"]
+    payment_methods = ["stripe", "paypal", "alipay", "wechat", "bank_transfer"]
+    
     for i in range(count):
-        record_no = f"COST-{datetime.now().strftime('%Y%m%d')}-{i+1:06d}"
+        record_no = f"MRC-{datetime.now().strftime('%Y%m%d')}-{i+1:06d}"
         user_id = random.choice(user_ids)
         tenant_id = user_tenant_map.get(user_id, 0)
-        vendor_id = random.choice(vendors)
-        model_id = random.randint(1, 42)
-        modality = random.choice(modalities)
+        member_type = random.choice(member_types)
+        duration_days = {"weekly": 7, "monthly": 30, "quarterly": 90, "yearly": 365}[member_type]
+        amount = {"weekly": 2.99, "monthly": 9.99, "quarterly": 24.99, "yearly": 99.99}[member_type]
+        payment_method = random.choice(payment_methods)
+        transaction_id = f"txn_{random.randint(100000, 999999)}"
+        status = random.choice([1, 1, 1, 0, 2])  # 60% success, 20% pending, 20% failed
+        
         cursor.execute(
             """
-            INSERT INTO t_user_model_cost_record 
-            (record_no, user_id, tenant_id, vendor_id, model_id, modality, status)
-            VALUES (%s, %s, %s, %s, %s, %s, 1)
-            ON DUPLICATE KEY UPDATE status=1
+            INSERT INTO t_user_member_recharge_record 
+            (record_no, user_id, tenant_id, member_type, duration_days, amount, currency,
+             payment_method, transaction_id, status, is_deleted, create_time)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 0, %s)
+            ON DUPLICATE KEY UPDATE status=VALUES(status)
             """,
-            (record_no, user_id, tenant_id, vendor_id, model_id, modality),
+            (
+                record_no,
+                user_id,
+                tenant_id,
+                member_type,
+                duration_days,
+                amount,
+                "USD",
+                payment_method,
+                transaction_id,
+                status,
+                random_date(180),
+            ),
         )
     conn.commit()
     cursor.close()
-    print(f"Mocked {count} cost records in t_user_model_cost_record")
+    print(f"Mocked {count} member recharge records in t_user_member_recharge_record")
+
+
+def mock_user_integral_recharge_record(conn: pymysql.Connection, count: int = 80) -> None:
+    """Insert mock integral recharge records."""
+    cursor = conn.cursor()
+    
+    # Check if table exists
+    if not table_exists(cursor, 't_user_integral_recharge_record'):
+        print("Table t_user_integral_recharge_record does not exist, skipping...")
+        cursor.close()
+        return
+    
+    # Get user-tenant mapping from relation table
+    user_tenant_map = get_user_tenant_map(cursor)
+    user_ids = list(user_tenant_map.keys()) if user_tenant_map else [1]
+    
+    payment_methods = ["stripe", "paypal", "alipay", "wechat", "bank_transfer"]
+    integral_packages = [100, 500, 1000, 5000, 10000, 50000]
+    price_per_100 = 1.0  # $1 per 100 credits
+    
+    for i in range(count):
+        record_no = f"IRC-{datetime.now().strftime('%Y%m%d')}-{i+1:06d}"
+        user_id = random.choice(user_ids)
+        tenant_id = user_tenant_map.get(user_id, 0)
+        integral = random.choice(integral_packages)
+        amount = round(integral / 100 * price_per_100, 2)
+        payment_method = random.choice(payment_methods)
+        transaction_id = f"txn_{random.randint(100000, 999999)}"
+        status = random.choice([1, 1, 1, 0, 2])  # 60% success, 20% pending, 20% failed
+        
+        cursor.execute(
+            """
+            INSERT INTO t_user_integral_recharge_record 
+            (record_no, user_id, tenant_id, integral, amount, currency,
+             payment_method, transaction_id, status, is_deleted, create_time)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 0, %s)
+            ON DUPLICATE KEY UPDATE status=VALUES(status)
+            """,
+            (
+                record_no,
+                user_id,
+                tenant_id,
+                integral,
+                amount,
+                "USD",
+                payment_method,
+                transaction_id,
+                status,
+                random_date(180),
+            ),
+        )
+    conn.commit()
+    cursor.close()
+    print(f"Mocked {count} integral recharge records in t_user_integral_recharge_record")
+
+
+def mock_service_model_call_record(conn: pymysql.Connection, count: int = 150) -> None:
+    """Insert mock model call records."""
+    cursor = conn.cursor()
+    
+    # Check if table exists
+    if not table_exists(cursor, 't_service_model_call_record'):
+        print("Table t_service_model_call_record does not exist, skipping...")
+        cursor.close()
+        return
+    
+    # Get user-tenant mapping from relation table
+    user_tenant_map = get_user_tenant_map(cursor)
+    user_ids = list(user_tenant_map.keys()) if user_tenant_map else [1]
+    
+    # Get app ids
+    cursor.execute("SELECT id FROM t_app_info WHERE is_deleted = 0")
+    app_ids = [row[0] for row in cursor.fetchall()]
+    default_app_id = app_ids[0] if app_ids else 1
+    
+    # Model configurations: modality -> billing_unit -> price range
+    model_configs = {
+        "chat": {"unit": "k_token", "min_price": 0.0001, "max_price": 0.015, "usage_range": (1, 100)},
+        "image": {"unit": "image", "min_price": 0.01, "max_price": 0.08, "usage_range": (1, 10)},
+        "video": {"unit": "second", "min_price": 0.05, "max_price": 0.4, "usage_range": (5, 60)},
+        "audio": {"unit": "second", "min_price": 0.0001, "max_price": 0.0005, "usage_range": (10, 300)},
+    }
+    
+    # Vendor and model mapping (simplified)
+    vendor_models = {
+        1: [1, 2],      # OpenAI: gpt-4o, o1
+        2: [3, 4],      # Anthropic: claude-sonnet-4, claude-opus-4
+        3: [5],         # Google: gemini-2.5-pro
+        4: [6, 7],      # DeepSeek: deepseek-chat, deepseek-reasoner
+        15: [11],       # Alibaba: qwen-max
+        23: [15, 16],   # Seedance: seedance-2-0, seedance-2-0-fast
+        24: [17, 18],   # Wan: wan2.6-i2v, wan2.2-i2v-plus
+        26: [20, 21],   # Veo: veo-3-1, veo-3-1-fast
+        34: [29],       # Seedream: seedream-4-0
+        35: [30],       # WanImage: wan-image
+        40: [35],       # QwenTts: qwen-tts
+    }
+    
+    for i in range(count):
+        user_id = random.choice(user_ids)
+        tenant_id = user_tenant_map.get(user_id, 0)
+        
+        # Random modality
+        modality = random.choice(list(model_configs.keys()))
+        config = model_configs[modality]
+        
+        # Random vendor and model
+        vendor_id = random.choice(list(vendor_models.keys()))
+        model_id = random.choice(vendor_models[vendor_id])
+        
+        # Random usage
+        usage_value = random.randint(*config["usage_range"])
+        unit_price = round(random.uniform(config["min_price"], config["max_price"]), 8)
+        total_cost = round(usage_value * unit_price, 8)
+        credit_cost = usage_value  # 1:1 credit ratio
+        
+        application_id = random.choice(app_ids) if app_ids else default_app_id
+        success = random.choice([1, 1, 1, 1, 0])  # 80% success rate
+        request_id = f"req-{random.randint(100000, 999999)}"
+        call_time = random_date(90)
+        
+        cursor.execute(
+            """
+            INSERT INTO t_service_model_call_record 
+            (user_id, tenant_id, application_id, vendor_id, model_id, modality,
+             billing_unit, usage_value, unit_price_usd, total_cost_usd, credit_cost,
+             success, request_id, call_time, status, is_deleted)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 1, 0)
+            """,
+            (
+                user_id,
+                tenant_id,
+                application_id,
+                vendor_id,
+                model_id,
+                modality,
+                config["unit"],
+                usage_value,
+                unit_price,
+                total_cost,
+                credit_cost,
+                success,
+                request_id,
+                call_time,
+            ),
+        )
+    conn.commit()
+    cursor.close()
+    print(f"Mocked {count} model call records in t_service_model_call_record")
 
 
 # basenest-system database mocks
@@ -487,6 +670,79 @@ def mock_system_user_login(conn: pymysql.Connection, count: int = 100) -> None:
     print(f"Mocked {count} login records in t_sys_user_login")
 
 
+def mock_system_operation_log(conn: pymysql.Connection, count: int = 200) -> None:
+    """Insert mock operation logs."""
+    cursor = conn.cursor()
+    
+    # Check if table exists
+    if not table_exists(cursor, 't_sys_operation_log'):
+        print("Table t_sys_operation_log does not exist, skipping...")
+        cursor.close()
+        return
+    
+    cursor.execute("SELECT id, username FROM t_sys_user WHERE is_deleted = 0")
+    users = cursor.fetchall()
+    if not users:
+        users = [(1, "admin")]
+    
+    modules = ["system", "user", "role", "menu", "permission", "dept", "job", "vendor", "economy", "business"]
+    operations = ["create", "update", "delete", "query", "export", "import", "login", "logout"]
+    methods = [
+        "com.basenest.core.controller.system.SystemUserController.create",
+        "com.basenest.core.controller.system.SystemUserController.update",
+        "com.basenest.core.controller.system.SystemRoleController.delete",
+        "com.basenest.core.controller.system.SystemMenuController.update",
+        "com.basenest.core.controller.user.UserInfoController.create",
+        "com.basenest.core.controller.user.UserInfoController.update",
+        "com.basenest.core.controller.app.AppInfoController.delete",
+        "com.basenest.core.controller.system.SystemDeptController.create",
+    ]
+    
+    for _ in range(count):
+        user_id, username = random.choice(users)
+        module = random.choice(modules)
+        operation = random.choice(operations)
+        method = random.choice(methods)
+        params = f'{{"id": {random.randint(1, 100)}, "name": "test_{random.randint(1000, 9999)}"}}'
+        result = '{"code": 200, "message": "success"}' if random.random() > 0.1 else '{"code": 500, "message": "error"}'
+        ip_address = f"192.168.1.{random.randint(1, 255)}"
+        user_agent = random.choice([
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
+        ])
+        status = 1 if '"code": 200' in result else 0
+        error_msg = None if status == 1 else "Internal server error"
+        duration_ms = random.randint(10, 5000)
+        
+        cursor.execute(
+            """
+            INSERT INTO t_sys_operation_log 
+            (user_id, username, module, operation, method, params, result,
+             ip_address, user_agent, status, error_msg, duration_ms, create_time)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """,
+            (
+                user_id,
+                username,
+                module,
+                operation,
+                method,
+                params,
+                result,
+                ip_address,
+                user_agent,
+                status,
+                error_msg,
+                duration_ms,
+                random_date(30),
+            ),
+        )
+    conn.commit()
+    cursor.close()
+    print(f"Mocked {count} operation logs in t_sys_operation_log")
+
+
 # Main execution
 def main() -> None:
     """Run all mock data generators."""
@@ -505,7 +761,9 @@ def main() -> None:
         mock_user_llm_usage(service_conn, count=200)
         mock_user_llm_integral(service_conn)
         mock_user_member(service_conn)
-        mock_user_model_cost_record(service_conn, count=100)
+        mock_user_member_recharge_record(service_conn, count=50)
+        mock_user_integral_recharge_record(service_conn, count=80)
+        mock_service_model_call_record(service_conn, count=150)
     finally:
         service_conn.close()
     
@@ -516,6 +774,7 @@ def main() -> None:
         mock_system_user(system_conn, count=20)
         mock_system_user_role(system_conn)
         mock_system_user_login(system_conn, count=100)
+        mock_system_operation_log(system_conn, count=200)
     finally:
         system_conn.close()
     

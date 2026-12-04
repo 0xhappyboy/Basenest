@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.basenest.core.dao.mapper.user.UserModelCallRecordMapper">
+
+    <resultMap id="BaseResultMap" type="com.basenest.core.dao.dos.user.UserModelCallRecordDO">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="user_id" property="userId" jdbcType="BIGINT"/>
+        <result column="tenant_id" property="tenantId" jdbcType="BIGINT"/>
+        <result column="application_id" property="applicationId" jdbcType="BIGINT"/>
+        <result column="vendor_id" property="vendorId" jdbcType="BIGINT"/>
+        <result column="model_id" property="modelId" jdbcType="BIGINT"/>
+        <result column="modality" property="modality" jdbcType="VARCHAR"/>
+        <result column="billing_unit" property="billingUnit" jdbcType="VARCHAR"/>
+        <result column="usage_value" property="usageValue" jdbcType="BIGINT"/>
+        <result column="unit_price_usd" property="unitPriceUsd" jdbcType="DECIMAL"/>
+        <result column="total_cost_usd" property="totalCostUsd" jdbcType="DECIMAL"/>
+        <result column="credit_cost" property="creditCost" jdbcType="BIGINT"/>
+        <result column="success" property="success" jdbcType="TINYINT"/>
+        <result column="request_id" property="requestId" jdbcType="VARCHAR"/>
+        <result column="call_time" property="callTime" jdbcType="TIMESTAMP"/>
+        <result column="status" property="status" jdbcType="TINYINT"/>
+        <result column="is_deleted" property="isDeleted" jdbcType="TINYINT"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="userModelCallRecordDO.id">
+        INSERT INTO t_service_model_call_record (user_id, tenant_id, application_id, vendor_id, model_id,
+                                                 modality, billing_unit, usage_value, unit_price_usd,
+                                                 total_cost_usd, credit_cost, success, request_id,
+                                                 call_time, status, is_deleted)
+        VALUES (#{userModelCallRecordDO.userId}, #{userModelCallRecordDO.tenantId},
+                #{userModelCallRecordDO.applicationId}, #{userModelCallRecordDO.vendorId},
+                #{userModelCallRecordDO.modelId}, #{userModelCallRecordDO.modality},
+                #{userModelCallRecordDO.billingUnit}, #{userModelCallRecordDO.usageValue},
+                #{userModelCallRecordDO.unitPriceUsd}, #{userModelCallRecordDO.totalCostUsd},
+                #{userModelCallRecordDO.creditCost}, #{userModelCallRecordDO.success},
+                #{userModelCallRecordDO.requestId}, #{userModelCallRecordDO.callTime},
+                #{userModelCallRecordDO.status}, #{userModelCallRecordDO.isDeleted})
+    </insert>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_service_model_call_record
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_service_model_call_record
+        WHERE is_deleted = 0
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_service_model_call_record
+        WHERE user_id = #{userId}
+          AND is_deleted = 0
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectByApplicationId" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_service_model_call_record
+        WHERE application_id = #{applicationId}
+          AND is_deleted = 0
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectByModelId" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_service_model_call_record
+        WHERE model_id = #{modelId}
+          AND is_deleted = 0
+        ORDER BY id DESC
+    </select>
+
+    <update id="update">
+        UPDATE t_service_model_call_record
+        SET user_id        = #{userModelCallRecordDO.userId},
+            tenant_id      = #{userModelCallRecordDO.tenantId},
+            application_id = #{userModelCallRecordDO.applicationId},
+            vendor_id      = #{userModelCallRecordDO.vendorId},
+            model_id       = #{userModelCallRecordDO.modelId},
+            modality       = #{userModelCallRecordDO.modality},
+            billing_unit   = #{userModelCallRecordDO.billingUnit},
+            usage_value    = #{userModelCallRecordDO.usageValue},
+            unit_price_usd = #{userModelCallRecordDO.unitPriceUsd},
+            total_cost_usd = #{userModelCallRecordDO.totalCostUsd},
+            credit_cost    = #{userModelCallRecordDO.creditCost},
+            success        = #{userModelCallRecordDO.success},
+            request_id     = #{userModelCallRecordDO.requestId},
+            call_time      = #{userModelCallRecordDO.callTime},
+            status         = #{userModelCallRecordDO.status}
+        WHERE id = #{userModelCallRecordDO.id}
+          AND is_deleted = 0
+    </update>
+
+    <update id="delete">
+        UPDATE t_service_model_call_record
+        SET is_deleted = 1
+        WHERE id = #{id}
+    </update>
+</mapper>
