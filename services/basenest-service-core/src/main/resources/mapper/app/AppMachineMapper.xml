@@ -7,7 +7,6 @@
         <id column="id" property="id" jdbcType="BIGINT"/>
         <result column="app_id" property="appId" jdbcType="BIGINT"/>
         <result column="user_id" property="userId" jdbcType="BIGINT"/>
-        <result column="tenant_id" property="tenantId" jdbcType="BIGINT"/>
         <result column="machine_key" property="machineKey" jdbcType="VARCHAR"/>
         <result column="machine_name" property="machineName" jdbcType="VARCHAR"/>
         <result column="os_name" property="osName" jdbcType="VARCHAR"/>
@@ -43,14 +42,14 @@
     </resultMap>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="appMachineDO.id">
-        INSERT INTO t_app_machine (app_id, user_id, tenant_id, machine_key, machine_name,
+        INSERT INTO t_app_machine (app_id, user_id, machine_key, machine_name,
                                    os_name, os_version, os_arch, kernel_version,
                                    cpu_model, cpu_cores, cpu_freq_mhz, memory_total, disk_total, disk_free,
                                    gpu_model, screen_resolution, screen_scale,
                                    hostname, mac_address, ip_local, ip_public, timezone, language,
                                    app_version, runtime_version, install_path, is_virtual, extra_json,
                                    first_seen_time, last_seen_time, status, is_deleted)
-        VALUES (#{appMachineDO.appId}, #{appMachineDO.userId}, #{appMachineDO.tenantId},
+        VALUES (#{appMachineDO.appId}, #{appMachineDO.userId},
                 #{appMachineDO.machineKey}, #{appMachineDO.machineName},
                 #{appMachineDO.osName}, #{appMachineDO.osVersion}, #{appMachineDO.osArch},
                 #{appMachineDO.kernelVersion},
@@ -99,7 +98,6 @@
     <update id="update">
         UPDATE t_app_machine
         SET user_id           = #{appMachineDO.userId},
-            tenant_id         = #{appMachineDO.tenantId},
             machine_name      = #{appMachineDO.machineName},
             os_name           = #{appMachineDO.osName},
             os_version        = #{appMachineDO.osVersion},

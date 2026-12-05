@@ -7,7 +7,6 @@
         <id column="id" property="id" jdbcType="BIGINT"/>
         <result column="record_no" property="recordNo" jdbcType="VARCHAR"/>
         <result column="user_id" property="userId" jdbcType="BIGINT"/>
-        <result column="tenant_id" property="tenantId" jdbcType="BIGINT"/>
         <result column="integral" property="integral" jdbcType="BIGINT"/>
         <result column="amount" property="amount" jdbcType="DECIMAL"/>
         <result column="currency" property="currency" jdbcType="VARCHAR"/>
@@ -20,10 +19,11 @@
     </resultMap>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="userIntegralRechargeRecordDO.id">
-        INSERT INTO t_user_integral_recharge_record (record_no, user_id, tenant_id, integral,
-                                                     amount, currency, payment_method, transaction_id, status, is_deleted)
+        INSERT INTO t_user_integral_recharge_record (record_no, user_id, integral,
+                                                     amount, currency, payment_method, transaction_id, status,
+                                                     is_deleted)
         VALUES (#{userIntegralRechargeRecordDO.recordNo}, #{userIntegralRechargeRecordDO.userId},
-                #{userIntegralRechargeRecordDO.tenantId}, #{userIntegralRechargeRecordDO.integral},
+                #{userIntegralRechargeRecordDO.integral},
                 #{userIntegralRechargeRecordDO.amount}, #{userIntegralRechargeRecordDO.currency},
                 #{userIntegralRechargeRecordDO.paymentMethod}, #{userIntegralRechargeRecordDO.transactionId},
                 #{userIntegralRechargeRecordDO.status}, #{userIntegralRechargeRecordDO.isDeleted})
@@ -51,19 +51,10 @@
         ORDER BY id DESC
     </select>
 
-    <select id="selectByTenantId" resultMap="BaseResultMap">
-        SELECT *
-        FROM t_user_integral_recharge_record
-        WHERE tenant_id = #{tenantId}
-          AND is_deleted = 0
-        ORDER BY id DESC
-    </select>
-
     <update id="update">
         UPDATE t_user_integral_recharge_record
         SET record_no      = #{userIntegralRechargeRecordDO.recordNo},
             user_id        = #{userIntegralRechargeRecordDO.userId},
-            tenant_id      = #{userIntegralRechargeRecordDO.tenantId},
             integral       = #{userIntegralRechargeRecordDO.integral},
             amount         = #{userIntegralRechargeRecordDO.amount},
             currency       = #{userIntegralRechargeRecordDO.currency},

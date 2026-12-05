@@ -32,9 +32,6 @@ import java.util.Map;
 @Transactional
 public class UserAuthServiceImpl implements IUserAuthService {
 
-    private static final long SYSTEM_TENANT_ID = 0L;
-    private static final long NO_TENANT_ID = 0L;
-
     @Autowired
     private UserInfoMapper userInfoMapper;
     @Autowired
@@ -64,9 +61,9 @@ public class UserAuthServiceImpl implements IUserAuthService {
         if (user.getStatus() == null || user.getStatus() != 1) {
             throw new IllegalStateException("user is disabled");
         }
-        String role = "TENANT_USER";
+        String role = "USER";
         List<UserRoleRelationDO> relations =
-                userRoleRelationMapper.selectByTenantAndUser(SYSTEM_TENANT_ID, user.getId());
+                userRoleRelationMapper.selectByUserId(user.getId());
         if (relations != null && !relations.isEmpty()) {
             UserRoleInfoDO roleInfo = userRoleInfoMapper.selectById(relations.get(0).getRoleId());
             if (roleInfo != null) {
@@ -77,11 +74,10 @@ public class UserAuthServiceImpl implements IUserAuthService {
         user.setLastLoginTime(LocalDateTime.now());
         user.setLastLoginIp(clientIp);
         userInfoMapper.update(user);
-        String token = JwtUtil.issueToken(user.getId(), user.getUsername(), NO_TENANT_ID, role);
+        String token = JwtUtil.issueToken(user.getId(), user.getUsername(), role);
         Map<String, Object> resp = new HashMap<>();
         resp.put("token", token);
         resp.put("user", user);
-        resp.put("tenant_id", NO_TENANT_ID);
         resp.put("role", role);
         return resp;
     }
@@ -101,12 +97,11 @@ public class UserAuthServiceImpl implements IUserAuthService {
         user.setIsDeleted(0);
         userInfoMapper.insert(user);
 
-        UserRoleInfoDO role = userRoleInfoMapper.selectByTenantAndCode(SYSTEM_TENANT_ID, "TENANT_USER");
+        UserRoleInfoDO role = userRoleInfoMapper.selectByCode("USER");
         if (role == null) {
-            throw new IllegalStateException("default role TENANT_USER not found");
+            throw new IllegalStateException("default role USER not found");
         }
         UserRoleRelationDO relation = new UserRoleRelationDO();
-        relation.setTenantId(SYSTEM_TENANT_ID);
         relation.setUserId(user.getId());
         relation.setRoleId(role.getId());
         relation.setStatus(1);
@@ -115,7 +110,7 @@ public class UserAuthServiceImpl implements IUserAuthService {
         Map<String, Object> resp = new HashMap<>();
         resp.put("id", user.getId());
         resp.put("username", user.getUsername());
-        resp.put("role", "TENANT_USER");
+        resp.put("role", "USER");
         return resp;
     }
 

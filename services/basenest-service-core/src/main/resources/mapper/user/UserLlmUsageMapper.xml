@@ -6,7 +6,6 @@
     <resultMap id="BaseResultMap" type="com.basenest.core.dao.dos.user.UserLlmUsageDO">
         <id column="id" property="id" jdbcType="BIGINT"/>
         <result column="user_id" property="userId" jdbcType="BIGINT"/>
-        <result column="tenant_id" property="tenantId" jdbcType="BIGINT"/>
         <result column="application_id" property="applicationId" jdbcType="BIGINT"/>
         <result column="kind" property="kind" jdbcType="VARCHAR"/>
         <result column="provider_code" property="providerCode" jdbcType="VARCHAR"/>
@@ -28,11 +27,6 @@
         <result column="user_status" property="userStatus" jdbcType="TINYINT"/>
         <result column="user_create_time" property="userCreateTime" jdbcType="TIMESTAMP"/>
         <result column="last_login_time" property="lastLoginTime" jdbcType="TIMESTAMP"/>
-        <result column="tenant_id" property="tenantId" jdbcType="BIGINT"/>
-        <result column="tenant_name" property="tenantName" jdbcType="VARCHAR"/>
-        <result column="tenant_name_en" property="tenantNameEn" jdbcType="VARCHAR"/>
-        <result column="tenant_code" property="tenantCode" jdbcType="VARCHAR"/>
-        <result column="tenant_status" property="tenantStatus" jdbcType="TINYINT"/>
         <result column="application_id" property="applicationId" jdbcType="BIGINT"/>
         <result column="app_name" property="appName" jdbcType="VARCHAR"/>
         <result column="app_name_en" property="appNameEn" jdbcType="VARCHAR"/>
@@ -95,9 +89,9 @@
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="userLlmUsageDO.id">
-        INSERT INTO t_user_llm_usage (user_id, tenant_id, application_id, kind, provider_code, model_id, tokens, usage_type,
+        INSERT INTO t_user_llm_usage (user_id, application_id, kind, provider_code, model_id, tokens, usage_type,
                                       duration_ms, success, request_id, created_at)
-        VALUES (#{userLlmUsageDO.userId}, #{userLlmUsageDO.tenantId}, #{userLlmUsageDO.applicationId}, #{userLlmUsageDO.kind},
+        VALUES (#{userLlmUsageDO.userId}, #{userLlmUsageDO.applicationId}, #{userLlmUsageDO.kind},
                 #{userLlmUsageDO.providerCode}, #{userLlmUsageDO.modelId}, #{userLlmUsageDO.tokens},
                 #{userLlmUsageDO.usageType}, #{userLlmUsageDO.durationMs}, #{userLlmUsageDO.success},
                 #{userLlmUsageDO.requestId}, #{userLlmUsageDO.createdAt})
@@ -113,13 +107,6 @@
         SELECT *
         FROM t_user_llm_usage
         WHERE user_id = #{userId}
-        ORDER BY created_at DESC
-    </select>
-
-    <select id="selectByTenantId" resultMap="BaseResultMap">
-        SELECT *
-        FROM t_user_llm_usage
-        WHERE tenant_id = #{tenantId}
         ORDER BY created_at DESC
     </select>
 
@@ -139,11 +126,6 @@
         u.status AS user_status,
         u.create_time AS user_create_time,
         u.last_login_time,
-        t.id AS tenant_id,
-        t.name AS tenant_name,
-        t.name_en AS tenant_name_en,
-        t.code AS tenant_code,
-        t.status AS tenant_status,
         a.id AS application_id,
         a.name AS app_name,
         a.name_en AS app_name_en,
@@ -168,15 +150,14 @@
         AVG(ul.duration_ms) AS avg_duration_ms
         FROM t_user_llm_usage ul
         LEFT JOIN t_user_info u ON ul.user_id = u.id AND u.is_deleted = 0
-        LEFT JOIN t_tenant_info t ON ul.tenant_id = t.id AND t.is_deleted = 0
         LEFT JOIN t_app_info a ON ul.application_id = a.id AND a.is_deleted = 0
         <where>
             <if test="keyword != null and keyword != ''">
                 AND (
                 u.username LIKE CONCAT('%', #{keyword}, '%')
                 OR u.nickname LIKE CONCAT('%', #{keyword}, '%')
-                OR t.name LIKE CONCAT('%', #{keyword}, '%')
-                OR t.name_en LIKE CONCAT('%', #{keyword}, '%')
+                OR a.name LIKE CONCAT('%', #{keyword}, '%')
+                OR a.name_en LIKE CONCAT('%', #{keyword}, '%')
                 OR ul.provider_code LIKE CONCAT('%', #{keyword}, '%')
                 OR ul.model_id LIKE CONCAT('%', #{keyword}, '%')
                 )
@@ -188,24 +169,23 @@
                 AND ul.success = #{success}
             </if>
         </where>
-        GROUP BY u.id, t.id, a.id
+        GROUP BY u.id, a.id
         ORDER BY total_calls DESC
         LIMIT #{offset}, #{limit}
     </select>
 
     <select id="selectUsageDetailCount" resultType="java.lang.Long">
-        SELECT COUNT(DISTINCT CONCAT(ul.user_id, '-', IFNULL(ul.tenant_id, 0), '-', IFNULL(ul.application_id, 0)))
+        SELECT COUNT(DISTINCT CONCAT(ul.user_id, '-', IFNULL(ul.application_id, 0)))
         FROM t_user_llm_usage ul
         LEFT JOIN t_user_info u ON ul.user_id = u.id AND u.is_deleted = 0
-        LEFT JOIN t_tenant_info t ON ul.tenant_id = t.id AND t.is_deleted = 0
         LEFT JOIN t_app_info a ON ul.application_id = a.id AND a.is_deleted = 0
         <where>
             <if test="keyword != null and keyword != ''">
                 AND (
                 u.username LIKE CONCAT('%', #{keyword}, '%')
                 OR u.nickname LIKE CONCAT('%', #{keyword}, '%')
-                OR t.name LIKE CONCAT('%', #{keyword}, '%')
-                OR t.name_en LIKE CONCAT('%', #{keyword}, '%')
+                OR a.name LIKE CONCAT('%', #{keyword}, '%')
+                OR a.name_en LIKE CONCAT('%', #{keyword}, '%')
                 OR ul.provider_code LIKE CONCAT('%', #{keyword}, '%')
                 OR ul.model_id LIKE CONCAT('%', #{keyword}, '%')
                 )

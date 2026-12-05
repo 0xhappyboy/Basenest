@@ -15,8 +15,6 @@ public interface IUserLlmUsageService {
 
     List<UserLlmUsageDO> getUsagesByUserId(Long userId);
 
-    List<UserLlmUsageDO> getUsagesByTenantId(Long tenantId);
-
     boolean deleteUsage(Long id);
 
     List<UserLlmUsageDetailBO> getUsageDetailList(String keyword, String kind, Integer success, int page, int pageSize);

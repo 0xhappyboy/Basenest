@@ -19,8 +19,7 @@ public interface UserRoleRelationMapper {
 
     UserRoleRelationDO selectById(@Param("id") Long id);
 
-    List<UserRoleRelationDO> selectByTenantAndUser(@Param("tenantId") Long tenantId,
-                                                   @Param("userId") Long userId);
+    List<UserRoleRelationDO> selectByUserId(@Param("userId") Long userId);
 
     int update(@Param("userRoleRelationDO") UserRoleRelationDO userRoleRelation);
 

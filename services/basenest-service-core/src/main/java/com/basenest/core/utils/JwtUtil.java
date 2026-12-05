@@ -63,13 +63,12 @@ public final class JwtUtil {
         return key;
     }
 
-    public static String issueToken(Long userId, String username, Long tenantId, String role) {
+    public static String issueToken(Long userId, String username, String role) {
         long now = System.currentTimeMillis();
         long exp = now + expireDays * 24 * 60 * 60 * 1000;
         return Jwts.builder()
                 .setSubject(String.valueOf(userId))
                 .claim("username", username)
-                .claim("tenant_id", tenantId)
                 .claim("role", role)
                 .setIssuedAt(new Date(now))
                 .setExpiration(new Date(exp))
@@ -83,8 +82,6 @@ public final class JwtUtil {
         JwtClaims claims = new JwtClaims();
         claims.setSub(c.getSubject());
         claims.setUsername(c.get("username", String.class));
-        Object tenant = c.get("tenant_id");
-        claims.setTenantId(tenant == null ? 0L : ((Number) tenant).longValue());
         claims.setRole(c.get("role", String.class));
         claims.setIat(c.getIssuedAt() == null ? null : c.getIssuedAt().getTime());
         claims.setExp(c.getExpiration() == null ? null : c.getExpiration().getTime());

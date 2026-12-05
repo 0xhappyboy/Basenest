@@ -35,13 +35,13 @@ public class UserRoleInfoServiceImpl implements IUserRoleInfoService {
     }
 
     @Override
-    public UserRoleInfoDO getRoleByTenantAndCode(Long tenantId, String code) {
-        return userRoleInfoMapper.selectByTenantAndCode(tenantId, code);
+    public UserRoleInfoDO getRoleByCode(String code) {
+        return userRoleInfoMapper.selectByCode(code);
     }
 
     @Override
-    public List<UserRoleInfoDO> getRolesByTenantId(Long tenantId) {
-        return userRoleInfoMapper.selectByTenantId(tenantId);
+    public List<UserRoleInfoDO> getAllRoles() {
+        return userRoleInfoMapper.selectAll();
     }
 
     @Override

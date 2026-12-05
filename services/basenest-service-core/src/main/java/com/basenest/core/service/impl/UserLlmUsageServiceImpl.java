@@ -47,11 +47,6 @@ public class UserLlmUsageServiceImpl implements IUserLlmUsageService {
     }
 
     @Override
-    public List<UserLlmUsageDO> getUsagesByTenantId(Long tenantId) {
-        return userLlmUsageMapper.selectByTenantId(tenantId);
-    }
-
-    @Override
     public boolean deleteUsage(Long id) {
         return userLlmUsageMapper.delete(id) > 0;
     }

@@ -23,8 +23,6 @@ public interface UserIntegralRechargeRecordMapper {
 
     List<UserIntegralRechargeRecordDO> selectByUserId(@Param("userId") Long userId);
 
-    List<UserIntegralRechargeRecordDO> selectByTenantId(@Param("tenantId") Long tenantId);
-
     int update(@Param("userIntegralRechargeRecordDO") UserIntegralRechargeRecordDO userIntegralRechargeRecordDO);
 
     int delete(@Param("id") Long id);

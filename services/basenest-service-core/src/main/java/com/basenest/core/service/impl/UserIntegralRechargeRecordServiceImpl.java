@@ -45,11 +45,6 @@ public class UserIntegralRechargeRecordServiceImpl implements IUserIntegralRecha
     }
 
     @Override
-    public List<UserIntegralRechargeRecordDO> getRecordsByTenantId(Long tenantId) {
-        return userIntegralRechargeRecordMapper.selectByTenantId(tenantId);
-    }
-
-    @Override
     public boolean updateRecord(UserIntegralRechargeRecordDO userIntegralRechargeRecordDO) {
         return userIntegralRechargeRecordMapper.update(userIntegralRechargeRecordDO) > 0;
     }

@@ -28,8 +28,6 @@ public interface UserLlmUsageMapper {
 
     List<UserLlmUsageDO> selectByUserId(@Param("userId") Long userId);
 
-    List<UserLlmUsageDO> selectByTenantId(@Param("tenantId") Long tenantId);
-
     int delete(@Param("id") Long id);
 
     List<UserLlmUsageDetailBO> selectUsageDetailList(@Param("keyword") String keyword,

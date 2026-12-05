@@ -5,7 +5,6 @@
 
     <resultMap id="BaseResultMap" type="com.basenest.core.dao.dos.user.UserRoleInfoDO">
         <id column="id" property="id" jdbcType="BIGINT"/>
-        <result column="tenant_id" property="tenantId" jdbcType="BIGINT"/>
         <result column="name" property="name" jdbcType="VARCHAR"/>
         <result column="name_en" property="nameEn" jdbcType="VARCHAR"/>
         <result column="code" property="code" jdbcType="VARCHAR"/>
@@ -18,8 +17,8 @@
     </resultMap>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="userRoleInfoDO.id">
-        INSERT INTO t_user_role_info (tenant_id, name, name_en, code, description, description_en, is_system, status)
-        VALUES (#{userRoleInfoDO.tenantId}, #{userRoleInfoDO.name}, #{userRoleInfoDO.nameEn}, #{userRoleInfoDO.code},
+        INSERT INTO t_user_role_info (name, name_en, code, description, description_en, is_system, status)
+        VALUES (#{userRoleInfoDO.name}, #{userRoleInfoDO.nameEn}, #{userRoleInfoDO.code},
                 #{userRoleInfoDO.description}, #{userRoleInfoDO.descriptionEn},
                 #{userRoleInfoDO.isSystem}, #{userRoleInfoDO.status})
     </insert>
@@ -30,18 +29,16 @@
         WHERE id = #{id}
     </select>
 
-    <select id="selectByTenantAndCode" resultMap="BaseResultMap">
+    <select id="selectByCode" resultMap="BaseResultMap">
         SELECT *
         FROM t_user_role_info
-        WHERE tenant_id = #{tenantId}
-          AND code = #{code}
+        WHERE code = #{code}
     </select>
 
-    <select id="selectByTenantId" resultMap="BaseResultMap">
+    <select id="selectAll" resultMap="BaseResultMap">
         SELECT *
         FROM t_user_role_info
-        WHERE tenant_id = #{tenantId}
-        ORDER BY id DESC
+        ORDER BY id
     </select>
 
     <update id="update">

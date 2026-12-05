@@ -5,7 +5,6 @@
 
     <resultMap id="BaseResultMap" type="com.basenest.core.dao.dos.user.UserRoleRelationDO">
         <id column="id" property="id" jdbcType="BIGINT"/>
-        <result column="tenant_id" property="tenantId" jdbcType="BIGINT"/>
         <result column="user_id" property="userId" jdbcType="BIGINT"/>
         <result column="role_id" property="roleId" jdbcType="BIGINT"/>
         <result column="status" property="status" jdbcType="TINYINT"/>
@@ -14,8 +13,8 @@
     </resultMap>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="userRoleRelationDO.id">
-        INSERT INTO t_user_role_relation (tenant_id, user_id, role_id, status)
-        VALUES (#{userRoleRelationDO.tenantId}, #{userRoleRelationDO.userId},
+        INSERT INTO t_user_role_relation (user_id, role_id, status)
+        VALUES (#{userRoleRelationDO.userId},
                 #{userRoleRelationDO.roleId}, #{userRoleRelationDO.status})
     </insert>
 
@@ -25,11 +24,10 @@
         WHERE id = #{id}
     </select>
 
-    <select id="selectByTenantAndUser" resultMap="BaseResultMap">
+    <select id="selectByUserId" resultMap="BaseResultMap">
         SELECT *
         FROM t_user_role_relation
-        WHERE tenant_id = #{tenantId}
-          AND user_id = #{userId}
+        WHERE user_id = #{userId}
     </select>
 
     <update id="update">

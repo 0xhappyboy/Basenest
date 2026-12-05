@@ -7,7 +7,6 @@
         <id column="id" property="id" jdbcType="BIGINT"/>
         <result column="record_no" property="recordNo" jdbcType="VARCHAR"/>
         <result column="user_id" property="userId" jdbcType="BIGINT"/>
-        <result column="tenant_id" property="tenantId" jdbcType="BIGINT"/>
         <result column="member_type_id" property="memberTypeId" jdbcType="BIGINT"/>
         <result column="duration_days" property="durationDays" jdbcType="INTEGER"/>
         <result column="amount" property="amount" jdbcType="DECIMAL"/>
@@ -27,23 +26,23 @@
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, record_no, user_id, tenant_id, member_type_id, duration_days,
+        id, record_no, user_id, member_type_id, duration_days,
         amount, currency, payment_method, transaction_id, status, is_deleted,
         create_time, update_time
     </sql>
 
     <sql id="Base_Column_List_With_Member_Type">
-        r.id, r.record_no, r.user_id, r.tenant_id, r.member_type_id, r.duration_days,
+        r.id, r.record_no, r.user_id, r.member_type_id, r.duration_days,
         r.amount, r.currency, r.payment_method, r.transaction_id, r.status, r.is_deleted,
         r.create_time, r.update_time,
         mt.code AS member_type_code, mt.name AS member_type_name, mt.name_en AS member_type_name_en
     </sql>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="userMemberRechargeRecordDO.id">
-        INSERT INTO t_user_member_recharge_record (record_no, user_id, tenant_id, member_type_id, duration_days,
+        INSERT INTO t_user_member_recharge_record (record_no, user_id, member_type_id, duration_days,
                                                    amount, currency, payment_method, transaction_id, status, is_deleted)
         VALUES (#{userMemberRechargeRecordDO.recordNo}, #{userMemberRechargeRecordDO.userId},
-                #{userMemberRechargeRecordDO.tenantId}, #{userMemberRechargeRecordDO.memberTypeId},
+                #{userMemberRechargeRecordDO.memberTypeId},
                 #{userMemberRechargeRecordDO.durationDays}, #{userMemberRechargeRecordDO.amount},
                 #{userMemberRechargeRecordDO.currency}, #{userMemberRechargeRecordDO.paymentMethod},
                 #{userMemberRechargeRecordDO.transactionId}, #{userMemberRechargeRecordDO.status},
@@ -83,8 +82,7 @@
         <include refid="Base_Column_List_With_Member_Type"/>
         FROM t_user_member_recharge_record r
         LEFT JOIN `basenest-system`.t_sys_dict_member_type mt ON r.member_type_id = mt.id AND mt.is_deleted = 0
-        WHERE r.tenant_id = #{tenantId}
-        AND r.is_deleted = 0
+        WHERE r.is_deleted = 0
         ORDER BY r.id DESC
     </select>
 
@@ -92,7 +90,6 @@
         UPDATE t_user_member_recharge_record
         SET record_no      = #{userMemberRechargeRecordDO.recordNo},
             user_id        = #{userMemberRechargeRecordDO.userId},
-            tenant_id      = #{userMemberRechargeRecordDO.tenantId},
             member_type_id = #{userMemberRechargeRecordDO.memberTypeId},
             duration_days  = #{userMemberRechargeRecordDO.durationDays},
             amount         = #{userMemberRechargeRecordDO.amount},

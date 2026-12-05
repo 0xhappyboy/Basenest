@@ -35,11 +35,6 @@ public class UserRoleRelationServiceImpl implements IUserRoleRelationService {
     }
 
     @Override
-    public List<UserRoleRelationDO> getRelations(Long tenantId, Long userId) {
-        return userRoleRelationMapper.selectByTenantAndUser(tenantId, userId);
-    }
-
-    @Override
     public boolean updateRelation(UserRoleRelationDO relation) {
         return userRoleRelationMapper.update(relation) > 0;
     }

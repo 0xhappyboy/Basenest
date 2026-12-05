@@ -19,10 +19,9 @@ public interface UserRoleInfoMapper {
 
     UserRoleInfoDO selectById(@Param("id") Long id);
 
-    UserRoleInfoDO selectByTenantAndCode(@Param("tenantId") Long tenantId,
-                                         @Param("code") String code);
+    UserRoleInfoDO selectByCode(@Param("code") String code);
 
-    List<UserRoleInfoDO> selectByTenantId(@Param("tenantId") Long tenantId);
+    List<UserRoleInfoDO> selectAll();
 
     int update(@Param("userRoleInfoDO") UserRoleInfoDO userRoleInfo);
 

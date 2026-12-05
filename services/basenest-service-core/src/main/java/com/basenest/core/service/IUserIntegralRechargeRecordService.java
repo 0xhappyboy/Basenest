@@ -13,8 +13,6 @@ public interface IUserIntegralRechargeRecordService {
 
     List<UserIntegralRechargeRecordDO> getRecordsByUserId(Long userId);
 
-    List<UserIntegralRechargeRecordDO> getRecordsByTenantId(Long tenantId);
-
     boolean updateRecord(UserIntegralRechargeRecordDO userIntegralRechargeRecordDO);
 
     boolean deleteRecord(Long id);
