@@ -7,6 +7,21 @@ export const API_PATHS = {
         register: "/auth/register",
         verify: "/auth/verify",
     },
+    // Model type dictionary
+    systemDictModelType: {
+        list: "/system/dict/model-type/list",
+        add: "/system/dict/model-type/add",
+        byId: (id: number | string) => `/system/dict/model-type/${id}`,
+        delete: (id: number | string) => `/system/dict/model-type/${id}`,
+    },
+    // Member billing
+    systemMemberBilling: {
+        list: "/system/member-billing/list",
+        add: "/system/member-billing/add",
+        byId: (id: number | string) => `/system/member-billing/${id}`,
+        delete: (id: number | string) => `/system/member-billing/${id}`,
+        update: (id: number | string) => `/system/member-billing/${id}`,
+    },
     /* ----- System: user login ----- */
     systemUserLogin: {
         validate: (token: string) => `/system/user-login/validate/${encodeURIComponent(token)}`,

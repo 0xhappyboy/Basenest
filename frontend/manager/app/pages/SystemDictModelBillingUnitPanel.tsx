@@ -1,3 +1,4 @@
+// SystemDictModelBillingUnitPanel.tsx - Updated to use model type dictionary
 "use client";
 import { useState, useEffect } from "react";
 import { useI18n } from "../providers/I18nProvider";
@@ -11,6 +12,14 @@ import { Edit, Trash2 } from "lucide-react";
 interface BillingUnit {
   id: number;
   modality: string;
+  code: string;
+  name: string;
+  nameEn: string;
+  sortOrder: number;
+  status: number;
+}
+interface ModelType {
+  id: number;
   code: string;
   name: string;
   nameEn: string;
@@ -32,6 +41,7 @@ export default function SystemDictModelBillingUnitPanel() {
   const { success, error, toastContainer } = useToast();
   const [units, setUnits] = useState<BillingUnit[]>([]);
   const [filteredUnits, setFilteredUnits] = useState<BillingUnit[]>([]);
+  const [modelTypes, setModelTypes] = useState<ModelType[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -50,6 +60,11 @@ export default function SystemDictModelBillingUnitPanel() {
   const loadData = async () => {
     try {
       setLoading(true);
+      // Load model types
+      const modelTypesData = await get<ModelType[]>(API_PATHS.systemDictModelType.list);
+      if (modelTypesData) {
+        setModelTypes(modelTypesData);
+      }
       const result = await get<BillingUnit[]>(API_PATHS.systemDictModelBillingUnit.list);
       if (result) {
         setUnits(result);
@@ -216,12 +231,12 @@ export default function SystemDictModelBillingUnitPanel() {
       return false;
     }
   };
-  const modalityOptions = [
-    { value: "chat", label: isCn ? "对话" : "Chat", labelEn: "Chat" },
-    { value: "image", label: isCn ? "图片" : "Image", labelEn: "Image" },
-    { value: "video", label: isCn ? "视频" : "Video", labelEn: "Video" },
-    { value: "audio", label: isCn ? "音频" : "Audio", labelEn: "Audio" },
-  ];
+  // Use model types from dictionary
+  const modalityOptions = modelTypes.map((t) => ({
+    value: t.code,
+    label: isCn ? t.name : t.nameEn,
+    labelEn: t.nameEn,
+  }));
   const formFields: FieldDef[] = [
     {
       key: "modality",
@@ -321,6 +336,10 @@ export default function SystemDictModelBillingUnitPanel() {
     };
     return colors[modality] || "bg-gray-500/10 text-gray-500";
   };
+  const getModalityName = (code: string) => {
+    const type = modelTypes.find((t) => t.code === code);
+    return type ? (isCn ? type.name : type.nameEn) : code;
+  };
   const columns = [
     { key: "id", title: "ID", sortable: true },
     {
@@ -328,7 +347,7 @@ export default function SystemDictModelBillingUnitPanel() {
       title: isCn ? "模态" : "Modality",
       render: (item: BillingUnit) => (
         <span className={`px-2 py-1 rounded-full text-xs ${getModalityBadge(item.modality)}`}>
-          {item.modality}
+          {getModalityName(item.modality)}
         </span>
       ),
     },

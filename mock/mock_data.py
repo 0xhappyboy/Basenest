@@ -657,6 +657,84 @@ def mock_system_dict_model_billing_unit(conn: pymysql.Connection) -> None:
     print(f"Mocked {len(units)} billing units in t_sys_dict_model_billing_unit")
 
 
+def mock_system_dict_model_type(conn: pymysql.Connection) -> None:
+    """Insert mock model type dictionary data."""
+    cursor = conn.cursor()
+    if not table_exists(cursor, 't_sys_dict_model_type'):
+        print("Table t_sys_dict_model_type does not exist, skipping...")
+        cursor.close()
+        return
+    
+    model_types = [
+        (1, 'chat', '对话', 'Chat', '文本对话模型', 'Text conversation models', 1),
+        (2, 'image', '图片', 'Image', '图像生成模型', 'Image generation models', 2),
+        (3, 'audio', '音频', 'Audio', '音频处理模型', 'Audio processing models', 3),
+        (4, 'video', '视频', 'Video', '视频生成模型', 'Video generation models', 4),
+    ]
+    for model_type in model_types:
+        cursor.execute(
+            """
+            INSERT INTO t_sys_dict_model_type 
+            (id, code, name, name_en, description, description_en, sort_order, status, is_deleted)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, 1, 0)
+            ON DUPLICATE KEY UPDATE name=VALUES(name)
+            """,
+            model_type,
+        )
+    conn.commit()
+    cursor.close()
+    print(f"Mocked {len(model_types)} model types in t_sys_dict_model_type")
+
+
+def mock_system_member_billing(conn: pymysql.Connection) -> None:
+    """Insert mock member billing data."""
+    cursor = conn.cursor()
+    if not table_exists(cursor, 't_sys_member_billing'):
+        print("Table t_sys_member_billing does not exist, skipping...")
+        cursor.close()
+        return
+    
+    cursor.execute("""
+        SELECT id, code, duration_days, price, currency 
+        FROM t_sys_dict_member_type 
+        WHERE status = 1 AND is_deleted = 0
+    """)
+    member_types = cursor.fetchall()
+    
+    if not member_types:
+        member_types = [
+            (1, 'weekly', 7, 2.99, 'USD'),
+            (2, 'monthly', 30, 9.99, 'USD'),
+            (3, 'quarterly', 90, 24.99, 'USD'),
+            (4, 'yearly', 365, 99.99, 'USD'),
+        ]
+    
+    billing_configs = {
+        'weekly': {'credits': 500, 'price': 2.99},
+        'monthly': {'credits': 2000, 'price': 9.99},
+        'quarterly': {'credits': 6000, 'price': 24.99},
+        'yearly': {'credits': 25000, 'price': 99.99},
+    }
+    
+    billing_id = 1
+    for member_type_id, code, duration_days, price, currency in member_types:
+        config = billing_configs.get(code, {'credits': 1000, 'price': price})
+        cursor.execute(
+            """
+            INSERT INTO t_sys_member_billing 
+            (id, member_type_id, member_type_code, currency_code, price, credit_amount, sort_order, status, is_deleted)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, 1, 0)
+            ON DUPLICATE KEY UPDATE price=VALUES(price), credit_amount=VALUES(credit_amount)
+            """,
+            (billing_id, member_type_id, code, currency, config['price'], config['credits'], billing_id),
+        )
+        billing_id += 1
+    
+    conn.commit()
+    cursor.close()
+    print(f"Mocked {billing_id - 1} member billing records in t_sys_member_billing")
+
+
 def mock_system_billing(conn: pymysql.Connection) -> None:
     """Insert mock system billing data (credit billing per model unit)."""
     cursor = conn.cursor()
@@ -824,6 +902,8 @@ def main() -> None:
         mock_system_currency(system_conn)
         mock_system_exchange_rate(system_conn)
         mock_system_dict_model_billing_unit(system_conn)
+        mock_system_dict_model_type(system_conn)
+        mock_system_member_billing(system_conn)
         mock_system_billing(system_conn)
         mock_ai_model_billing(system_conn)
     finally:

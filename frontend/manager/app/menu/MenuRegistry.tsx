@@ -9,6 +9,7 @@ import SystemJobTitlePanel from "../pages/SystemJobTitlePanel";
 import SystemVendorPanel from "../pages/SystemVendorPanel";
 import SystemModelPanel from "../pages/SystemModelPanel";
 import SystemBillingPanel from "../pages/SystemBillingPanel";
+import SystemMemberBillingPanel from "../pages/SystemMemberBillingPanel";
 import SystemCurrencyPanel from "../pages/SystemCurrencyPanel";
 import SystemExchangeRatePanel from "../pages/SystemExchangeRatePanel";
 import SystemModelBillingPanel from "../pages/SystemModelBillingPanel";
@@ -24,6 +25,7 @@ import ServiceMemberRechargeRecordPanel from "../pages/ServiceMemberRechargeReco
 import ServiceModelCallRecordPanel from "../pages/ServiceModelCallRecordPanel";
 import SystemDictMemberTypePanel from "../pages/SystemDictMemberTypePanel";
 import SystemDictModelBillingUnitPanel from "../pages/SystemDictModelBillingUnitPanel";
+import SystemDictModelTypePanel from "../pages/SystemDictModelTypePanel";
 export const DEFAULT_MENU_ID = "welcome";
 export const MENU_COMPONENTS: Record<string, ComponentType> = {
   welcome: WelcomePanel,
@@ -37,11 +39,13 @@ export const MENU_COMPONENTS: Record<string, ComponentType> = {
   "system:vendor:model:list": SystemModelPanel,
   "system:vendor:model:billing:list": SystemModelBillingPanel,
   "system:economy:billing:list": SystemBillingPanel,
+  "system:economy:member-billing:list": SystemMemberBillingPanel,
   "system:economy:currency:list": SystemCurrencyPanel,
   "system:economy:exchange-rate:list": SystemExchangeRatePanel,
   "system:operation-log:list": SystemOperationLogPanel,
   "system:dict:member-type:list": SystemDictMemberTypePanel,
   "system:dict:model-billing-unit:list": SystemDictModelBillingUnitPanel,
+  "system:dict:model-type:list": SystemDictModelTypePanel,
   "business:user:list": ServiceUserPanel,
   "business:app:list": ServiceAppPanel,
   "business:tenant:list": ServiceTenantPanel,

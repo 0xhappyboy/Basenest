@@ -23,12 +23,21 @@ interface AiVendor {
   nameCn: string;
   nameEn: string;
 }
+interface ModelType {
+  id: number;
+  code: string;
+  name: string;
+  nameEn: string;
+  sortOrder: number;
+  status: number;
+}
 export default function SystemModelPanel() {
   const { locale } = useI18n();
   const isCn = locale === "cn";
   const [models, setModels] = useState<AiModel[]>([]);
   const [filteredModels, setFilteredModels] = useState<AiModel[]>([]);
   const [vendors, setVendors] = useState<Map<number, AiVendor>>(new Map());
+  const [modelTypes, setModelTypes] = useState<ModelType[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -58,7 +67,20 @@ export default function SystemModelPanel() {
         console.error("Failed to load vendors:", error);
       }
     };
+    const fetchModelTypes = async () => {
+      try {
+        const result = await get<ModelType[]>(
+          API_PATHS.systemDictModelType.list,
+        );
+        if (result) {
+          setModelTypes(result);
+        }
+      } catch (error) {
+        console.error("Failed to load model types:", error);
+      }
+    };
     fetchVendors();
+    fetchModelTypes();
     // eslint-disable-next-line react-hooks/immutability
     loadUserPermissions();
   }, []);
@@ -180,6 +202,10 @@ export default function SystemModelPanel() {
     };
     return colors[modality] || "bg-gray-500/10 text-gray-500";
   };
+  const getModalityName = (code: string) => {
+    const type = modelTypes.find((t) => t.code === code);
+    return type ? (isCn ? type.name : type.nameEn) : code;
+  };
   const columns = [
     { key: "id", title: "ID" },
     {
@@ -219,7 +245,7 @@ export default function SystemModelPanel() {
         <span
           className={`px-2 py-1 rounded-full text-xs ${getModalityBadge(item.modality)}`}
         >
-          {item.modality}
+          {getModalityName(item.modality)}
         </span>
       ),
     },
@@ -255,6 +281,12 @@ export default function SystemModelPanel() {
     label: isCn ? v.nameCn : v.nameEn,
     labelEn: v.nameEn,
   }));
+  // Use model types from dictionary
+  const modalityOptions = modelTypes.map((t) => ({
+    value: t.code,
+    label: isCn ? t.name : t.nameEn,
+    labelEn: t.nameEn,
+  }));
   const searchFields = [
     {
       key: "keyword",
@@ -276,12 +308,7 @@ export default function SystemModelPanel() {
       placeholder: isCn ? "类型" : "Modality",
       placeholderEn: "Modality",
       type: "select" as const,
-      options: [
-        { value: "chat", label: isCn ? "对话" : "Chat", labelEn: "Chat" },
-        { value: "image", label: isCn ? "图片" : "Image", labelEn: "Image" },
-        { value: "video", label: isCn ? "视频" : "Video", labelEn: "Video" },
-        { value: "audio", label: isCn ? "音频" : "Audio", labelEn: "Audio" },
-      ],
+      options: modalityOptions,
       width: "w-24",
     },
     {

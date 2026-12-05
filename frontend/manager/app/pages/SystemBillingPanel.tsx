@@ -43,7 +43,9 @@ export default function SystemBillingPanel() {
   const [filteredBillings, setFilteredBillings] = useState<SystemBilling[]>([]);
   const [models, setModels] = useState<Map<number, AiModel>>(new Map());
   const [vendors, setVendors] = useState<Map<number, AiVendor>>(new Map());
-  const [billingUnits, setBillingUnits] = useState<Map<number, BillingUnit>>(new Map());
+  const [billingUnits, setBillingUnits] = useState<Map<number, BillingUnit>>(
+    new Map(),
+  );
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -51,7 +53,9 @@ export default function SystemBillingPanel() {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"create" | "edit">("create");
   const [editingItem, setEditingItem] = useState<SystemBilling | null>(null);
-  const [userPermissions, setUserPermissions] = useState<Set<string>>(new Set());
+  const [userPermissions, setUserPermissions] = useState<Set<string>>(
+    new Set(),
+  );
   const [searchValues, setSearchValues] = useState<Record<string, string>>({
     keyword: "",
     vendor: "",
@@ -73,13 +77,17 @@ export default function SystemBillingPanel() {
         vendorsData.forEach((v) => vendorMap.set(v.id, v));
         setVendors(vendorMap);
       }
-      const unitsData = await get<BillingUnit[]>(API_PATHS.systemDictModelBillingUnit.list);
+      const unitsData = await get<BillingUnit[]>(
+        API_PATHS.systemDictModelBillingUnit.list,
+      );
       if (unitsData) {
         const unitMap = new Map<number, BillingUnit>();
         unitsData.forEach((u) => unitMap.set(u.id, u));
         setBillingUnits(unitMap);
       }
-      const billingsData = await get<SystemBilling[]>(API_PATHS.systemBilling.list);
+      const billingsData = await get<SystemBilling[]>(
+        API_PATHS.systemBilling.list,
+      );
       if (billingsData) {
         setBillings(billingsData);
         setTotal(billingsData.length);
@@ -94,20 +102,29 @@ export default function SystemBillingPanel() {
     try {
       const token = localStorage.getItem("auth_token");
       if (!token) return;
-      const verifyResult = await get<{ code: number; userId?: number }>(API_PATHS.auth.verify);
-      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId) return;
+      const verifyResult = await get<{ code: number; userId?: number }>(
+        API_PATHS.auth.verify,
+      );
+      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId)
+        return;
       const userId = verifyResult.userId;
-      const userResult = await get<{ isSuper?: number }>(API_PATHS.systemUser.byId(userId));
+      const userResult = await get<{ isSuper?: number }>(
+        API_PATHS.systemUser.byId(userId),
+      );
       if (!userResult) return;
       if (userResult.isSuper === 1) {
         setUserPermissions(new Set(["*"]));
         return;
       }
-      const rolesResult = await get<{ id: number }[]>(API_PATHS.systemUser.roleDetails(userId));
+      const rolesResult = await get<{ id: number }[]>(
+        API_PATHS.systemUser.roleDetails(userId),
+      );
       if (!rolesResult) return;
       const allPerms = new Set<string>();
       for (const role of rolesResult) {
-        const rolePerms = await get<string[]>(API_PATHS.systemRole.permissions(role.id));
+        const rolePerms = await get<string[]>(
+          API_PATHS.systemRole.permissions(role.id),
+        );
         if (rolePerms) rolePerms.forEach((p) => allPerms.add(p));
       }
       setUserPermissions(allPerms);
@@ -136,13 +153,19 @@ export default function SystemBillingPanel() {
       });
     }
     if (searchValues.vendor) {
-      filtered = filtered.filter((b) => b.vendorId === Number(searchValues.vendor));
+      filtered = filtered.filter(
+        (b) => b.vendorId === Number(searchValues.vendor),
+      );
     }
     if (searchValues.billingUnit) {
-      filtered = filtered.filter((b) => b.billingUnitId === Number(searchValues.billingUnit));
+      filtered = filtered.filter(
+        (b) => b.billingUnitId === Number(searchValues.billingUnit),
+      );
     }
     if (searchValues.status) {
-      filtered = filtered.filter((b) => b.status === Number(searchValues.status));
+      filtered = filtered.filter(
+        (b) => b.status === Number(searchValues.status),
+      );
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFilteredBillings(filtered);
@@ -174,7 +197,9 @@ export default function SystemBillingPanel() {
     const confirmed = await confirm({
       title: isCn ? "删除计费" : "Delete Billing",
       titleEn: "Delete Billing",
-      message: isCn ? "确定要删除该计费配置吗？" : "Are you sure you want to delete this billing?",
+      message: isCn
+        ? "确定要删除该计费配置吗？"
+        : "Are you sure you want to delete this billing?",
       messageEn: isCn ? "删除后无法恢复" : "This action cannot be undone",
       type: "danger",
       confirmText: isCn ? "删除" : "Delete",
@@ -183,14 +208,22 @@ export default function SystemBillingPanel() {
     if (!confirmed) return;
     try {
       await del(API_PATHS.systemBilling.delete(id));
-      success(isCn ? "删除成功" : "Deleted", isCn ? "计费已删除" : "Billing has been deleted");
+      success(
+        isCn ? "删除成功" : "Deleted",
+        isCn ? "计费已删除" : "Billing has been deleted",
+      );
       loadData();
     } catch (err) {
       console.error("Failed to delete billing:", err);
-      error(isCn ? "删除失败" : "Delete Failed", isCn ? "无法删除计费" : "Failed to delete billing");
+      error(
+        isCn ? "删除失败" : "Delete Failed",
+        isCn ? "无法删除计费" : "Failed to delete billing",
+      );
     }
   };
-  const handleSubmit = async (values: Record<string, unknown>): Promise<boolean> => {
+  const handleSubmit = async (
+    values: Record<string, unknown>,
+  ): Promise<boolean> => {
     try {
       if (modalMode === "create") {
         await post(API_PATHS.systemBilling.add, {
@@ -201,7 +234,10 @@ export default function SystemBillingPanel() {
           status: Number(values.status),
           isDeleted: 0,
         });
-        success(isCn ? "创建成功" : "Created", isCn ? "计费已创建" : "Billing has been created");
+        success(
+          isCn ? "创建成功" : "Created",
+          isCn ? "计费已创建" : "Billing has been created",
+        );
       } else if (editingItem) {
         await put(API_PATHS.systemBilling.update(editingItem.id), {
           id: editingItem.id,
@@ -212,19 +248,29 @@ export default function SystemBillingPanel() {
           status: Number(values.status),
           isDeleted: 0,
         });
-        success(isCn ? "更新成功" : "Updated", isCn ? "计费已更新" : "Billing has been updated");
+        success(
+          isCn ? "更新成功" : "Updated",
+          isCn ? "计费已更新" : "Billing has been updated",
+        );
       }
       loadData();
       return true;
     } catch (err) {
       console.error("Failed to save billing:", err);
-      error(isCn ? "保存失败" : "Save Failed", isCn ? "无法保存计费" : "Failed to save billing");
+      error(
+        isCn ? "保存失败" : "Save Failed",
+        isCn ? "无法保存计费" : "Failed to save billing",
+      );
       return false;
     }
   };
   const getModelName = (modelId: number) => {
     const model = models.get(modelId);
-    return model ? (isCn ? model.modelName : model.modelNameEn || model.modelName) : "-";
+    return model
+      ? isCn
+        ? model.modelName
+        : model.modelNameEn || model.modelName
+      : "-";
   };
   const getVendorName = (vendorId: number) => {
     const vendor = vendors.get(vendorId);
@@ -318,15 +364,25 @@ export default function SystemBillingPanel() {
       key: "creditAmount",
       title: isCn ? "积分数值" : "Credit Amount",
       render: (item: SystemBilling) => (
-        <span className="font-medium">{parseFloat(item.creditAmount).toFixed(2)}</span>
+        <span className="font-medium">
+          {parseFloat(item.creditAmount).toFixed(2)}
+        </span>
       ),
     },
     {
       key: "status",
       title: isCn ? "状态" : "Status",
       render: (item: SystemBilling) => (
-        <span className={`px-2 py-1 rounded-full text-xs ${item.status === 1 ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}>
-          {item.status === 1 ? (isCn ? "启用" : "Active") : (isCn ? "禁用" : "Disabled")}
+        <span
+          className={`px-2 py-1 rounded-full text-xs ${item.status === 1 ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}
+        >
+          {item.status === 1
+            ? isCn
+              ? "启用"
+              : "Active"
+            : isCn
+              ? "禁用"
+              : "Disabled"}
         </span>
       ),
     },
@@ -336,12 +392,20 @@ export default function SystemBillingPanel() {
       render: (item: SystemBilling) => (
         <div className="flex items-center gap-2">
           {hasPermission("update") && (
-            <button onClick={() => handleEdit(item)} className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors" title={isCn ? "编辑" : "Edit"}>
+            <button
+              onClick={() => handleEdit(item)}
+              className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
+              title={isCn ? "编辑" : "Edit"}
+            >
               <Edit className="w-3.5 h-3.5" />
             </button>
           )}
           {hasPermission("delete") && (
-            <button onClick={() => handleDelete(item.id)} className="p-1.5 rounded-md border border-border hover:bg-muted hover:text-red-500 transition-colors" title={isCn ? "删除" : "Delete"}>
+            <button
+              onClick={() => handleDelete(item.id)}
+              className="p-1.5 rounded-md border border-border hover:bg-muted hover:text-red-500 transition-colors"
+              title={isCn ? "删除" : "Delete"}
+            >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           )}
@@ -362,7 +426,11 @@ export default function SystemBillingPanel() {
       placeholder: isCn ? "供应商" : "Vendor",
       placeholderEn: "Vendor",
       type: "select" as const,
-      options: vendorOptions.map((v) => ({ value: String(v.value), label: v.label, labelEn: v.labelEn })),
+      options: vendorOptions.map((v) => ({
+        value: String(v.value),
+        label: v.label,
+        labelEn: v.labelEn,
+      })),
       width: "w-32",
     },
     {
@@ -370,7 +438,11 @@ export default function SystemBillingPanel() {
       placeholder: isCn ? "计费单位" : "Billing Unit",
       placeholderEn: "Billing Unit",
       type: "select" as const,
-      options: unitOptions.map((u) => ({ value: String(u.value), label: u.label, labelEn: u.labelEn })),
+      options: unitOptions.map((u) => ({
+        value: String(u.value),
+        label: u.label,
+        labelEn: u.labelEn,
+      })),
       width: "w-28",
     },
     {
@@ -388,7 +460,7 @@ export default function SystemBillingPanel() {
   return (
     <div className="p-6 space-y-4">
       <h1 className="text-lg font-semibold text-foreground">
-        {isCn ? "计费管理" : "Billing Management"}
+        {isCn ? "模型计费管理" : "Model Billing Management"}
       </h1>
       <DataTable
         columns={columns}
@@ -415,7 +487,15 @@ export default function SystemBillingPanel() {
       <PupopModalWindow
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={modalMode === "create" ? (isCn ? "新增计费" : "Add Billing") : (isCn ? "编辑计费" : "Edit Billing")}
+        title={
+          modalMode === "create"
+            ? isCn
+              ? "新增计费"
+              : "Add Billing"
+            : isCn
+              ? "编辑计费"
+              : "Edit Billing"
+        }
         titleEn={modalMode === "create" ? "Add Billing" : "Edit Billing"}
         fields={formFields}
         initialValues={editingItem || undefined}

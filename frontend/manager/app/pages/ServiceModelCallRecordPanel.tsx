@@ -68,6 +68,14 @@ interface TenantInfo {
   expireTime?: string;
   createTime: string;
 }
+interface ModelType {
+  id: number;
+  code: string;
+  name: string;
+  nameEn: string;
+  sortOrder: number;
+  status: number;
+}
 const EXPANDED_STORAGE_KEY = "model_call_panel_expanded_rows";
 function readExpandedState(): (number | string)[] {
   if (typeof window === "undefined") return [];
@@ -96,6 +104,7 @@ export default function ServiceModelCallRecordPanel() {
   const [appsMap, setAppsMap] = useState<Map<number, AppInfo>>(new Map());
   const [usersMap, setUsersMap] = useState<Map<number, ServiceUser>>(new Map());
   const [tenantsMap, setTenantsMap] = useState<Map<number, TenantInfo>>(new Map());
+  const [modelTypes, setModelTypes] = useState<ModelType[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -119,6 +128,11 @@ export default function ServiceModelCallRecordPanel() {
   const loadData = async () => {
     try {
       setLoading(true);
+      // Load model types
+      const modelTypesData = await get<ModelType[]>(API_PATHS.systemDictModelType.list);
+      if (modelTypesData) {
+        setModelTypes(modelTypesData);
+      }
       const modelsData = await get<AiModel[]>(API_PATHS.aiModel.list);
       if (modelsData) {
         const modelMap = new Map<number, AiModel>();
@@ -295,6 +309,10 @@ export default function ServiceModelCallRecordPanel() {
     };
     return colors[modality] || "bg-gray-500/10 text-gray-500";
   };
+  const getModalityName = (code: string) => {
+    const type = modelTypes.find((t) => t.code === code);
+    return type ? (isCn ? type.name : type.nameEn) : code;
+  };
   const getUnitBadge = (unit: string) => {
     const colors: Record<string, string> = {
       k_token: "bg-blue-500/10 text-blue-500",
@@ -450,7 +468,7 @@ export default function ServiceModelCallRecordPanel() {
       title: isCn ? "类型" : "Modality",
       render: (item: ModelCallRecord) => (
         <span className={`px-2 py-1 rounded-full text-xs ${getModalityBadge(item.modality)}`}>
-          {item.modality}
+          {getModalityName(item.modality)}
         </span>
       ),
     },
@@ -510,6 +528,12 @@ export default function ServiceModelCallRecordPanel() {
     label: isCn ? v.nameCn : v.nameEn,
     labelEn: v.nameEn,
   }));
+  // Use model types from dictionary
+  const modalityOptions = modelTypes.map((t) => ({
+    value: t.code,
+    label: isCn ? t.name : t.nameEn,
+    labelEn: t.nameEn,
+  }));
   const searchFields = [
     {
       key: "keyword",
@@ -531,12 +555,7 @@ export default function ServiceModelCallRecordPanel() {
       placeholder: isCn ? "类型" : "Modality",
       placeholderEn: "Modality",
       type: "select" as const,
-      options: [
-        { value: "chat", label: isCn ? "对话" : "Chat", labelEn: "Chat" },
-        { value: "image", label: isCn ? "图片" : "Image", labelEn: "Image" },
-        { value: "video", label: isCn ? "视频" : "Video", labelEn: "Video" },
-        { value: "audio", label: isCn ? "音频" : "Audio", labelEn: "Audio" },
-      ],
+      options: modalityOptions,
       width: "w-24",
     },
     {

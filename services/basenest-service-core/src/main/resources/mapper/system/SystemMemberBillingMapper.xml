@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.basenest.core.dao.mapper.system.SystemMemberBillingMapper">
+
+    <resultMap id="BaseResultMap" type="com.basenest.core.dao.dos.system.SystemMemberBillingDO">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="member_type_id" property="memberTypeId" jdbcType="BIGINT"/>
+        <result column="member_type_code" property="memberTypeCode" jdbcType="VARCHAR"/>
+        <result column="currency_code" property="currencyCode" jdbcType="VARCHAR"/>
+        <result column="price" property="price" jdbcType="DECIMAL"/>
+        <result column="credit_amount" property="creditAmount" jdbcType="INTEGER"/>
+        <result column="sort_order" property="sortOrder" jdbcType="INTEGER"/>
+        <result column="status" property="status" jdbcType="TINYINT"/>
+        <result column="is_deleted" property="isDeleted" jdbcType="TINYINT"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="systemMemberBillingDO.id">
+        INSERT INTO t_sys_member_billing (member_type_id, member_type_code, currency_code, price, credit_amount,
+                                          sort_order, status, is_deleted)
+        VALUES (#{systemMemberBillingDO.memberTypeId}, #{systemMemberBillingDO.memberTypeCode},
+                #{systemMemberBillingDO.currencyCode}, #{systemMemberBillingDO.price},
+                #{systemMemberBillingDO.creditAmount}, #{systemMemberBillingDO.sortOrder},
+                #{systemMemberBillingDO.status}, #{systemMemberBillingDO.isDeleted})
+    </insert>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_sys_member_billing
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_sys_member_billing
+        WHERE is_deleted = 0
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <select id="selectByStatus" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_sys_member_billing
+        WHERE status = #{status}
+          AND is_deleted = 0
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <select id="selectByMemberTypeId" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_sys_member_billing
+        WHERE member_type_id = #{memberTypeId}
+          AND is_deleted = 0
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <update id="update">
+        UPDATE t_sys_member_billing
+        SET member_type_id   = #{systemMemberBillingDO.memberTypeId},
+            member_type_code = #{systemMemberBillingDO.memberTypeCode},
+            currency_code    = #{systemMemberBillingDO.currencyCode},
+            price            = #{systemMemberBillingDO.price},
+            credit_amount    = #{systemMemberBillingDO.creditAmount},
+            sort_order       = #{systemMemberBillingDO.sortOrder},
+            status           = #{systemMemberBillingDO.status}
+        WHERE id = #{systemMemberBillingDO.id}
+          AND is_deleted = 0
+    </update>
+
+    <update id="delete">
+        UPDATE t_sys_member_billing
+        SET is_deleted = 1
+        WHERE id = #{id}
+    </update>
+</mapper>

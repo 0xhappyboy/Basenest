@@ -106,8 +106,13 @@ export default function TabPanel({ menuTree }: TabPanelProps) {
   const [contextMenu, setContextMenu] = useState<ContextMenu | null>(null);
   const [showScrollButtons, setShowScrollButtons] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
+  const [scrollbarThumbWidth, setScrollbarThumbWidth] = useState(0);
+  const [scrollbarThumbLeft, setScrollbarThumbLeft] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
   const contextMenuRef = useRef<HTMLDivElement>(null);
   const tabBarRef = useRef<HTMLDivElement>(null);
+  const scrollbarTrackRef = useRef<HTMLDivElement>(null);
+  const dragStartRef = useRef<{ x: number; scrollLeft: number } | null>(null);
   // Find menu label by code
   const findMenuLabel = useCallback(
     (code: string): string => {
@@ -182,12 +187,30 @@ export default function TabPanel({ menuTree }: TabPanelProps) {
         handleSelectMenu as EventListener,
       );
   }, [findMenuLabel]);
+  // Update scrollbar thumb position and size
+  const updateScrollbar = useCallback(() => {
+    if (!tabBarRef.current) return;
+    const { scrollWidth, clientWidth, scrollLeft } = tabBarRef.current;
+    if (scrollWidth <= clientWidth) {
+      setScrollbarThumbWidth(0);
+      setScrollbarThumbLeft(0);
+      return;
+    }
+    const thumbWidth = Math.max((clientWidth / scrollWidth) * clientWidth, 30);
+    const maxScrollLeft = scrollWidth - clientWidth;
+    const maxThumbLeft = clientWidth - thumbWidth;
+    const thumbLeft =
+      maxScrollLeft > 0 ? (scrollLeft / maxScrollLeft) * maxThumbLeft : 0;
+    setScrollbarThumbWidth(thumbWidth);
+    setScrollbarThumbLeft(thumbLeft);
+  }, []);
   // Check if scroll is needed
   useEffect(() => {
     const checkScroll = () => {
       if (tabBarRef.current) {
         const { scrollWidth, clientWidth } = tabBarRef.current;
         setShowScrollButtons(scrollWidth > clientWidth);
+        updateScrollbar();
       }
     };
     checkScroll();
@@ -201,7 +224,76 @@ export default function TabPanel({ menuTree }: TabPanelProps) {
       window.removeEventListener("resize", checkScroll);
       observer.disconnect();
     };
-  }, [tabs]);
+  }, [tabs, updateScrollbar]);
+  // Handle tab bar scroll event
+  const handleTabBarScroll = useCallback(() => {
+    updateScrollbar();
+  }, [updateScrollbar]);
+  // Handle scrollbar thumb drag start
+  const handleScrollbarMouseDown = useCallback((e: React.MouseEvent) => {
+    if (!tabBarRef.current) return;
+    e.preventDefault();
+    setIsDragging(true);
+    dragStartRef.current = {
+      x: e.clientX,
+      scrollLeft: tabBarRef.current.scrollLeft,
+    };
+  }, []);
+  // Handle scrollbar thumb drag move
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isDragging || !dragStartRef.current || !tabBarRef.current) return;
+      const { scrollWidth, clientWidth } = tabBarRef.current;
+      const maxScrollLeft = scrollWidth - clientWidth;
+      const thumbWidth = Math.max(
+        (clientWidth / scrollWidth) * clientWidth,
+        30,
+      );
+      const maxThumbLeft = clientWidth - thumbWidth;
+      const deltaX = e.clientX - dragStartRef.current.x;
+      const scrollDelta = (deltaX / maxThumbLeft) * maxScrollLeft;
+      tabBarRef.current.scrollLeft =
+        dragStartRef.current.scrollLeft + scrollDelta;
+    };
+    const handleMouseUp = () => {
+      setIsDragging(false);
+      dragStartRef.current = null;
+    };
+    if (isDragging) {
+      document.addEventListener("mousemove", handleMouseMove);
+      document.addEventListener("mouseup", handleMouseUp);
+      return () => {
+        document.removeEventListener("mousemove", handleMouseMove);
+        document.removeEventListener("mouseup", handleMouseUp);
+      };
+    }
+  }, [isDragging]);
+  // Handle scrollbar track click
+  const handleScrollbarTrackClick = useCallback((e: React.MouseEvent) => {
+    if (!scrollbarTrackRef.current || !tabBarRef.current) return;
+    // Ignore clicks on the thumb itself
+    if ((e.target as HTMLElement).classList.contains("scrollbar-thumb")) return;
+    const rect = scrollbarTrackRef.current.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const { scrollWidth, clientWidth } = tabBarRef.current;
+    const scrollRatio = clickX / clientWidth;
+    tabBarRef.current.scrollLeft = scrollRatio * (scrollWidth - clientWidth);
+  }, []);
+  // Handle wheel event for horizontal scrolling
+  useEffect(() => {
+    const tabBar = tabBarRef.current;
+    if (!tabBar) return;
+    const handleWheel = (e: WheelEvent) => {
+      if (e.deltaY !== 0) {
+        e.preventDefault();
+        tabBar.scrollLeft += e.deltaY;
+      }
+    };
+    tabBar.addEventListener("wheel", handleWheel, { passive: false });
+    return () => {
+      tabBar.removeEventListener("wheel", handleWheel);
+    };
+  }, []);
   // Close context menu when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -307,9 +399,8 @@ export default function TabPanel({ menuTree }: TabPanelProps) {
           {/* Tab Bar */}
           <div
             ref={tabBarRef}
-            className={`flex-1 flex items-stretch overflow-x-auto tab-scrollbar ${
-              showScrollButtons ? "" : "no-scrollbar"
-            }`}
+            onScroll={handleTabBarScroll}
+            className="flex-1 flex items-stretch overflow-x-auto no-scrollbar"
             style={{ height: "40px" }}
           >
             {tabs.map((tab) => (
@@ -344,6 +435,30 @@ export default function TabPanel({ menuTree }: TabPanelProps) {
             </button>
           )}
         </div>
+        {/* Custom scrollbar overlay */}
+        {showScrollButtons && scrollbarThumbWidth > 0 && (
+          <div
+            ref={scrollbarTrackRef}
+            onClick={handleScrollbarTrackClick}
+            className="absolute bottom-0 left-0 right-0 h-[5px] cursor-pointer z-10"
+            style={{
+              marginLeft: showScrollButtons ? "24px" : "0",
+              marginRight: showScrollButtons ? "24px" : "0",
+            }}
+          >
+            <div
+              className={`scrollbar-thumb absolute h-[5px] rounded-full bg-muted-foreground/30 hover:bg-muted-foreground/50 transition-colors ${
+                isDragging ? "bg-muted-foreground/50" : ""
+              }`}
+              style={{
+                width: `${scrollbarThumbWidth}px`,
+                left: `${scrollbarThumbLeft}px`,
+                cursor: isDragging ? "grabbing" : "grab",
+              }}
+              onMouseDown={handleScrollbarMouseDown}
+            />
+          </div>
+        )}
       </div>
       {/* Context Menu */}
       {contextMenu && (
@@ -384,19 +499,6 @@ export default function TabPanel({ menuTree }: TabPanelProps) {
         <ActivePanel />
       </div>
       <style jsx>{`
-        .tab-scrollbar::-webkit-scrollbar {
-          height: 5px;
-        }
-        .tab-scrollbar::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .tab-scrollbar::-webkit-scrollbar-thumb {
-          background: var(--border);
-          border-radius: 5px;
-        }
-        .tab-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: var(--muted-foreground);
-        }
         .no-scrollbar::-webkit-scrollbar {
           display: none;
         }

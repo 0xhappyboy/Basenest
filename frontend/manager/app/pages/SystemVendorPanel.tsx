@@ -29,13 +29,22 @@ interface AiModel {
   sortOrder: number;
   status: number;
 }
-type ModalityFilter = "all" | "chat" | "image" | "audio" | "video";
+interface ModelType {
+  id: number;
+  code: string;
+  name: string;
+  nameEn: string;
+  sortOrder: number;
+  status: number;
+}
+type ModalityFilter = "all" | string;
 export default function SystemVendorPanel() {
   const { locale } = useI18n();
   const isCn = locale === "cn";
   const [vendors, setVendors] = useState<AiVendor[]>([]);
   const [filteredVendors, setFilteredVendors] = useState<AiVendor[]>([]);
   const [models, setModels] = useState<Map<number, AiModel[]>>(new Map());
+  const [modelTypes, setModelTypes] = useState<ModelType[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -57,6 +66,11 @@ export default function SystemVendorPanel() {
   const loadData = async () => {
     try {
       setLoading(true);
+      // Load model types
+      const modelTypesData = await get<ModelType[]>(API_PATHS.systemDictModelType.list);
+      if (modelTypesData) {
+        setModelTypes(modelTypesData);
+      }
       const result = await get<AiVendor[]>(API_PATHS.aiVendor.list);
       if (result) {
         setVendors(result);
@@ -196,6 +210,10 @@ export default function SystemVendorPanel() {
     };
     return colors[modality] || "bg-gray-500/10 text-gray-500";
   };
+  const getModalityName = (code: string) => {
+    const type = modelTypes.find((t) => t.code === code);
+    return type ? (isCn ? type.name : type.nameEn) : code;
+  };
   const modelColumns = [
     { key: "id", title: "ID" },
     {
@@ -223,7 +241,7 @@ export default function SystemVendorPanel() {
         <span
           className={`px-2 py-1 rounded-full text-xs ${getModalityBadge(item.modality)}`}
         >
-          {item.modality}
+          {getModalityName(item.modality)}
         </span>
       ),
     },
@@ -358,12 +376,13 @@ export default function SystemVendorPanel() {
       width: "w-24",
     },
   ];
+  // Build filter tabs from model types dictionary
   const filterTabs: { key: ModalityFilter; label: string }[] = [
     { key: "all", label: isCn ? "全部" : "All" },
-    { key: "chat", label: isCn ? "对话" : "Chat" },
-    { key: "image", label: isCn ? "图片" : "Image" },
-    { key: "audio", label: isCn ? "音频" : "Audio" },
-    { key: "video", label: isCn ? "视频" : "Video" },
+    ...modelTypes.map((t) => ({
+      key: t.code,
+      label: isCn ? t.name : t.nameEn,
+    })),
   ];
   return (
     <div className="p-6 space-y-4">

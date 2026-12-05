@@ -1,3 +1,4 @@
+// ServiceUsagePanel.tsx - Updated to use model type dictionary
 "use client";
 import { useState, useEffect } from "react";
 import { useI18n } from "../providers/I18nProvider";
@@ -47,6 +48,14 @@ interface UsageDetailResponse {
   page: number;
   pageSize: number;
 }
+interface ModelType {
+  id: number;
+  code: string;
+  name: string;
+  nameEn: string;
+  sortOrder: number;
+  status: number;
+}
 const EXPANDED_STORAGE_KEY = "usage_panel_expanded_rows";
 // Read expanded state from localStorage synchronously during initial state
 function readExpandedState(): (number | string)[] {
@@ -72,6 +81,7 @@ export default function ServiceUsagePanel() {
   const { locale } = useI18n();
   const isCn = locale === "cn";
   const [usages, setUsages] = useState<UsageDetail[]>([]);
+  const [modelTypes, setModelTypes] = useState<ModelType[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -119,6 +129,16 @@ export default function ServiceUsagePanel() {
       setLoading(false);
     }
   };
+  const loadModelTypes = async () => {
+    try {
+      const result = await get<ModelType[]>(API_PATHS.systemDictModelType.list);
+      if (result) {
+        setModelTypes(result);
+      }
+    } catch (error) {
+      console.error("Failed to load model types:", error);
+    }
+  };
   const loadUserPermissions = async () => {
     try {
       const token = localStorage.getItem("auth_token");
@@ -160,6 +180,7 @@ export default function ServiceUsagePanel() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadData();
+    loadModelTypes();
     loadUserPermissions();
   }, [page, pageSize]);
   const hasPermission = (operation: string) => {
@@ -199,6 +220,10 @@ export default function ServiceUsagePanel() {
       audio: "bg-orange-500/10 text-orange-500",
     };
     return colors[kind] || "bg-gray-500/10 text-gray-500";
+  };
+  const getKindName = (code: string) => {
+    const type = modelTypes.find((t) => t.code === code);
+    return type ? (isCn ? type.name : type.nameEn) : code;
   };
   const renderExpandedContent = (item: UsageDetail) => {
     return (
@@ -430,7 +455,7 @@ export default function ServiceUsagePanel() {
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-[10px] ${getKindBadge("chat")}`}
                 >
-                  {isCn ? "对话" : "Chat"}
+                  {getKindName("chat")}
                 </span>
               </div>
               <div className="space-y-1">
@@ -456,7 +481,7 @@ export default function ServiceUsagePanel() {
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-[10px] ${getKindBadge("image")}`}
                 >
-                  {isCn ? "图片" : "Image"}
+                  {getKindName("image")}
                 </span>
               </div>
               <div className="space-y-1">
@@ -482,7 +507,7 @@ export default function ServiceUsagePanel() {
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-[10px] ${getKindBadge("audio")}`}
                 >
-                  {isCn ? "音频" : "Audio"}
+                  {getKindName("audio")}
                 </span>
               </div>
               <div className="space-y-1">
@@ -508,7 +533,7 @@ export default function ServiceUsagePanel() {
                 <span
                   className={`px-1.5 py-0.5 rounded-full text-[10px] ${getKindBadge("video")}`}
                 >
-                  {isCn ? "视频" : "Video"}
+                  {getKindName("video")}
                 </span>
               </div>
               <div className="space-y-1">
@@ -669,6 +694,12 @@ export default function ServiceUsagePanel() {
       render: (item: UsageDetail) => `${item.totalDurationMs.toLocaleString()}ms`,
     },
   ];
+  // Use model types from dictionary
+  const kindOptions = modelTypes.map((t) => ({
+    value: t.code,
+    label: isCn ? t.name : t.nameEn,
+    labelEn: t.nameEn,
+  }));
   const searchFields = [
     {
       key: "keyword",
@@ -684,12 +715,7 @@ export default function ServiceUsagePanel() {
       placeholder: isCn ? "类型" : "Kind",
       placeholderEn: "Kind",
       type: "select" as const,
-      options: [
-        { value: "chat", label: isCn ? "对话" : "Chat", labelEn: "Chat" },
-        { value: "image", label: isCn ? "图片" : "Image", labelEn: "Image" },
-        { value: "video", label: isCn ? "视频" : "Video", labelEn: "Video" },
-        { value: "audio", label: isCn ? "音频" : "Audio", labelEn: "Audio" },
-      ],
+      options: kindOptions,
       width: "w-24",
     },
     {

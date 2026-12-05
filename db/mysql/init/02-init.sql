@@ -910,3 +910,175 @@ VALUES
 UPDATE `name` =
 VALUES
     (`name`);
+
+-- ============================================================
+-- Model type dictionary table
+-- ============================================================
+CREATE TABLE
+    IF NOT EXISTS `t_sys_dict_model_type` (
+        `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
+        `code` VARCHAR(64) NOT NULL COMMENT 'Model type code',
+        `name` VARCHAR(64) NOT NULL COMMENT 'Model type name (Chinese)',
+        `name_en` VARCHAR(64) NOT NULL COMMENT 'Model type name (English)',
+        `description` VARCHAR(255) DEFAULT NULL COMMENT 'Description',
+        `description_en` VARCHAR(255) DEFAULT NULL COMMENT 'Description (English)',
+        `sort_order` INT NOT NULL DEFAULT 0 COMMENT 'Display sort order',
+        `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status',
+        `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT 'Soft delete',
+        `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
+        `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
+        PRIMARY KEY (`id`),
+        UNIQUE KEY `uk_code` (`code`),
+        KEY `idx_status` (`status`),
+        KEY `idx_is_deleted` (`is_deleted`),
+        KEY `idx_sort_order` (`sort_order`)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'Model type dictionary';
+
+INSERT INTO
+    `t_sys_dict_model_type` (`id`, `code`, `name`, `name_en`, `description`, `description_en`, `sort_order`, `status`, `is_deleted`)
+VALUES
+    (1, 'chat', '对话', 'Chat', '文本对话模型', 'Text conversation models', 1, 1, 0),
+    (2, 'image', '图片', 'Image', '图像生成模型', 'Image generation models', 2, 1, 0),
+    (3, 'audio', '音频', 'Audio', '音频处理模型', 'Audio processing models', 3, 1, 0),
+    (4, 'video', '视频', 'Video', '视频生成模型', 'Video generation models', 4, 1, 0) ON DUPLICATE KEY
+UPDATE `name` =
+VALUES
+    (`name`);
+
+-- ============================================================
+-- Member billing table
+-- ============================================================
+CREATE TABLE
+    IF NOT EXISTS `t_sys_member_billing` (
+        `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
+        `member_type_id` BIGINT UNSIGNED NOT NULL COMMENT 'Member type id (t_sys_dict_member_type.id)',
+        `member_type_code` VARCHAR(64) NOT NULL COMMENT 'Member type code',
+        `currency_code` VARCHAR(8) NOT NULL COMMENT 'Currency code',
+        `price` DECIMAL(16, 8) NOT NULL DEFAULT 0.00000000 COMMENT 'Price',
+        `credit_amount` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Credit amount',
+        `sort_order` INT NOT NULL DEFAULT 0 COMMENT 'Display sort order',
+        `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status',
+        `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT 'Soft delete',
+        `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
+        `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
+        PRIMARY KEY (`id`),
+        KEY `idx_member_type_id` (`member_type_id`),
+        KEY `idx_member_type_code` (`member_type_code`),
+        KEY `idx_currency_code` (`currency_code`),
+        KEY `idx_status` (`status`),
+        KEY `idx_is_deleted` (`is_deleted`),
+        KEY `idx_sort_order` (`sort_order`)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'Member billing table';
+
+-- ============================================================
+-- Permission codes: member billing + model type dict
+-- ============================================================
+INSERT INTO
+    `t_sys_permission_code` (`id`, `code`, `name`, `name_en`, `module`, `type`, `description`, `description_en`, `sort_order`, `status`, `is_deleted`)
+VALUES
+    (111, 'system:economy:member-billing', '会员计费', 'Member Billing', 'system', 'menu', '会员计费管理', 'Member billing management', 4, 1, 0),
+    (112, 'system:economy:member-billing:list', '会员计费列表', 'Member Billing List', 'system', 'api', '查询会员计费', 'Query member billing', 1, 1, 0),
+    (113, 'system:economy:member-billing:create', '创建会员计费', 'Create Member Billing', 'system', 'api', '创建会员计费', 'Create member billing', 2, 1, 0),
+    (114, 'system:economy:member-billing:update', '更新会员计费', 'Update Member Billing', 'system', 'api', '更新会员计费', 'Update member billing', 3, 1, 0),
+    (115, 'system:economy:member-billing:delete', '删除会员计费', 'Delete Member Billing', 'system', 'api', '删除会员计费', 'Delete member billing', 4, 1, 0),
+    (116, 'system:dict:model-type', '模型类型字典', 'Model Type Dict', 'system', 'menu', '模型类型字典管理', 'Model type dictionary', 3, 1, 0),
+    (117, 'system:dict:model-type:list', '模型类型列表', 'Model Type List', 'system', 'api', '查询模型类型', 'Query model types', 1, 1, 0),
+    (118, 'system:dict:model-type:create', '创建模型类型', 'Create Model Type', 'system', 'api', '创建模型类型', 'Create model type', 2, 1, 0),
+    (119, 'system:dict:model-type:update', '更新模型类型', 'Update Model Type', 'system', 'api', '更新模型类型', 'Update model type', 3, 1, 0),
+    (120, 'system:dict:model-type:delete', '删除模型类型', 'Delete Model Type', 'system', 'api', '删除模型类型', 'Delete model type', 4, 1, 0) ON DUPLICATE KEY
+UPDATE `name` =
+VALUES
+    (`name`);
+
+-- ============================================================
+-- Menus: rename billing + insert member billing / model type dict
+-- ============================================================
+UPDATE `t_sys_menu`
+SET
+    `name` = '模型计费管理',
+    `name_en` = 'Model Billing'
+WHERE
+    `code` = 'system:economy:billing:list';
+
+INSERT INTO
+    `t_sys_menu` (`id`, `parent_id`, `level`, `name`, `name_en`, `code`, `icon`, `permission`, `sort_order`, `visible`, `status`, `is_deleted`)
+VALUES
+    (34, 1, 2, '会员计费管理', 'Member Billing', 'system:economy:member-billing:list', 'MoneyOutlined', 'system:economy:member-billing:list', 2, 1, 1, 0),
+    (35, 30, 3, '模型类型字典', 'Model Type Dict', 'system:dict:model-type:list', 'AppstoreOutlined', 'system:dict:model-type:list', 3, 1, 1, 0) ON DUPLICATE KEY
+UPDATE `name` =
+VALUES
+    (`name`);
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 1
+WHERE
+    `code` = 'system:economy:billing:list';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 2
+WHERE
+    `code` = 'system:economy:member-billing:list';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 3
+WHERE
+    `code` = 'system:economy:exchange-rate:list';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 4
+WHERE
+    `code` = 'system:economy:currency:list';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 1
+WHERE
+    `code` = 'system:dict:member-type:list';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 2
+WHERE
+    `code` = 'system:dict:model-billing-unit:list';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 3
+WHERE
+    `code` = 'system:dict:model-type:list';
+
+-- ============================================================
+-- Role-permission bindings for new permissions
+-- ============================================================
+INSERT INTO
+    `t_sys_role_permissions` (`role_id`, `permission_code`, `status`)
+VALUES
+    (1, 'system:economy:member-billing', 1),
+    (1, 'system:economy:member-billing:list', 1),
+    (1, 'system:economy:member-billing:create', 1),
+    (1, 'system:economy:member-billing:update', 1),
+    (1, 'system:economy:member-billing:delete', 1),
+    (1, 'system:dict:model-type', 1),
+    (1, 'system:dict:model-type:list', 1),
+    (1, 'system:dict:model-type:create', 1),
+    (1, 'system:dict:model-type:update', 1),
+    (1, 'system:dict:model-type:delete', 1),
+    (2, 'system:economy:member-billing', 1),
+    (2, 'system:economy:member-billing:list', 1),
+    (2, 'system:economy:member-billing:create', 1),
+    (2, 'system:economy:member-billing:update', 1),
+    (2, 'system:dict:model-type', 1),
+    (2, 'system:dict:model-type:list', 1),
+    (2, 'system:dict:model-type:create', 1),
+    (2, 'system:dict:model-type:update', 1),
+    (3, 'system:economy:member-billing', 1),
+    (3, 'system:economy:member-billing:list', 1),
+    (3, 'system:dict:model-type', 1),
+    (3, 'system:dict:model-type:list', 1) ON DUPLICATE KEY
+UPDATE `status` =
+VALUES
+    (`status`);
