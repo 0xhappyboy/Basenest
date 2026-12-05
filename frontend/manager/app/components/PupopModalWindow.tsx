@@ -28,6 +28,7 @@ interface PupopModalWindowProps {
   importColumns?: { key: string; label: string; example: string }[];
   onImport?: (rows: Record<string, string>[]) => Promise<boolean> | boolean;
   children?: React.ReactNode;
+  headerContent?: React.ReactNode;
 }
 export default function PupopModalWindow({
   open,
@@ -44,6 +45,7 @@ export default function PupopModalWindow({
   importColumns = [],
   onImport,
   children,
+  headerContent,
 }: PupopModalWindowProps) {
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -270,6 +272,7 @@ export default function PupopModalWindow({
         </div>
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-5 py-4">
+          {headerContent}
           <div className="grid grid-cols-3 gap-3">
             {fields.map((f) => renderField(f))}
           </div>

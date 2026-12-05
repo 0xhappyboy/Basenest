@@ -50,8 +50,11 @@ export default function SystemOperationLogPanel() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const [total, setTotal] = useState(0);
-  const [expandedRowKeys, setExpandedRowKeys] = useState<(number | string)[]>(readExpandedState);
-  const [userPermissions, setUserPermissions] = useState<Set<string>>(new Set());
+  const [expandedRowKeys, setExpandedRowKeys] =
+    useState<(number | string)[]>(readExpandedState);
+  const [userPermissions, setUserPermissions] = useState<Set<string>>(
+    new Set(),
+  );
   const [searchValues, setSearchValues] = useState<Record<string, string>>({
     keyword: "",
     module: "",
@@ -59,7 +62,10 @@ export default function SystemOperationLogPanel() {
   });
   useEffect(() => {
     try {
-      localStorage.setItem(EXPANDED_STORAGE_KEY, JSON.stringify(expandedRowKeys));
+      localStorage.setItem(
+        EXPANDED_STORAGE_KEY,
+        JSON.stringify(expandedRowKeys),
+      );
     } catch {
       // Ignore storage errors
     }
@@ -67,7 +73,9 @@ export default function SystemOperationLogPanel() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const logsData = await get<OperationLog[]>(API_PATHS.systemOperationLog.list);
+      const logsData = await get<OperationLog[]>(
+        API_PATHS.systemOperationLog.list,
+      );
       if (logsData) {
         setLogs(logsData);
         setTotal(logsData.length);
@@ -82,20 +90,29 @@ export default function SystemOperationLogPanel() {
     try {
       const token = localStorage.getItem("auth_token");
       if (!token) return;
-      const verifyResult = await get<{ code: number; userId?: number }>(API_PATHS.auth.verify);
-      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId) return;
+      const verifyResult = await get<{ code: number; userId?: number }>(
+        API_PATHS.auth.verify,
+      );
+      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId)
+        return;
       const userId = verifyResult.userId;
-      const userResult = await get<{ isSuper?: number }>(API_PATHS.systemUser.byId(userId));
+      const userResult = await get<{ isSuper?: number }>(
+        API_PATHS.systemUser.byId(userId),
+      );
       if (!userResult) return;
       if (userResult.isSuper === 1) {
         setUserPermissions(new Set(["*"]));
         return;
       }
-      const rolesResult = await get<{ id: number }[]>(API_PATHS.systemUser.roleDetails(userId));
+      const rolesResult = await get<{ id: number }[]>(
+        API_PATHS.systemUser.roleDetails(userId),
+      );
       if (!rolesResult) return;
       const allPerms = new Set<string>();
       for (const role of rolesResult) {
-        const rolePerms = await get<string[]>(API_PATHS.systemRole.permissions(role.id));
+        const rolePerms = await get<string[]>(
+          API_PATHS.systemRole.permissions(role.id),
+        );
         if (rolePerms) rolePerms.forEach((p) => allPerms.add(p));
       }
       setUserPermissions(allPerms);
@@ -124,7 +141,9 @@ export default function SystemOperationLogPanel() {
       filtered = filtered.filter((l) => l.module === searchValues.module);
     }
     if (searchValues.status) {
-      filtered = filtered.filter((l) => l.status === Number(searchValues.status));
+      filtered = filtered.filter(
+        (l) => l.status === Number(searchValues.status),
+      );
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFilteredLogs(filtered);
@@ -146,7 +165,9 @@ export default function SystemOperationLogPanel() {
     const confirmed = await confirm({
       title: isCn ? "删除日志" : "Delete Log",
       titleEn: "Delete Log",
-      message: isCn ? "确定要删除该操作日志吗？" : "Are you sure you want to delete this operation log?",
+      message: isCn
+        ? "确定要删除该操作日志吗？"
+        : "Are you sure you want to delete this operation log?",
       messageEn: isCn ? "删除后无法恢复" : "This action cannot be undone",
       type: "danger",
       confirmText: isCn ? "删除" : "Delete",
@@ -155,11 +176,17 @@ export default function SystemOperationLogPanel() {
     if (!confirmed) return;
     try {
       await del(API_PATHS.systemOperationLog.delete(id));
-      success(isCn ? "删除成功" : "Deleted", isCn ? "日志已删除" : "Log has been deleted");
+      success(
+        isCn ? "删除成功" : "Deleted",
+        isCn ? "日志已删除" : "Log has been deleted",
+      );
       loadData();
     } catch (err) {
       console.error("Failed to delete log:", err);
-      error(isCn ? "删除失败" : "Delete Failed", isCn ? "无法删除日志" : "Failed to delete log");
+      error(
+        isCn ? "删除失败" : "Delete Failed",
+        isCn ? "无法删除日志" : "Failed to delete log",
+      );
     }
   };
   const handleExpand = (item: OperationLog, expanded: boolean) => {
@@ -193,20 +220,35 @@ export default function SystemOperationLogPanel() {
           </div>
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">{isCn ? "方法" : "Method"}</span>
-              <span className="font-medium truncate ml-2">{item.method || "-"}</span>
+              <span className="text-muted-foreground">
+                {isCn ? "方法" : "Method"}
+              </span>
+              <span className="font-medium truncate ml-2">
+                {item.method || "-"}
+              </span>
             </div>
             <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">{isCn ? "IP地址" : "IP Address"}</span>
-              <span className="font-medium truncate ml-2">{item.ipAddress || "-"}</span>
+              <span className="text-muted-foreground">
+                {isCn ? "IP地址" : "IP Address"}
+              </span>
+              <span className="font-medium truncate ml-2">
+                {item.ipAddress || "-"}
+              </span>
             </div>
             <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">{isCn ? "耗时" : "Duration"}</span>
+              <span className="text-muted-foreground">
+                {isCn ? "耗时" : "Duration"}
+              </span>
               <span className="font-medium ml-2">{item.durationMs}ms</span>
             </div>
             <div className="flex items-center justify-between text-xs py-1">
-              <span className="text-muted-foreground">{isCn ? "用户代理" : "User Agent"}</span>
-              <span className="font-medium truncate ml-2 max-w-[200px]" title={item.userAgent}>
+              <span className="text-muted-foreground">
+                {isCn ? "用户代理" : "User Agent"}
+              </span>
+              <span
+                className="font-medium truncate ml-2 max-w-[200px]"
+                title={item.userAgent}
+              >
                 {item.userAgent || "-"}
               </span>
             </div>
@@ -230,7 +272,9 @@ export default function SystemOperationLogPanel() {
           </div>
           <div className="bg-muted/30 rounded p-2 text-xs font-mono max-h-32 overflow-y-auto">
             {item.errorMsg ? (
-              <pre className="whitespace-pre-wrap break-all text-red-500">{item.errorMsg}</pre>
+              <pre className="whitespace-pre-wrap break-all text-red-500">
+                {item.errorMsg}
+              </pre>
             ) : item.result ? (
               <pre className="whitespace-pre-wrap break-all">{item.result}</pre>
             ) : (
@@ -247,14 +291,18 @@ export default function SystemOperationLogPanel() {
       key: "username",
       title: isCn ? "操作人" : "Operator",
       render: (item: OperationLog) => (
-        <span className="font-medium">{item.username || `ID:${item.userId}`}</span>
+        <span className="font-medium">
+          {item.username || `ID:${item.userId}`}
+        </span>
       ),
     },
     {
       key: "module",
       title: isCn ? "模块" : "Module",
       render: (item: OperationLog) => (
-        <span className={`px-2 py-1 rounded-full text-xs ${getModuleBadge(item.module)}`}>
+        <span
+          className={`px-2 py-1 rounded-full text-xs ${getModuleBadge(item.module)}`}
+        >
           {item.module}
         </span>
       ),
@@ -270,7 +318,9 @@ export default function SystemOperationLogPanel() {
       key: "method",
       title: isCn ? "方法" : "Method",
       render: (item: OperationLog) => (
-        <code className="px-2 py-1 bg-muted rounded text-xs">{item.method || "-"}</code>
+        <code className="px-2 py-1 bg-muted rounded text-xs">
+          {item.method || "-"}
+        </code>
       ),
     },
     {
@@ -291,15 +341,24 @@ export default function SystemOperationLogPanel() {
       key: "status",
       title: isCn ? "状态" : "Status",
       render: (item: OperationLog) => (
-        <span className={`px-2 py-1 rounded-full text-xs ${item.status === 1 ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}>
-          {item.status === 1 ? (isCn ? "成功" : "Success") : (isCn ? "失败" : "Failed")}
+        <span
+          className={`px-2 py-1 rounded-full text-xs ${item.status === 1 ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}
+        >
+          {item.status === 1
+            ? isCn
+              ? "成功"
+              : "Success"
+            : isCn
+              ? "失败"
+              : "Failed"}
         </span>
       ),
     },
     {
       key: "createTime",
       title: isCn ? "时间" : "Time",
-      render: (item: OperationLog) => new Date(item.createTime).toLocaleString(),
+      render: (item: OperationLog) =>
+        new Date(item.createTime).toLocaleString(),
     },
     {
       key: "actions",
@@ -319,15 +378,19 @@ export default function SystemOperationLogPanel() {
       ),
     },
   ];
-  const moduleOptions = Array.from(new Set(logs.map((l) => l.module))).map((m) => ({
-    value: m,
-    label: m,
-    labelEn: m,
-  }));
+  const moduleOptions = Array.from(new Set(logs.map((l) => l.module))).map(
+    (m) => ({
+      value: m,
+      label: m,
+      labelEn: m,
+    }),
+  );
   const searchFields = [
     {
       key: "keyword",
-      placeholder: isCn ? "搜索操作人、操作、方法、IP" : "Search operator, operation, method, IP",
+      placeholder: isCn
+        ? "搜索操作人、操作、方法、IP"
+        : "Search operator, operation, method, IP",
       placeholderEn: "Search operator, operation, method, IP",
       type: "text" as const,
       width: "w-64",

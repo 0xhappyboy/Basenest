@@ -61,7 +61,7 @@ interface AiModel {
 interface AiVendor {
   id: number;
 }
-interface CurrencyExchangeRate {
+interface Currency {
   id: number;
 }
 export default function WelcomePanel() {
@@ -99,9 +99,7 @@ export default function WelcomePanel() {
         // Fetch vendors
         const vendors = await get<AiVendor[]>(API_PATHS.aiVendor.list);
         // Fetch currencies
-        const currencies = await get<CurrencyExchangeRate[]>(
-          API_PATHS.aiCurrencyRate.list,
-        );
+        const currencies = await get<Currency[]>(API_PATHS.systemCurrency.list);
         setStats({
           totalUsers: users?.length || 0,
           activeUsers: activeUsers,
@@ -191,7 +189,7 @@ export default function WelcomePanel() {
       trend: 3,
     },
     {
-      title: isCn ? "货币种类" : "Currencies",
+      title: isCn ? "法币种类" : "Currencies",
       titleEn: "Supported currencies",
       value: stats.totalCurrencies,
       icon: <DollarSign className="w-6 h-6" />,

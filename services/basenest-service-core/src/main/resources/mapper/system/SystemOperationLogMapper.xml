@@ -59,7 +59,8 @@
     </select>
 
     <delete id="delete">
-        DELETE FROM t_sys_operation_log
+        DELETE
+        FROM t_sys_operation_log
         WHERE id = #{id}
     </delete>
 </mapper>

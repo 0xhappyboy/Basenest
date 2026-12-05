@@ -27,36 +27,52 @@
     </insert>
 
     <select id="selectById" resultMap="BaseResultMap">
-        SELECT * FROM t_sys_dept WHERE id = #{id} AND is_deleted = 0
+        SELECT *
+        FROM t_sys_dept
+        WHERE id = #{id}
+          AND is_deleted = 0
     </select>
 
     <select id="selectByCode" resultMap="BaseResultMap">
-        SELECT * FROM t_sys_dept WHERE code = #{code} AND is_deleted = 0
+        SELECT *
+        FROM t_sys_dept
+        WHERE code = #{code}
+          AND is_deleted = 0
     </select>
 
     <select id="selectAll" resultMap="BaseResultMap">
-        SELECT * FROM t_sys_dept WHERE is_deleted = 0 ORDER BY sort_order ASC, id ASC
+        SELECT *
+        FROM t_sys_dept
+        WHERE is_deleted = 0
+        ORDER BY sort_order ASC, id ASC
     </select>
 
     <select id="selectByParentId" resultMap="BaseResultMap">
-        SELECT * FROM t_sys_dept WHERE parent_id = #{parentId} AND is_deleted = 0 ORDER BY sort_order ASC, id ASC
+        SELECT *
+        FROM t_sys_dept
+        WHERE parent_id = #{parentId}
+          AND is_deleted = 0
+        ORDER BY sort_order ASC, id ASC
     </select>
 
     <update id="update">
         UPDATE t_sys_dept
-        SET parent_id = #{systemDeptDO.parentId},
-            name = #{systemDeptDO.name},
-            name_en = #{systemDeptDO.nameEn},
-            code = #{systemDeptDO.code},
-            leader = #{systemDeptDO.leader},
-            phone = #{systemDeptDO.phone},
-            email = #{systemDeptDO.email},
+        SET parent_id  = #{systemDeptDO.parentId},
+            name       = #{systemDeptDO.name},
+            name_en    = #{systemDeptDO.nameEn},
+            code       = #{systemDeptDO.code},
+            leader     = #{systemDeptDO.leader},
+            phone      = #{systemDeptDO.phone},
+            email      = #{systemDeptDO.email},
             sort_order = #{systemDeptDO.sortOrder},
-            status = #{systemDeptDO.status}
-        WHERE id = #{systemDeptDO.id} AND is_deleted = 0
+            status     = #{systemDeptDO.status}
+        WHERE id = #{systemDeptDO.id}
+          AND is_deleted = 0
     </update>
 
     <update id="delete">
-        UPDATE t_sys_dept SET is_deleted = 1 WHERE id = #{id}
+        UPDATE t_sys_dept
+        SET is_deleted = 1
+        WHERE id = #{id}
     </update>
 </mapper>

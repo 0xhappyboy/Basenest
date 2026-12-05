@@ -66,58 +66,75 @@
     </insert>
 
     <select id="selectById" resultMap="BaseResultMap">
-        SELECT * FROM t_app_machine WHERE id = #{id} AND is_deleted = 0
+        SELECT *
+        FROM t_app_machine
+        WHERE id = #{id}
+          AND is_deleted = 0
     </select>
 
     <select id="selectByAppAndKey" resultMap="BaseResultMap">
-        SELECT * FROM t_app_machine
-        WHERE app_id = #{appId} AND machine_key = #{machineKey} AND is_deleted = 0
+        SELECT *
+        FROM t_app_machine
+        WHERE app_id = #{appId}
+          AND machine_key = #{machineKey}
+          AND is_deleted = 0
     </select>
 
     <select id="selectByAppId" resultMap="BaseResultMap">
-        SELECT * FROM t_app_machine WHERE app_id = #{appId} AND is_deleted = 0 ORDER BY last_seen_time DESC
+        SELECT *
+        FROM t_app_machine
+        WHERE app_id = #{appId}
+          AND is_deleted = 0
+        ORDER BY last_seen_time DESC
     </select>
 
     <select id="selectByUserId" resultMap="BaseResultMap">
-        SELECT * FROM t_app_machine WHERE user_id = #{userId} AND is_deleted = 0 ORDER BY last_seen_time DESC
+        SELECT *
+        FROM t_app_machine
+        WHERE user_id = #{userId}
+          AND is_deleted = 0
+        ORDER BY last_seen_time DESC
     </select>
 
     <update id="update">
         UPDATE t_app_machine
-        SET user_id = #{appMachineDO.userId},
-            tenant_id = #{appMachineDO.tenantId},
-            machine_name = #{appMachineDO.machineName},
-            os_name = #{appMachineDO.osName},
-            os_version = #{appMachineDO.osVersion},
-            os_arch = #{appMachineDO.osArch},
-            kernel_version = #{appMachineDO.kernelVersion},
-            cpu_model = #{appMachineDO.cpuModel},
-            cpu_cores = #{appMachineDO.cpuCores},
-            cpu_freq_mhz = #{appMachineDO.cpuFreqMhz},
-            memory_total = #{appMachineDO.memoryTotal},
-            disk_total = #{appMachineDO.diskTotal},
-            disk_free = #{appMachineDO.diskFree},
-            gpu_model = #{appMachineDO.gpuModel},
+        SET user_id           = #{appMachineDO.userId},
+            tenant_id         = #{appMachineDO.tenantId},
+            machine_name      = #{appMachineDO.machineName},
+            os_name           = #{appMachineDO.osName},
+            os_version        = #{appMachineDO.osVersion},
+            os_arch           = #{appMachineDO.osArch},
+            kernel_version    = #{appMachineDO.kernelVersion},
+            cpu_model         = #{appMachineDO.cpuModel},
+            cpu_cores         = #{appMachineDO.cpuCores},
+            cpu_freq_mhz      = #{appMachineDO.cpuFreqMhz},
+            memory_total      = #{appMachineDO.memoryTotal},
+            disk_total        = #{appMachineDO.diskTotal},
+            disk_free         = #{appMachineDO.diskFree},
+            gpu_model         = #{appMachineDO.gpuModel},
             screen_resolution = #{appMachineDO.screenResolution},
-            screen_scale = #{appMachineDO.screenScale},
-            hostname = #{appMachineDO.hostname},
-            mac_address = #{appMachineDO.macAddress},
-            ip_local = #{appMachineDO.ipLocal},
-            ip_public = #{appMachineDO.ipPublic},
-            timezone = #{appMachineDO.timezone},
-            language = #{appMachineDO.language},
-            app_version = #{appMachineDO.appVersion},
-            runtime_version = #{appMachineDO.runtimeVersion},
-            install_path = #{appMachineDO.installPath},
-            is_virtual = #{appMachineDO.isVirtual},
-            extra_json = #{appMachineDO.extraJson},
-            first_seen_time = #{appMachineDO.firstSeenTime},
-            last_seen_time = #{appMachineDO.lastSeenTime},
-            status = #{appMachineDO.status}
-        WHERE id = #{appMachineDO.id} AND is_deleted = 0
+            screen_scale      = #{appMachineDO.screenScale},
+            hostname          = #{appMachineDO.hostname},
+            mac_address       = #{appMachineDO.macAddress},
+            ip_local          = #{appMachineDO.ipLocal},
+            ip_public         = #{appMachineDO.ipPublic},
+            timezone          = #{appMachineDO.timezone},
+            language          = #{appMachineDO.language},
+            app_version       = #{appMachineDO.appVersion},
+            runtime_version   = #{appMachineDO.runtimeVersion},
+            install_path      = #{appMachineDO.installPath},
+            is_virtual        = #{appMachineDO.isVirtual},
+            extra_json        = #{appMachineDO.extraJson},
+            first_seen_time   = #{appMachineDO.firstSeenTime},
+            last_seen_time    = #{appMachineDO.lastSeenTime},
+            status            = #{appMachineDO.status}
+        WHERE id = #{appMachineDO.id}
+          AND is_deleted = 0
     </update>
 
     <update id="delete">
-        UPDATE t_app_machine SET is_deleted = 1 WHERE id = #{id}
+        UPDATE t_app_machine
+        SET is_deleted = 1
+        WHERE id = #{id}
     </update>
 </mapper>

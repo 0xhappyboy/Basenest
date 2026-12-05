@@ -21,36 +21,57 @@
     </insert>
 
     <select id="selectById" resultMap="BaseResultMap">
-        SELECT * FROM t_sys_ai_model_billing WHERE id = #{id} AND is_deleted = 0
+        SELECT *
+        FROM t_sys_ai_model_billing
+        WHERE id = #{id}
+          AND is_deleted = 0
     </select>
 
     <select id="selectAll" resultMap="BaseResultMap">
-        SELECT * FROM t_sys_ai_model_billing WHERE is_deleted = 0 ORDER BY id DESC
+        SELECT *
+        FROM t_sys_ai_model_billing
+        WHERE is_deleted = 0
+        ORDER BY id DESC
     </select>
 
     <select id="selectByVendorId" resultMap="BaseResultMap">
-        SELECT * FROM t_sys_ai_model_billing WHERE vendor_id = #{vendorId} AND is_deleted = 0 ORDER BY id DESC
+        SELECT *
+        FROM t_sys_ai_model_billing
+        WHERE vendor_id = #{vendorId}
+          AND is_deleted = 0
+        ORDER BY id DESC
     </select>
 
     <select id="selectByModelId" resultMap="BaseResultMap">
-        SELECT * FROM t_sys_ai_model_billing WHERE model_id = #{modelId} AND is_deleted = 0 ORDER BY id DESC
+        SELECT *
+        FROM t_sys_ai_model_billing
+        WHERE model_id = #{modelId}
+          AND is_deleted = 0
+        ORDER BY id DESC
     </select>
 
     <select id="selectByVendorAndModel" resultMap="BaseResultMap">
-        SELECT * FROM t_sys_ai_model_billing WHERE vendor_id = #{vendorId} AND model_id = #{modelId} AND is_deleted = 0
+        SELECT *
+        FROM t_sys_ai_model_billing
+        WHERE vendor_id = #{vendorId}
+          AND model_id = #{modelId}
+          AND is_deleted = 0
     </select>
 
     <update id="update">
         UPDATE t_sys_ai_model_billing
-        SET vendor_id = #{vendorId},
-            model_id = #{modelId},
+        SET vendor_id   = #{vendorId},
+            model_id    = #{modelId},
             currency_id = #{currencyId},
-            fiat_price = #{fiatPrice},
-            status = #{status}
-        WHERE id = #{id} AND is_deleted = 0
+            fiat_price  = #{fiatPrice},
+            status      = #{status}
+        WHERE id = #{id}
+          AND is_deleted = 0
     </update>
 
     <update id="delete">
-        UPDATE t_sys_ai_model_billing SET is_deleted = 1 WHERE id = #{id}
+        UPDATE t_sys_ai_model_billing
+        SET is_deleted = 1
+        WHERE id = #{id}
     </update>
 </mapper>

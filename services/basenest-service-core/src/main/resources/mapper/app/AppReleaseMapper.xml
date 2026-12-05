@@ -25,50 +25,57 @@
     </resultMap>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="appReleaseDO.id">
-        INSERT INTO t_app_release (
-            app_id, platform, arch, version, release_channel, min_supported_version,
-            force_update, package_url, package_hash, package_size, release_notes, release_notes_en,
-            is_latest, status, release_time
-        ) VALUES (
-                     #{appReleaseDO.appId}, #{appReleaseDO.platform}, #{appReleaseDO.arch},
-                     #{appReleaseDO.version}, #{appReleaseDO.releaseChannel}, #{appReleaseDO.minSupportedVersion},
-                     #{appReleaseDO.forceUpdate}, #{appReleaseDO.packageUrl}, #{appReleaseDO.packageHash},
-                     #{appReleaseDO.packageSize}, #{appReleaseDO.releaseNotes}, #{appReleaseDO.releaseNotesEn},
-                     #{appReleaseDO.isLatest}, #{appReleaseDO.status}, #{appReleaseDO.releaseTime}
-                 )
+        INSERT INTO t_app_release (app_id, platform, arch, version, release_channel, min_supported_version,
+                                   force_update, package_url, package_hash, package_size, release_notes,
+                                   release_notes_en,
+                                   is_latest, status, release_time)
+        VALUES (#{appReleaseDO.appId}, #{appReleaseDO.platform}, #{appReleaseDO.arch},
+                #{appReleaseDO.version}, #{appReleaseDO.releaseChannel}, #{appReleaseDO.minSupportedVersion},
+                #{appReleaseDO.forceUpdate}, #{appReleaseDO.packageUrl}, #{appReleaseDO.packageHash},
+                #{appReleaseDO.packageSize}, #{appReleaseDO.releaseNotes}, #{appReleaseDO.releaseNotesEn},
+                #{appReleaseDO.isLatest}, #{appReleaseDO.status}, #{appReleaseDO.releaseTime})
     </insert>
 
     <select id="selectById" resultMap="BaseResultMap">
-        SELECT * FROM t_app_release WHERE id = #{id}
+        SELECT *
+        FROM t_app_release
+        WHERE id = #{id}
     </select>
 
     <select id="selectByAppId" resultMap="BaseResultMap">
-        SELECT * FROM t_app_release WHERE app_id = #{appId} ORDER BY release_time DESC, id DESC
+        SELECT *
+        FROM t_app_release
+        WHERE app_id = #{appId}
+        ORDER BY release_time DESC, id DESC
     </select>
 
     <select id="selectLatest" resultMap="BaseResultMap">
-        SELECT * FROM t_app_release
-        WHERE app_id = #{appId} AND platform = #{platform}
-          AND release_channel = #{releaseChannel} AND is_latest = 1 AND status = 1
+        SELECT *
+        FROM t_app_release
+        WHERE app_id = #{appId}
+          AND platform = #{platform}
+          AND release_channel = #{releaseChannel}
+          AND is_latest = 1
+          AND status = 1
         ORDER BY id DESC LIMIT 1
     </select>
 
     <update id="update">
         UPDATE t_app_release
-        SET platform = #{appReleaseDO.platform},
-            arch = #{appReleaseDO.arch},
-            version = #{appReleaseDO.version},
-            release_channel = #{appReleaseDO.releaseChannel},
+        SET platform              = #{appReleaseDO.platform},
+            arch                  = #{appReleaseDO.arch},
+            version               = #{appReleaseDO.version},
+            release_channel       = #{appReleaseDO.releaseChannel},
             min_supported_version = #{appReleaseDO.minSupportedVersion},
-            force_update = #{appReleaseDO.forceUpdate},
-            package_url = #{appReleaseDO.packageUrl},
-            package_hash = #{appReleaseDO.packageHash},
-            package_size = #{appReleaseDO.packageSize},
-            release_notes = #{appReleaseDO.releaseNotes},
-            release_notes_en = #{appReleaseDO.releaseNotesEn},
-            is_latest = #{appReleaseDO.isLatest},
-            status = #{appReleaseDO.status},
-            release_time = #{appReleaseDO.releaseTime}
+            force_update          = #{appReleaseDO.forceUpdate},
+            package_url           = #{appReleaseDO.packageUrl},
+            package_hash          = #{appReleaseDO.packageHash},
+            package_size          = #{appReleaseDO.packageSize},
+            release_notes         = #{appReleaseDO.releaseNotes},
+            release_notes_en      = #{appReleaseDO.releaseNotesEn},
+            is_latest             = #{appReleaseDO.isLatest},
+            status                = #{appReleaseDO.status},
+            release_time          = #{appReleaseDO.releaseTime}
         WHERE id = #{appReleaseDO.id}
     </update>
 
@@ -79,8 +86,10 @@
     </delete>
 
     <update id="clearLatest">
-        UPDATE t_app_release SET is_latest = 0
-        WHERE app_id = #{appId} AND platform = #{platform}
+        UPDATE t_app_release
+        SET is_latest = 0
+        WHERE app_id = #{appId}
+          AND platform = #{platform}
           AND (arch = #{arch} OR (#{arch} IS NULL AND arch IS NULL))
           AND release_channel = #{releaseChannel}
     </update>

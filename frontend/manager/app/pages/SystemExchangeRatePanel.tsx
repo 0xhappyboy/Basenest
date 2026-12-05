@@ -7,7 +7,7 @@ import DataTable from "../components/DataTable";
 import PupopModalWindow, { FieldDef } from "../components/PupopModalWindow";
 import { useConfirmDialog } from "../components/ConfirmDialog";
 import { useToast } from "../components/Toast";
-import { Edit, Trash2 } from "lucide-react";
+import { Edit, Trash2, Info } from "lucide-react";
 interface ExchangeRate {
   id: number;
   currencyId: number;
@@ -194,7 +194,7 @@ export default function SystemExchangeRatePanel() {
       if (modalMode === "create") {
         await post(API_PATHS.systemExchangeRate.add, {
           currencyId: Number(values.currencyId),
-          creditAmount: values.creditAmount,
+          creditAmount: 1.0,
           fiatAmount: values.fiatAmount,
           status: Number(values.status),
           isDeleted: 0,
@@ -207,7 +207,7 @@ export default function SystemExchangeRatePanel() {
         await put(API_PATHS.systemExchangeRate.update(editingItem.id), {
           id: editingItem.id,
           currencyId: Number(values.currencyId),
-          creditAmount: values.creditAmount,
+          creditAmount: 1.0,
           fiatAmount: values.fiatAmount,
           status: Number(values.status),
           isDeleted: 0,
@@ -252,13 +252,6 @@ export default function SystemExchangeRatePanel() {
       type: "select",
       required: true,
       options: currencyOptions,
-    },
-    {
-      key: "creditAmount",
-      label: isCn ? "积分数值" : "Credit Amount",
-      labelEn: "Credit Amount",
-      type: "number",
-      required: true,
     },
     {
       key: "fiatAmount",
@@ -431,6 +424,32 @@ export default function SystemExchangeRatePanel() {
         onSubmit={handleSubmit}
         submitText={isCn ? "保存" : "Save"}
         submitTextEn="Save"
+        headerContent={
+          <div className="space-y-4 mb-4">
+            {/* Tip message */}
+            <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
+              <Info className="w-4 h-4 text-blue-500 mt-0.5 flex-shrink-0" />
+              <div className="text-xs text-blue-600 dark:text-blue-400">
+                <p className="font-medium mb-0.5">
+                  {isCn ? "提示" : "Note"}
+                </p>
+                <p>
+                  {isCn
+                    ? "这里编辑的是 1 积分对应的法币汇率。"
+                    : "You are editing the fiat exchange rate for 1 credit."}
+                </p>
+              </div>
+            </div>
+
+            {/* 1 Credit big title */}
+            <div className="flex items-center justify-center gap-2 py-8 bg-gradient-to-r from-blue-500/10 via-purple-500/10 to-blue-500/10 rounded-xl border border-blue-500/20">
+              <span className="text-6xl font-bold text-foreground">1</span>
+              <span className="text-xl text-muted-foreground font-medium">
+                {isCn ? "积分" : "Credit"}
+              </span>
+            </div>
+          </div>
+        }
       />
       {confirmDialog}
       {toastContainer}

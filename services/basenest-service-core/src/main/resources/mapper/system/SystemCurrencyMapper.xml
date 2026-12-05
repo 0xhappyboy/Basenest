@@ -29,7 +29,10 @@
     </select>
 
     <select id="selectAll" resultMap="BaseResultMap">
-        SELECT * FROM t_sys_currency WHERE is_deleted = 0 ORDER BY id
+        SELECT *
+        FROM t_sys_currency
+        WHERE is_deleted = 0
+        ORDER BY id
     </select>
 
     <update id="update">
