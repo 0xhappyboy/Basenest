@@ -209,9 +209,7 @@ export default function LoginPanel({ onLogin }: LoginPanelProps) {
             className="w-30 h-30 rounded-xl object-cover mb-4 shadow-lg"
           />
           <h1 className="text-xl font-bold text-foreground">
-            {isCn
-              ? "Basenest Saas 管理系统"
-              : "Basenest SaaS Management System"}
+            {isCn ? siteConfig.name_cn : siteConfig.name_en}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
             {isCn
