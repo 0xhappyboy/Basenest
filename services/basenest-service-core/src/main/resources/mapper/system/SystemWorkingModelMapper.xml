@@ -14,57 +14,63 @@
         <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
     </resultMap>
     <insert id="insert" useGeneratedKeys="true" keyProperty="systemWorkingModelDO.id">
-        INSERT INTO t_sys_working_model (vendor_id, model_id, api_key, sort_order, status, is_deleted)
-        VALUES (#{systemWorkingModelDO.vendorId}, #{systemWorkingModelDO.modelId},
-                #{systemWorkingModelDO.apiKey}, #{systemWorkingModelDO.sortOrder},
-                #{systemWorkingModelDO.status}, #{systemWorkingModelDO.isDeleted})
+        INSERT INTO t_sys_working_model(vendor_id, model_id, api_key, sort_order, status, is_deleted)
+        VALUES (#{systemWorkingModelDO.vendorId}, #{systemWorkingModelDO.modelId}, #{systemWorkingModelDO.apiKey},
+            #{systemWorkingModelDO.sortOrder}, #{systemWorkingModelDO.status}, #{systemWorkingModelDO.isDeleted})
     </insert>
     <select id="selectById" resultMap="BaseResultMap">
         SELECT *
         FROM t_sys_working_model
         WHERE id = #{id}
-          AND is_deleted = 0
+            AND is_deleted = 0
     </select>
     <select id="selectByVendorAndModel" resultMap="BaseResultMap">
         SELECT *
         FROM t_sys_working_model
         WHERE vendor_id = #{vendorId}
-          AND model_id = #{modelId}
-          AND is_deleted = 0
+            AND model_id = #{modelId}
+            AND is_deleted = 0
     </select>
     <select id="selectAll" resultMap="BaseResultMap">
         SELECT *
         FROM t_sys_working_model
         WHERE is_deleted = 0
-        ORDER BY sort_order ASC, id ASC
+        ORDER BY sort_order ASC,
+            id ASC
     </select>
     <select id="selectByVendorId" resultMap="BaseResultMap">
         SELECT *
         FROM t_sys_working_model
         WHERE vendor_id = #{vendorId}
-          AND is_deleted = 0
-        ORDER BY sort_order ASC, id ASC
+            AND is_deleted = 0
+        ORDER BY sort_order ASC,
+            id ASC
     </select>
     <select id="selectByStatus" resultMap="BaseResultMap">
         SELECT *
         FROM t_sys_working_model
         WHERE status = #{status}
-          AND is_deleted = 0
-        ORDER BY sort_order ASC, id ASC
+            AND is_deleted = 0
+        ORDER BY sort_order ASC,
+            id ASC
     </select>
     <update id="update">
         UPDATE t_sys_working_model
-        SET vendor_id  = #{systemWorkingModelDO.vendorId},
-            model_id   = #{systemWorkingModelDO.modelId},
-            api_key    = #{systemWorkingModelDO.apiKey},
+        SET vendor_id = #{systemWorkingModelDO.vendorId},
+            model_id = #{systemWorkingModelDO.modelId},
+            api_key = #{systemWorkingModelDO.apiKey},
             sort_order = #{systemWorkingModelDO.sortOrder},
-            status     = #{systemWorkingModelDO.status}
+            status = #{systemWorkingModelDO.status}
         WHERE id = #{systemWorkingModelDO.id}
-          AND is_deleted = 0
+            AND is_deleted = 0
     </update>
     <update id="delete">
         UPDATE t_sys_working_model
         SET is_deleted = 1
         WHERE id = #{id}
     </update>
+    <delete id="deletePhysical">
+        DELETE FROM t_sys_working_model
+        WHERE id = #{id}
+    </delete>
 </mapper>

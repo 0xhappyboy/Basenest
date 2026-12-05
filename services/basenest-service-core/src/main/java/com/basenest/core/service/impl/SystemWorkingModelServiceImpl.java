@@ -61,6 +61,6 @@ public class SystemWorkingModelServiceImpl implements ISystemWorkingModelService
 
     @Override
     public boolean deleteWorkingModel(Long id) {
-        return systemWorkingModelMapper.delete(id) > 0;
+        return systemWorkingModelMapper.deletePhysical(id) > 0;
     }
 }

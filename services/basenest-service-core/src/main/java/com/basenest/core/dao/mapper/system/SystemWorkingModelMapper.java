@@ -31,4 +31,6 @@ public interface SystemWorkingModelMapper {
     int update(@Param("systemWorkingModelDO") SystemWorkingModelDO systemWorkingModelDO);
 
     int delete(@Param("id") Long id);
+
+    int deletePhysical(@Param("id") Long id);
 }

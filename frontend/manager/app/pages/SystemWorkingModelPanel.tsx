@@ -221,9 +221,11 @@ export default function SystemWorkingModelPanel() {
       title: isCn ? "删除工作模型" : "Delete Working Model",
       titleEn: "Delete Working Model",
       message: isCn
-        ? "确定要删除该工作模型吗？"
-        : "Are you sure you want to delete this working model?",
-      messageEn: isCn ? "删除后无法恢复" : "This action cannot be undone",
+        ? "确定要删除该工作模型吗？此操作将永久删除数据。"
+        : "Are you sure you want to permanently delete this working model?",
+      messageEn: isCn
+        ? "此操作不可恢复，将物理删除数据"
+        : "This action cannot be undone, data will be permanently removed",
       type: "danger",
       confirmText: isCn ? "删除" : "Delete",
       cancelText: isCn ? "取消" : "Cancel",
@@ -233,7 +235,9 @@ export default function SystemWorkingModelPanel() {
       await del(API_PATHS.systemWorkingModel.delete(id));
       toast.success(
         isCn ? "删除成功" : "Deleted",
-        isCn ? "工作模型已删除" : "Working model has been deleted",
+        isCn
+          ? "工作模型已永久删除"
+          : "Working model has been permanently deleted",
       );
       loadData();
     } catch (error) {
@@ -338,6 +342,18 @@ export default function SystemWorkingModelPanel() {
         );
         return false;
       }
+      const existingModel = workingModels.find(
+        (w) => w.vendorId === vendorId && w.modelId === modelId,
+      );
+      if (existingModel) {
+        toast.warning(
+          isCn ? "配置已存在" : "Config Already Exists",
+          isCn
+            ? "该供应商下已存在此模型配置，请先删除旧配置"
+            : "This vendor-model pair already exists, please delete the old config first",
+        );
+        return false;
+      }
       await post(API_PATHS.systemWorkingModel.add, {
         vendorId,
         modelId,
@@ -354,10 +370,24 @@ export default function SystemWorkingModelPanel() {
       return true;
     } catch (err) {
       console.error("Failed to save working model:", err);
-      toast.error(
-        isCn ? "保存失败" : "Save Failed",
-        isCn ? "无法保存工作模型" : "Failed to save working model",
-      );
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      if (
+        errorMsg.includes("Duplicate") ||
+        errorMsg.includes("already exists") ||
+        errorMsg.includes("uk_vendor_model")
+      ) {
+        toast.warning(
+          isCn ? "配置已存在" : "Config Already Exists",
+          isCn
+            ? "该供应商和模型的组合已存在，请直接编辑或删除后重新添加"
+            : "This vendor-model combination already exists, please edit or delete first",
+        );
+      } else {
+        toast.error(
+          isCn ? "保存失败" : "Save Failed",
+          isCn ? "无法保存工作模型" : "Failed to save working model",
+        );
+      }
       return false;
     }
   };
@@ -540,6 +570,7 @@ export default function SystemWorkingModelPanel() {
         isCn={isCn}
         vendorOptions={vendorOptions}
         modelTypes={modelTypes}
+        workingModels={workingModels}
         onSubmit={handleSubmit}
       />
       {confirmDialog}
@@ -552,6 +583,7 @@ interface WorkingModelCreateModalProps {
   isCn: boolean;
   vendorOptions: { value: number; label: string; labelEn: string }[];
   modelTypes: ModelType[];
+  workingModels: WorkingModel[];
   onSubmit: (values: Record<string, unknown>) => Promise<boolean>;
 }
 function WorkingModelCreateModal({
@@ -560,6 +592,7 @@ function WorkingModelCreateModal({
   isCn,
   vendorOptions,
   modelTypes,
+  workingModels,
   onSubmit,
 }: WorkingModelCreateModalProps) {
   const [vendorId, setVendorId] = useState<number>(0);
@@ -570,6 +603,7 @@ function WorkingModelCreateModal({
   const [apiKey, setApiKey] = useState("");
   const [sortOrder, setSortOrder] = useState("0");
   const [status, setStatus] = useState(1);
+  const [errorMessage, setErrorMessage] = useState("");
   useEffect(() => {
     if (!vendorId) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -618,6 +652,18 @@ function WorkingModelCreateModal({
     })),
   ];
   const handleSubmit = async () => {
+    setErrorMessage("");
+    const existingModel = workingModels.find(
+      (w) => w.vendorId === vendorId && w.modelId === modelId,
+    );
+    if (existingModel) {
+      setErrorMessage(
+        isCn
+          ? "该供应商下已存在此模型配置，请先删除旧配置"
+          : "This vendor-model pair already exists, please delete the old config first",
+      );
+      return false;
+    }
     const ok = await onSubmit({
       vendorId,
       modelId,
@@ -632,6 +678,7 @@ function WorkingModelCreateModal({
       setApiKey("");
       setSortOrder("0");
       setStatus(1);
+      setErrorMessage("");
     }
     return ok;
   };
@@ -647,6 +694,11 @@ function WorkingModelCreateModal({
       submitTextEn="Save"
     >
       <div className="grid grid-cols-3 gap-3">
+        {errorMessage && (
+          <div className="col-span-3 p-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-500 text-xs">
+            {errorMessage}
+          </div>
+        )}
         <div>
           <label className="block text-xs font-medium text-muted-foreground mb-1">
             {isCn ? "供应商" : "Vendor"}
