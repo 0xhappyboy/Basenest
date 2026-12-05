@@ -1,8 +1,11 @@
+<p align="center">
+    <img src="https://raw.githubusercontent.com/0xhappyboy/Basenest/main/assets/logo_1.png" alt="Portal" width="100" height="100" >
+</p>
 <h1 align="center">
     Basenest
 </h1>
 <h4 align="center">
-通用多租户 SaaS 平台框架，支持多种桌面和云端应用的基础系统。
+专为 AI 分销商打造的 SaaS 管理系统，覆盖模型聚合、计费结算与客户运营。
 </h4>
 <p align="center">
 <a href="./README_zh-CN.md">简体中文</a> | <a href="./README.md">English</a>
@@ -10,12 +13,13 @@
 
 ## 概述
 
-Basenest 是一个多租户 SaaS 管理平台，提供：
+Basenest 是一个专为 AI 分销商设计的 SaaS 管理平台，帮助你聚合多家 AI 供应商的模型，管理计费与积分体系，运营客户群体，提供：
 
 - **系统管理**：用户、角色、权限、菜单、部门、职务管理
 - **供应商与 AI 管理**：AI 供应商和模型管理，支持展开模型列表
-- **经济管理**：计费、货币、汇率、模型计费、积分汇率管理
-- **业务管理**：业务用户、应用、租户、用量统计、积分、会员、消费记录
+- **经济管理**：计费、货币、汇率、模型计费、会员计费、工作模型管理
+- **业务管理**：业务用户、应用、用量统计、积分、会员、充值记录、调用记录
+- **数据大盘**：实时监控、经营报表、收入分析、成本监控、模型效能、用户价值分析
 
 ## 环境要求
 
@@ -36,42 +40,51 @@ Basenest 是一个多租户 SaaS 管理平台，提供：
 
 ## 数据库结构
 
+<img src="https://raw.githubusercontent.com/0xhappyboy/Basenest/main/assets/UML_2.png" >
+
 ### basenest-system（系统数据库）
 
-| 表名                           | 说明                   |
-| ------------------------------ | ---------------------- |
-| `t_sys_user`                   | 系统用户（管理员账号） |
-| `t_sys_user_login`             | 系统用户登录令牌       |
-| `t_sys_dept`                   | 部门                   |
-| `t_sys_job_title`              | 职务                   |
-| `t_sys_role`                   | 系统角色               |
-| `t_sys_permission_code`        | 权限码                 |
-| `t_sys_user_role`              | 用户-角色关联          |
-| `t_sys_role_permissions`       | 角色-权限关联          |
-| `t_sys_menu`                   | 系统菜单               |
-| `t_sys_ai_vendor`              | AI 供应商              |
-| `t_sys_ai_model`               | AI 模型                |
-| `t_sys_ai_model_billing`       | 模型计费规则           |
-| `t_sys_ai_model_credit_rate`   | 模型积分汇率           |
-| `t_sys_currency_exchange_rate` | 货币汇率               |
+| 表名                            | 说明                                            |
+| ------------------------------- | ----------------------------------------------- |
+| `t_sys_user`                    | 系统用户（管理员账号）                          |
+| `t_sys_user_login`              | 系统用户登录令牌                                |
+| `t_sys_dept`                    | 部门                                            |
+| `t_sys_job_title`               | 职务                                            |
+| `t_sys_role`                    | 系统角色                                        |
+| `t_sys_permission_code`         | 权限码                                          |
+| `t_sys_user_role`               | 用户-角色关联                                   |
+| `t_sys_role_permissions`        | 角色-权限关联                                   |
+| `t_sys_menu`                    | 系统菜单                                        |
+| `t_sys_ai_vendor`               | AI 供应商                                       |
+| `t_sys_ai_model`                | AI 模型                                         |
+| `t_sys_ai_model_billing`        | 模型计费规则                                    |
+| `t_sys_working_model`           | 工作模型（对外暴露的供应商-模型对，含 API Key） |
+| `t_sys_currency`                | 法币                                            |
+| `t_sys_exchange_rate`           | 货币汇率                                        |
+| `t_sys_billing`                 | 模型单元积分计费                                |
+| `t_sys_member_billing`          | 会员计费                                        |
+| `t_sys_dict_member_type`        | 会员类型字典                                    |
+| `t_sys_dict_model_billing_unit` | 模型计费单位字典                                |
+| `t_sys_dict_model_type`         | 模型类型字典                                    |
+| `t_sys_operation_log`           | 系统操作日志                                    |
 
 ### basenest-service（业务数据库）
 
-| 表名                       | 说明          |
-| -------------------------- | ------------- |
-| `t_user_info`              | 业务用户      |
-| `t_user_login`             | 用户登录令牌  |
-| `t_tenant_info`            | 租户          |
-| `t_tenant_user`            | 租户-用户关联 |
-| `t_user_role_info`         | 用户角色      |
-| `t_user_role_relation`     | 用户-角色关联 |
-| `t_user_llm_usage`         | LLM 使用记录  |
-| `t_user_llm_integral`      | 用户积分      |
-| `t_user_member`            | 用户会员      |
-| `t_user_model_cost_record` | 模型消费记录  |
-| `t_app_info`               | 应用注册表    |
-| `t_app_release`            | 应用版本      |
-| `t_app_machine`            | 应用机器环境  |
+| 表名                              | 说明          |
+| --------------------------------- | ------------- |
+| `t_user_info`                     | 业务用户      |
+| `t_user_login`                    | 用户登录令牌  |
+| `t_user_role_info`                | 用户角色      |
+| `t_user_role_relation`            | 用户-角色关联 |
+| `t_user_llm_usage`                | LLM 使用记录  |
+| `t_user_llm_integral`             | 用户积分      |
+| `t_user_member`                   | 用户会员      |
+| `t_user_member_recharge_record`   | 会员充值记录  |
+| `t_user_integral_recharge_record` | 积分充值记录  |
+| `t_service_model_call_record`     | 模型调用记录  |
+| `t_app_info`                      | 应用注册表    |
+| `t_app_release`                   | 应用版本      |
+| `t_app_machine`                   | 应用机器环境  |
 
 ## 快速开始
 
