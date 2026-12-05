@@ -56,15 +56,14 @@ export default function SystemDictModelTypePanel() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const result = await get<ModelTypeDict[]>(
-        API_PATHS.systemDictModelType.list,
-      );
+      const url = API_PATHS.systemDictModelType.list;
+      const result = await get<ModelTypeDict[]>(url);
       if (result) {
         setTypes(result);
         setTotal(result.length);
       }
     } catch (err) {
-      console.error("Failed to load model types:", err);
+      console.error("[ModelType] Failed to load model types:", err);
       error(
         isCn ? "加载失败" : "Load Failed",
         isCn ? "无法加载模型类型列表" : "Failed to load model type list",
@@ -169,14 +168,15 @@ export default function SystemDictModelTypePanel() {
     });
     if (!confirmed) return;
     try {
-      await del(API_PATHS.systemDictModelType.byId(id));
+      const url = API_PATHS.systemDictModelType.byId(id);
+      await del(url);
       success(
         isCn ? "删除成功" : "Deleted",
         isCn ? "模型类型已删除" : "Model type has been deleted",
       );
       loadData();
     } catch (err) {
-      console.error("Failed to delete model type:", err);
+      console.error("[ModelType] Failed to delete:", err);
       error(
         isCn ? "删除失败" : "Delete Failed",
         isCn ? "无法删除模型类型" : "Failed to delete model type",
@@ -199,7 +199,8 @@ export default function SystemDictModelTypePanel() {
     if (!confirmed) return;
     try {
       for (const id of selectedRowKeys) {
-        await del(API_PATHS.systemDictModelType.byId(Number(id)));
+        const url = API_PATHS.systemDictModelType.byId(Number(id));
+        await del(url);
       }
       success(
         isCn ? "删除成功" : "Deleted",
@@ -210,7 +211,7 @@ export default function SystemDictModelTypePanel() {
       setSelectedRowKeys([]);
       loadData();
     } catch (err) {
-      console.error("Failed to batch delete model types:", err);
+      console.error("[ModelType] Failed to batch delete:", err);
       error(
         isCn ? "删除失败" : "Delete Failed",
         isCn ? "无法删除模型类型" : "Failed to delete model types",
@@ -267,7 +268,8 @@ export default function SystemDictModelTypePanel() {
       let imported = 0;
       for (const row of rows) {
         if (!row.code || !row.name || !row.nameEn) continue;
-        await post(API_PATHS.systemDictModelType.list, {
+        const url = API_PATHS.systemDictModelType.add;
+        const payload = {
           code: row.code,
           name: row.name,
           nameEn: row.nameEn,
@@ -276,7 +278,8 @@ export default function SystemDictModelTypePanel() {
           sortOrder: row.sortOrder ? Number(row.sortOrder) : 0,
           status: row.status ? Number(row.status) : 1,
           isDeleted: 0,
-        });
+        };
+        await post(url, payload);
         imported++;
       }
       success(
@@ -286,7 +289,7 @@ export default function SystemDictModelTypePanel() {
       loadData();
       return true;
     } catch (err) {
-      console.error("Failed to import model types:", err);
+      console.error("[ModelType] Failed to import:", err);
       error(
         isCn ? "导入失败" : "Import Failed",
         isCn ? "无法导入模型类型数据" : "Failed to import model type data",
@@ -353,7 +356,8 @@ export default function SystemDictModelTypePanel() {
   ): Promise<boolean> => {
     try {
       if (modalMode === "create") {
-        await post(API_PATHS.systemDictModelType.list, {
+        const url = API_PATHS.systemDictModelType.add;
+        const payload = {
           code: values.code,
           name: values.name,
           nameEn: values.nameEn,
@@ -362,13 +366,15 @@ export default function SystemDictModelTypePanel() {
           sortOrder: Number(values.sortOrder) || 0,
           status: Number(values.status),
           isDeleted: 0,
-        });
+        };
+        await post(url, payload);
         success(
           isCn ? "创建成功" : "Created",
           isCn ? "模型类型已创建" : "Model type has been created",
         );
       } else if (editingItem) {
-        await put(API_PATHS.systemDictModelType.byId(editingItem.id), {
+        const url = API_PATHS.systemDictModelType.byId(editingItem.id);
+        const payload = {
           id: editingItem.id,
           code: editingItem.code,
           name: values.name,
@@ -378,7 +384,8 @@ export default function SystemDictModelTypePanel() {
           sortOrder: Number(values.sortOrder) || 0,
           status: Number(values.status),
           isDeleted: 0,
-        });
+        };
+        await put(url, payload);
         success(
           isCn ? "更新成功" : "Updated",
           isCn ? "模型类型已更新" : "Model type has been updated",
@@ -387,7 +394,7 @@ export default function SystemDictModelTypePanel() {
       loadData();
       return true;
     } catch (err) {
-      console.error("Failed to save model type:", err);
+      console.error("[ModelType] Failed to save:", err);
       error(
         isCn ? "保存失败" : "Save Failed",
         isCn ? "无法保存模型类型" : "Failed to save model type",
@@ -557,9 +564,7 @@ export default function SystemDictModelTypePanel() {
               ? "编辑模型类型"
               : "Edit Model Type"
         }
-        titleEn={
-          modalMode === "create" ? "Add Model Type" : "Edit Model Type"
-        }
+        titleEn={modalMode === "create" ? "Add Model Type" : "Edit Model Type"}
         fields={formFields}
         initialValues={editingItem || undefined}
         onSubmit={handleSubmit}

@@ -20,15 +20,12 @@ interface MemberTypeDict {
   status: number;
   createTime: string;
 }
-interface ExchangeRate {
+interface Currency {
   id: number;
   currencyCode: string;
   currencyName: string;
   currencyNameEn?: string;
   symbol?: string;
-  creditPerUnit: string;
-  effectiveFrom: string;
-  effectiveTo?: string;
   status: number;
 }
 const IMPORT_COLUMNS = [
@@ -48,7 +45,7 @@ export default function SystemDictMemberTypePanel() {
   const { success, error, toastContainer } = useToast();
   const [types, setTypes] = useState<MemberTypeDict[]>([]);
   const [filteredTypes, setFilteredTypes] = useState<MemberTypeDict[]>([]);
-  const [currencies, setCurrencies] = useState<ExchangeRate[]>([]);
+  const [currencies, setCurrencies] = useState<Currency[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -90,18 +87,9 @@ export default function SystemDictMemberTypePanel() {
   };
   const loadCurrencies = async () => {
     try {
-      const result = await get<ExchangeRate[]>(API_PATHS.aiCurrencyRate.list);
+      const result = await get<Currency[]>(API_PATHS.systemCurrency.list);
       if (result) {
-        const uniqueCurrencies = result.reduce(
-          (acc: ExchangeRate[], curr: ExchangeRate) => {
-            if (!acc.find((c) => c.currencyCode === curr.currencyCode)) {
-              acc.push(curr);
-            }
-            return acc;
-          },
-          [],
-        );
-        setCurrencies(uniqueCurrencies);
+        setCurrencies(result);
       }
     } catch (err) {
       console.error("Failed to load currencies:", err);
@@ -303,7 +291,7 @@ export default function SystemDictMemberTypePanel() {
       let imported = 0;
       for (const row of rows) {
         if (!row.code || !row.name || !row.nameEn) continue;
-        await post(API_PATHS.systemDictMemberType.list, {
+        await post(API_PATHS.systemDictMemberType.add, {
           code: row.code,
           name: row.name,
           nameEn: row.nameEn,
@@ -413,7 +401,7 @@ export default function SystemDictMemberTypePanel() {
   ): Promise<boolean> => {
     try {
       if (modalMode === "create") {
-        await post(API_PATHS.systemDictMemberType.list, {
+        await post(API_PATHS.systemDictMemberType.add, {
           code: values.code,
           name: values.name,
           nameEn: values.nameEn,

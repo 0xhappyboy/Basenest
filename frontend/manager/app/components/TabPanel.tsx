@@ -447,8 +447,8 @@ export default function TabPanel({ menuTree }: TabPanelProps) {
             }}
           >
             <div
-              className={`scrollbar-thumb absolute h-[5px] rounded-full bg-muted-foreground/30 hover:bg-muted-foreground/50 transition-colors ${
-                isDragging ? "bg-muted-foreground/50" : ""
+              className={`scrollbar-thumb absolute h-[5px] rounded-full bg-border hover:bg-muted-foreground transition-colors ${
+                isDragging ? "bg-muted-foreground" : ""
               }`}
               style={{
                 width: `${scrollbarThumbWidth}px`,
