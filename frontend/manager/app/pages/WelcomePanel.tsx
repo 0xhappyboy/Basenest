@@ -23,6 +23,7 @@ import {
   PieChart,
   Layers,
 } from "lucide-react";
+import { siteConfig } from "../config";
 interface StatsCard {
   title: string;
   titleEn: string;
@@ -249,8 +250,8 @@ export default function WelcomePanel() {
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
             {isCn
-              ? "欢迎使用 Basenest SaaS 管理系统"
-              : "Welcome to Basenest SaaS Management System"}
+              ? `欢迎使用 ${siteConfig.name_cn}`
+              : `Welcome to ${siteConfig.name_en}`}
           </p>
         </div>
         <div className="text-right">

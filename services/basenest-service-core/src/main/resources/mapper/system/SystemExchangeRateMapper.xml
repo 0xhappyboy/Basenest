@@ -55,4 +55,10 @@
         SET is_deleted = 1
         WHERE id = #{id}
     </update>
+
+    <delete id="deletePhysical">
+        DELETE
+        FROM t_sys_exchange_rate
+        WHERE id = #{id}
+    </delete>
 </mapper>

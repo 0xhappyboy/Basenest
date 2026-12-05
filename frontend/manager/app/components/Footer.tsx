@@ -1,4 +1,5 @@
 "use client";
+import { siteConfig } from "../config";
 import { useI18n } from "../providers/I18nProvider";
 export default function Footer() {
   const { locale } = useI18n();
@@ -9,7 +10,7 @@ export default function Footer() {
         {/* Single centered line, compact height */}
         <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 text-[10px] text-muted-foreground leading-tight">
           <span className="font-medium tracking-wide">
-            Basenest SaaS Management System
+            ${isCn ? siteConfig.name_cn : siteConfig.name_cn}
           </span>
           <span className="text-muted-foreground/40">·</span>
           <span>

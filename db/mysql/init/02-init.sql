@@ -1163,7 +1163,9 @@ SET
 WHERE
     `code` = 'system:dict:model-type:list';
 
+-- ============================================================
 -- Reorder business menus
+-- ============================================================
 UPDATE `t_sys_menu`
 SET
     `sort_order` = 1
@@ -1205,6 +1207,39 @@ SET
     `sort_order` = 7
 WHERE
     `code` = 'business:app:list';
+
+-- ============================================================
+-- Reorder economy menus (insert working model at end)
+-- ============================================================
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 1
+WHERE
+    `code` = 'system:economy:billing:list';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 2
+WHERE
+    `code` = 'system:economy:member-billing:list';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 3
+WHERE
+    `code` = 'system:economy:exchange-rate:list';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 4
+WHERE
+    `code` = 'system:economy:currency:list';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 5
+WHERE
+    `code` = 'system:economy:working-model:list';
 
 -- ============================================================
 -- Role-permission bindings for new permissions

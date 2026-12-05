@@ -785,6 +785,58 @@ def mock_ai_model_billing(conn: pymysql.Connection) -> None:
     print(f"Mocked {billing_id - 1} model billing records in t_sys_ai_model_billing")
 
 
+def mock_system_working_model(conn: pymysql.Connection, count: int = 20) -> None:
+    """Insert mock working model data (exposed vendor-model pairs)."""
+    cursor = conn.cursor()
+    
+    if not table_exists(cursor, 't_sys_working_model'):
+        print("Table t_sys_working_model does not exist, skipping...")
+        cursor.close()
+        return
+    
+    # Get vendor-model pairs from ai_model table
+    cursor.execute("""
+        SELECT id, vendor_id, modality 
+        FROM t_sys_ai_model 
+        WHERE status = 1 AND is_deleted = 0
+    """)
+    models = cursor.fetchall()
+    
+    if not models:
+        print("No AI models found, skipping working model mock...")
+        cursor.close()
+        return
+    
+    # Generate random API key
+    def random_api_key():
+        prefixes = ["sk-", "ak-", "key-"]
+        prefix = random.choice(prefixes)
+        chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+        return prefix + "".join(random.choice(chars) for _ in range(32))
+    
+    # Select random subset of models to expose as working models
+    selected_models = random.sample(models, min(count, len(models)))
+    
+    for i, (model_id, vendor_id, modality) in enumerate(selected_models, 1):
+        api_key = random_api_key()
+        sort_order = i
+        status = random.choice([1, 1, 1, 0])
+        
+        cursor.execute(
+            """
+            INSERT INTO t_sys_working_model 
+            (vendor_id, model_id, api_key, sort_order, status, is_deleted)
+            VALUES (%s, %s, %s, %s, %s, 0)
+            ON DUPLICATE KEY UPDATE api_key=VALUES(api_key), status=VALUES(status)
+            """,
+            (vendor_id, model_id, api_key, sort_order, status),
+        )
+    
+    conn.commit()
+    cursor.close()
+    print(f"Mocked {len(selected_models)} working models in t_sys_working_model")
+
+
 # Main execution
 def main() -> None:
     """Run all mock data generators."""
@@ -820,6 +872,7 @@ def main() -> None:
         mock_system_member_billing(system_conn)
         mock_system_billing(system_conn)
         mock_ai_model_billing(system_conn)
+        mock_system_working_model(system_conn, count=20)
     finally:
         system_conn.close()
     

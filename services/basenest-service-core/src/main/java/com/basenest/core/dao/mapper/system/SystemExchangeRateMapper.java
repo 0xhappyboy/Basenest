@@ -19,4 +19,6 @@ public interface SystemExchangeRateMapper {
     int update(SystemExchangeRateDO rate);
 
     int delete(@Param("id") Long id);
+
+    int deletePhysical(@Param("id") Long id);
 }

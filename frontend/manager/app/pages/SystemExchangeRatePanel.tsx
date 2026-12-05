@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useI18n } from "../providers/I18nProvider";
 import { get, post, put, del } from "../api/client";
 import { API_PATHS } from "../api/paths";
@@ -26,7 +26,7 @@ export default function SystemExchangeRatePanel() {
   const { locale } = useI18n();
   const isCn = locale === "cn";
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
-  const { success, error, toastContainer } = useToast();
+  const { success, error, warning, toastContainer } = useToast();
   const [rates, setRates] = useState<ExchangeRate[]>([]);
   const [filteredRates, setFilteredRates] = useState<ExchangeRate[]>([]);
   const [currencies, setCurrencies] = useState<Map<number, Currency>>(
@@ -150,6 +150,19 @@ export default function SystemExchangeRatePanel() {
     setPage(1);
   };
   const handleCreate = () => {
+    const existingCurrencyIds = new Set(rates.map((r) => r.currencyId));
+    const availableCurrencies = Array.from(currencies.values()).filter(
+      (c) => !existingCurrencyIds.has(c.id),
+    );
+    if (availableCurrencies.length === 0) {
+      warning(
+        isCn ? "所有币种已配置" : "All Currencies Configured",
+        isCn
+          ? "所有法币都已有汇率配置，请直接编辑已有记录"
+          : "All currencies already have rates, please edit existing records",
+      );
+      return;
+    }
     setModalMode("create");
     setEditingItem(null);
     setModalOpen(true);
@@ -164,9 +177,11 @@ export default function SystemExchangeRatePanel() {
       title: isCn ? "删除汇率" : "Delete Rate",
       titleEn: "Delete Rate",
       message: isCn
-        ? "确定要删除该汇率吗？"
-        : "Are you sure you want to delete this exchange rate?",
-      messageEn: isCn ? "删除后无法恢复" : "This action cannot be undone",
+        ? "确定要删除该汇率吗？此操作将永久删除数据。"
+        : "Are you sure you want to permanently delete this exchange rate?",
+      messageEn: isCn
+        ? "此操作不可恢复，将物理删除数据"
+        : "This action cannot be undone, data will be permanently removed",
       type: "danger",
       confirmText: isCn ? "删除" : "Delete",
       cancelText: isCn ? "取消" : "Cancel",
@@ -176,7 +191,7 @@ export default function SystemExchangeRatePanel() {
       await del(API_PATHS.systemExchangeRate.delete(id));
       success(
         isCn ? "删除成功" : "Deleted",
-        isCn ? "汇率已删除" : "Rate has been deleted",
+        isCn ? "汇率已永久删除" : "Rate has been permanently deleted",
       );
       loadData();
     } catch (err) {
@@ -191,40 +206,64 @@ export default function SystemExchangeRatePanel() {
     values: Record<string, unknown>,
   ): Promise<boolean> => {
     try {
-      if (modalMode === "create") {
-        await post(API_PATHS.systemExchangeRate.add, {
-          currencyId: Number(values.currencyId),
-          creditAmount: 1.0,
-          fiatAmount: values.fiatAmount,
-          status: Number(values.status),
-          isDeleted: 0,
-        });
-        success(
-          isCn ? "创建成功" : "Created",
-          isCn ? "汇率已创建" : "Rate has been created",
+      const currencyId = Number(values.currencyId);
+      const fiatAmount = values.fiatAmount;
+      const status = Number(values.status);
+      const existingRate = rates.find((r) => r.currencyId === currencyId);
+      if (existingRate) {
+        warning(
+          isCn ? "汇率已存在" : "Rate Already Exists",
+          isCn
+            ? `已存在该法币的汇率配置，将直接更新已有记录`
+            : `Rate for this currency already exists, updating existing record`,
         );
-      } else if (editingItem) {
-        await put(API_PATHS.systemExchangeRate.update(editingItem.id), {
-          id: editingItem.id,
-          currencyId: Number(values.currencyId),
+        await put(API_PATHS.systemExchangeRate.update(existingRate.id), {
+          id: existingRate.id,
+          currencyId: currencyId,
           creditAmount: 1.0,
-          fiatAmount: values.fiatAmount,
-          status: Number(values.status),
+          fiatAmount: fiatAmount,
+          status: status,
           isDeleted: 0,
         });
         success(
           isCn ? "更新成功" : "Updated",
           isCn ? "汇率已更新" : "Rate has been updated",
         );
+      } else {
+        await post(API_PATHS.systemExchangeRate.add, {
+          currencyId: currencyId,
+          creditAmount: 1.0,
+          fiatAmount: fiatAmount,
+          status: status,
+          isDeleted: 0,
+        });
+        success(
+          isCn ? "创建成功" : "Created",
+          isCn ? "汇率已创建" : "Rate has been created",
+        );
       }
       loadData();
       return true;
     } catch (err) {
       console.error("Failed to save rate:", err);
-      error(
-        isCn ? "保存失败" : "Save Failed",
-        isCn ? "无法保存汇率" : "Failed to save rate",
-      );
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      if (
+        errorMsg.includes("Duplicate") ||
+        errorMsg.includes("already exists") ||
+        errorMsg.includes("uk_currency_credit")
+      ) {
+        warning(
+          isCn ? "汇率已存在" : "Rate Already Exists",
+          isCn
+            ? "该法币的汇率已存在，请直接编辑已有记录"
+            : "Rate for this currency already exists, please edit the existing record",
+        );
+      } else {
+        error(
+          isCn ? "保存失败" : "Save Failed",
+          isCn ? "无法保存汇率" : "Failed to save rate",
+        );
+      }
       return false;
     }
   };
@@ -244,6 +283,13 @@ export default function SystemExchangeRatePanel() {
     label: `${c.currencyCode} (${isCn ? c.currencyName : c.currencyNameEn || c.currencyName})`,
     labelEn: `${c.currencyCode} (${c.currencyNameEn || c.currencyName})`,
   }));
+  const availableCurrencyOptions = useMemo(() => {
+    if (modalMode === "edit" && editingItem) {
+      return currencyOptions;
+    }
+    const existingCurrencyIds = new Set(rates.map((r) => r.currencyId));
+    return currencyOptions.filter((o) => !existingCurrencyIds.has(o.value));
+  }, [modalMode, editingItem, rates, currencies, isCn]);
   const formFields: FieldDef[] = [
     {
       key: "currencyId",
@@ -251,7 +297,7 @@ export default function SystemExchangeRatePanel() {
       labelEn: "Currency",
       type: "select",
       required: true,
-      options: currencyOptions,
+      options: availableCurrencyOptions,
     },
     {
       key: "fiatAmount",
@@ -430,9 +476,7 @@ export default function SystemExchangeRatePanel() {
             <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
               <Info className="w-4 h-4 text-blue-500 mt-0.5 flex-shrink-0" />
               <div className="text-xs text-blue-600 dark:text-blue-400">
-                <p className="font-medium mb-0.5">
-                  {isCn ? "提示" : "Note"}
-                </p>
+                <p className="font-medium mb-0.5">{isCn ? "提示" : "Note"}</p>
                 <p>
                   {isCn
                     ? "这里编辑的是 1 积分对应的法币汇率。"

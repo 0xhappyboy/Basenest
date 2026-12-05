@@ -67,6 +67,50 @@ export interface SystemMenu {
     createTime?: string;
     updateTime?: string;
 }
+/* ----- System working model ----- */
+export interface SystemWorkingModel {
+    id?: number;
+    vendorId: number;
+    modelId: number;
+    apiKey: string;
+    sortOrder?: number;
+    status?: number;
+    isDeleted?: number;
+    createTime?: string;
+    updateTime?: string;
+}
+/* ----- AI vendor ----- */
+export interface AiVendor {
+    id?: number;
+    vendorCode: string;
+    nameCn: string;
+    nameEn: string;
+    description?: string | null;
+    descriptionEn?: string | null;
+    website?: string | null;
+    sortOrder?: number;
+    status?: number;
+    isDeleted?: number;
+    createTime?: string;
+    updateTime?: string;
+}
+/* ----- AI model ----- */
+export interface AiModel {
+    id?: number;
+    vendorId: number;
+    modelCode: string;
+    modelName: string;
+    modelNameEn?: string | null;
+    modality: string;
+    providerCode?: string | null;
+    description?: string | null;
+    descriptionEn?: string | null;
+    sortOrder?: number;
+    status?: number;
+    isDeleted?: number;
+    createTime?: string;
+    updateTime?: string;
+}
 /* ----- Common ----- */
 export type Id = number | string;
 export type ApiResult<T> = T;

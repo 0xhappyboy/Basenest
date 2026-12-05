@@ -168,10 +168,10 @@ export default function SystemDashboardRevenuePanel() {
   return (
     <div className="p-4 space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <h1 className="text-base font-semibold text-foreground">
-          {isCn ? "收入分析" : "Revenue Analysis"}
-        </h1>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
+          <h1 className="text-base font-semibold text-foreground">
+            {isCn ? "收入分析" : "Revenue Analysis"}
+          </h1>
           <DateRangePicker
             startValue={startDate}
             endValue={endDate}
@@ -179,17 +179,17 @@ export default function SystemDashboardRevenuePanel() {
             onEndChange={setEndDate}
             width="w-56"
           />
-          <button
-            onClick={() => load(true)}
-            disabled={refreshing}
-            className="flex items-center gap-1 px-2.5 py-1.5 text-xs bg-muted/50 border border-border rounded-md hover:bg-muted transition-colors disabled:opacity-50"
-          >
-            <RefreshCw
-              className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`}
-            />
-            {isCn ? "刷新" : "Refresh"}
-          </button>
         </div>
+        <button
+          onClick={() => load(true)}
+          disabled={refreshing}
+          className="flex items-center gap-1 px-2.5 py-1.5 text-xs bg-muted/50 border border-border rounded-md hover:bg-muted transition-colors disabled:opacity-50"
+        >
+          <RefreshCw
+            className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`}
+          />
+          {isCn ? "刷新" : "Refresh"}
+        </button>
       </div>
       <div className="grid grid-cols-3 gap-2">
         {summaryCards.map((card, i) => (

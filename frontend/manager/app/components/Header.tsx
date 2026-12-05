@@ -15,17 +15,6 @@ import {
   LogOut,
   User,
 } from "lucide-react";
-import { DiscordIcon } from "../icons/DiscordIcon";
-import { MediumIcon } from "../icons/MediumIcon";
-import { BlueskyIcon } from "../icons/BlueskyIcon";
-import { WeChatIcon } from "../icons/WeChatIcon";
-import { QQIcon } from "../icons/QQIcon";
-import { GitHubIcon } from "../icons/GitHubIcon";
-import { XIcon } from "../icons/XIcon";
-import { FacebookIcon } from "../icons/FacebookIcon";
-import { YouTubeIcon } from "../icons/YouTubeIcon";
-import HuggingFaceIcon from "../icons/HuggingfaceIcon";
-import { RedditIcon } from "../icons/RedditIcon";
 import { siteConfig } from "../config";
 interface HeaderProps {
   sidebarOpen: boolean;
@@ -41,7 +30,7 @@ export default function Header({
 }: HeaderProps) {
   const { locale, setLocale } = useI18n();
   const { theme, toggleTheme } = useTheme();
-  const isZh = locale === "cn";
+  const isCn = locale === "cn";
   const [showLangDropdown, setShowLangDropdown] = useState(false);
   const dropdownTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [showWechatPopup, setShowWechatPopup] = useState(false);
@@ -156,10 +145,10 @@ export default function Header({
             aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
             title={
               sidebarOpen
-                ? isZh
+                ? isCn
                   ? "收起侧边栏"
                   : "Collapse sidebar"
-                : isZh
+                : isCn
                   ? "展开侧边栏"
                   : "Expand sidebar"
             }
@@ -174,9 +163,9 @@ export default function Header({
             className="flex items-center gap-2 cursor-pointer"
             onClick={() => (window.location.href = "/")}
           >
-            <img src="/logo.jpeg" className="w-7 h-7 rounded object-cover" />
+            <img src="/logo.png" className="w-7 h-7 rounded object-cover" />
             <span className="font-bold text-foreground text-base">
-              {siteConfig.name}
+              {isCn ? siteConfig.name_cn : siteConfig.name_en}
             </span>
           </div>
         </div>
@@ -204,7 +193,7 @@ export default function Header({
               className="px-3 py-1 rounded-lg border border-border hover:border-muted-foreground cursor-pointer text-sm font-medium text-muted-foreground flex items-center gap-1"
             >
               <Globe className="w-3.5 h-3.5" />
-              {isZh ? "CN" : "EN"}
+              {isCn ? "CN" : "EN"}
               <ChevronDown className="w-3 h-3" />
             </button>
             {showLangDropdown && (
@@ -262,7 +251,7 @@ export default function Header({
                       {username}
                     </p>
                     <p className="text-[10px] text-muted-foreground">
-                      {isZh ? "已登录" : "Logged in"}
+                      {isCn ? "已登录" : "Logged in"}
                     </p>
                   </div>
                   <button
@@ -271,7 +260,7 @@ export default function Header({
                     className="w-full flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />
-                    {isZh ? "退出登录" : "Sign out"}
+                    {isCn ? "退出登录" : "Sign out"}
                   </button>
                 </div>
               )}

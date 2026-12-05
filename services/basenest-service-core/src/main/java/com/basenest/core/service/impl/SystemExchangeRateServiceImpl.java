@@ -53,6 +53,6 @@ public class SystemExchangeRateServiceImpl implements ISystemExchangeRateService
 
     @Override
     public boolean deleteRate(Long id) {
-        return systemExchangeRateMapper.delete(id) > 0;
+        return systemExchangeRateMapper.deletePhysical(id) > 0;
     }
 }

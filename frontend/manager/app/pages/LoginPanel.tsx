@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { post } from "../api/client";
 import { API_PATHS } from "../api/paths";
+import { siteConfig } from "../config";
 interface LoginPanelProps {
   onLogin: (token: string, username: string) => void;
 }
@@ -203,9 +204,9 @@ export default function LoginPanel({ onLogin }: LoginPanelProps) {
         {/* Logo & Title */}
         <div className="flex flex-col items-center mb-8">
           <img
-            src="/logo.jpeg"
+            src="/logo.png"
             alt="Logo"
-            className="w-14 h-14 rounded-xl object-cover mb-4 shadow-lg"
+            className="w-30 h-30 rounded-xl object-cover mb-4 shadow-lg"
           />
           <h1 className="text-xl font-bold text-foreground">
             {isCn
@@ -476,8 +477,9 @@ export default function LoginPanel({ onLogin }: LoginPanelProps) {
         {/* Footer */}
         <div className="text-center mt-6">
           <p className="text-[10px] text-muted-foreground">
-            © {new Date().getFullYear()} Basenest SaaS Management System ·
-            Apache-2.0
+            © {new Date().getFullYear()} $
+            {isCn ? siteConfig.name_cn : siteConfig.name_en} · $
+            {siteConfig.licenses}
           </p>
         </div>
       </div>

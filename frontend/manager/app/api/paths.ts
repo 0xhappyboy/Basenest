@@ -31,6 +31,17 @@ export const API_PATHS = {
         delete: (id: number | string) => `/system/member-billing/${id}`,
         update: (id: number | string) => `/system/member-billing/${id}`,
     },
+    /* ----- System: working model ----- */
+    systemWorkingModel: {
+        list: "/system/working-model/list",
+        byId: (id: number | string) => `/system/working-model/${id}`,
+        byVendorId: (vendorId: number | string) => `/system/working-model/vendor/${vendorId}`,
+        byVendorAndModel: (vendorId: number | string, modelId: number | string) => `/system/working-model/vendor/${vendorId}/model/${modelId}`,
+        byStatus: (status: number | string) => `/system/working-model/status/${status}`,
+        add: "/system/working-model",
+        update: (id: number | string) => `/system/working-model/${id}`,
+        delete: (id: number | string) => `/system/working-model/${id}`,
+    },
     /* ----- System: user login ----- */
     systemUserLogin: {
         validate: (token: string) => `/system/user-login/validate/${encodeURIComponent(token)}`,

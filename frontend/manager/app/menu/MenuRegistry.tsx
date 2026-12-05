@@ -31,6 +31,7 @@ import SystemDashboardRevenuePanel from "../pages/SystemDashboardRevenuePanel";
 import SystemDashboardCostPanel from "../pages/SystemDashboardCostPanel";
 import SystemDashboardModelPanel from "../pages/SystemDashboardModelPanel";
 import SystemDashboardUserPanel from "../pages/SystemDashboardUserPanel";
+import SystemWorkingModelPanel from "../pages/SystemWorkingModelPanel";
 export const DEFAULT_MENU_ID = "welcome";
 export const MENU_COMPONENTS: Record<string, ComponentType> = {
   welcome: WelcomePanel,
@@ -47,6 +48,7 @@ export const MENU_COMPONENTS: Record<string, ComponentType> = {
   "system:economy:member-billing:list": SystemMemberBillingPanel,
   "system:economy:currency:list": SystemCurrencyPanel,
   "system:economy:exchange-rate:list": SystemExchangeRatePanel,
+  "system:economy:working-model:list": SystemWorkingModelPanel,
   "system:operation-log:list": SystemOperationLogPanel,
   "system:dict:member-type:list": SystemDictMemberTypePanel,
   "system:dict:model-billing-unit:list": SystemDictModelBillingUnitPanel,

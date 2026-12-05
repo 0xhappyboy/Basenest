@@ -253,3 +253,82 @@ VALUES
 UPDATE `fiat_price` =
 VALUES
     (`fiat_price`);
+
+-- ============================================================
+-- Working model table (exposed vendor-model pairs with API key)
+-- ============================================================
+CREATE TABLE
+    IF NOT EXISTS `t_sys_working_model` (
+        `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
+        `vendor_id` BIGINT UNSIGNED NOT NULL COMMENT 'Vendor id (t_sys_ai_vendor.id)',
+        `model_id` BIGINT UNSIGNED NOT NULL COMMENT 'Model id (t_sys_ai_model.id)',
+        `api_key` VARCHAR(512) NOT NULL COMMENT 'System owner API key for calls',
+        `sort_order` INT NOT NULL DEFAULT 0 COMMENT 'Display sort order',
+        `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status: 0-disabled 1-enabled',
+        `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT 'Soft delete: 0-no 1-yes',
+        `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
+        `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
+        PRIMARY KEY (`id`),
+        UNIQUE KEY `uk_vendor_model` (`vendor_id`, `model_id`),
+        KEY `idx_vendor_id` (`vendor_id`),
+        KEY `idx_model_id` (`model_id`),
+        KEY `idx_status` (`status`),
+        KEY `idx_is_deleted` (`is_deleted`),
+        KEY `idx_sort_order` (`sort_order`),
+        CONSTRAINT `fk_working_model_vendor` FOREIGN KEY (`vendor_id`) REFERENCES `t_sys_ai_vendor` (`id`),
+        CONSTRAINT `fk_working_model_model` FOREIGN KEY (`model_id`) REFERENCES `t_sys_ai_model` (`id`)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'Working model table (exposed vendor-model pairs)';
+
+-- ------------------------------------------------------------
+-- Permission codes: working model
+-- ------------------------------------------------------------
+INSERT INTO
+    `t_sys_permission_code` (`id`, `code`, `name`, `name_en`, `module`, `type`, `description`, `description_en`, `sort_order`, `status`, `is_deleted`)
+VALUES
+    (129, 'system:economy:working-model', '工作模型', 'Working Model', 'system', 'menu', '工作模型管理', 'Working model management', 5, 1, 0),
+    (130, 'system:economy:working-model:list', '工作模型列表', 'Working Model List', 'system', 'api', '查询工作模型', 'Query working models', 1, 1, 0),
+    (131, 'system:economy:working-model:create', '创建工作模型', 'Create Working Model', 'system', 'api', '创建工作模型', 'Create working model', 2, 1, 0),
+    (132, 'system:economy:working-model:update', '更新工作模型', 'Update Working Model', 'system', 'api', '更新工作模型', 'Update working model', 3, 1, 0),
+    (133, 'system:economy:working-model:delete', '删除工作模型', 'Delete Working Model', 'system', 'api', '删除工作模型', 'Delete working model', 4, 1, 0) ON DUPLICATE KEY
+UPDATE `name` =
+VALUES
+    (`name`);
+
+-- ------------------------------------------------------------
+-- Role permissions: working model
+-- ------------------------------------------------------------
+INSERT INTO
+    `t_sys_role_permissions` (`role_id`, `permission_code`, `status`)
+VALUES
+    (1, 'system:economy:working-model', 1),
+    (1, 'system:economy:working-model:list', 1),
+    (1, 'system:economy:working-model:create', 1),
+    (1, 'system:economy:working-model:update', 1),
+    (1, 'system:economy:working-model:delete', 1),
+    (2, 'system:economy:working-model', 1),
+    (2, 'system:economy:working-model:list', 1),
+    (2, 'system:economy:working-model:create', 1),
+    (2, 'system:economy:working-model:update', 1),
+    (3, 'system:economy:working-model', 1),
+    (3, 'system:economy:working-model:list', 1) ON DUPLICATE KEY
+UPDATE `status` =
+VALUES
+    (`status`);
+
+-- ------------------------------------------------------------
+-- Menu: working model (last child under economy)
+-- ------------------------------------------------------------
+INSERT INTO
+    `t_sys_menu` (`id`, `parent_id`, `level`, `name`, `name_en`, `code`, `icon`, `permission`, `sort_order`, `visible`, `status`, `is_deleted`)
+VALUES
+    (43, 1, 2, '工作模型管理', 'Working Model', 'system:economy:working-model:list', 'AppstoreOutlined', 'system:economy:working-model:list', 5, 1, 1, 0) ON DUPLICATE KEY
+UPDATE `name` =
+VALUES
+    (`name`);
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 5
+WHERE
+    `code` = 'system:economy:working-model:list';
+    

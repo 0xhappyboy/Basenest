@@ -57,14 +57,14 @@ export async function generateMetadata(): Promise<Metadata> {
     title: t.title,
     description: t.description,
     icons: {
-      icon: "/logo.jpeg",
-      shortcut: "/logo.jpeg",
-      apple: "/logo.jpeg",
+      icon: "/logo.png",
+      shortcut: "/logo.png",
+      apple: "/logo.png",
     },
     openGraph: {
       type: "website",
       locale: locale === "cn" ? "zh_CN" : "en_US",
-      siteName: siteConfig.name,
+      siteName: locale === "cn" ? siteConfig.name_cn : siteConfig.name_en,
       title: t.openGraph.title,
       description: t.openGraph.description,
       images: [

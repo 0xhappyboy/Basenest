@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import Sidebar from "./components/Sidebar";
-import LoginPanel from "./components/LoginPanel";
+import LoginPanel from "./pages/LoginPanel";
 import TabPanel from "./components/TabPanel";
 import { ArrowUp } from "lucide-react";
 import { setTokenExpiredCallback } from "./api/client";
