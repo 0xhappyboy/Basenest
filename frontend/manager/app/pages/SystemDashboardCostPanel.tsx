@@ -98,7 +98,9 @@ export default function SystemDashboardCostPanel() {
   const vendorCostOption = {
     tooltip: { trigger: "item", formatter: "{b}: ${c} ({d}%)" },
     legend: {
-      bottom: 0,
+      orient: "vertical",
+      right: 0,
+      top: "middle",
       itemWidth: 12,
       itemHeight: 8,
       textStyle: { fontSize: 10 },
@@ -107,6 +109,7 @@ export default function SystemDashboardCostPanel() {
       {
         type: "pie",
         radius: ["35%", "65%"],
+        center: ["35%", "50%"],
         label: { fontSize: 10 },
         data: data.vendorCost.map((v) => ({
           name: isCn ? v.vendorNameCn : v.vendorNameEn,
@@ -118,7 +121,9 @@ export default function SystemDashboardCostPanel() {
   const modalityCostOption = {
     tooltip: { trigger: "item", formatter: "{b}: ${c} ({d}%)" },
     legend: {
-      bottom: 0,
+      orient: "vertical",
+      right: 0,
+      top: "middle",
       itemWidth: 12,
       itemHeight: 8,
       textStyle: { fontSize: 10 },
@@ -127,6 +132,7 @@ export default function SystemDashboardCostPanel() {
       {
         type: "pie",
         radius: ["35%", "65%"],
+        center: ["35%", "50%"],
         label: { fontSize: 10 },
         data: data.modalityCost.map((m) => ({
           name: m.modality,
@@ -146,12 +152,12 @@ export default function SystemDashboardCostPanel() {
   const vendorTrendOption = {
     tooltip: { trigger: "axis" },
     legend: {
-      top: 0,
+      bottom: 0,
       itemWidth: 12,
       itemHeight: 8,
       textStyle: { fontSize: 10 },
     },
-    grid: { left: 50, right: 20, top: 30, bottom: 25 },
+    grid: { left: 50, right: 20, top: 25, bottom: 60 },
     xAxis: { type: "category", data: dates, axisLabel: { fontSize: 10 } },
     yAxis: { type: "value", name: "USD", axisLabel: { fontSize: 10 } },
     series: Array.from(vendorTrendMap.entries()).map(([name, list]) => ({
