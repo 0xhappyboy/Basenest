@@ -10,7 +10,6 @@ import { Trash2 } from "lucide-react";
 interface ModelCallRecord {
   id: number;
   userId: number;
-  tenantId: number;
   applicationId: number;
   vendorId: number;
   modelId: number;
@@ -57,17 +56,6 @@ interface ServiceUser {
   lastLoginTime?: string;
   createTime: string;
 }
-interface TenantInfo {
-  id: number;
-  name: string;
-  nameEn?: string;
-  code: string;
-  contact?: string;
-  phone?: string;
-  status: number;
-  expireTime?: string;
-  createTime: string;
-}
 interface ModelType {
   id: number;
   code: string;
@@ -87,9 +75,7 @@ function readExpandedState(): (number | string)[] {
         return parsed;
       }
     }
-  } catch {
-    // Ignore parse errors
-  }
+  } catch {}
   return [];
 }
 export default function ServiceModelCallRecordPanel() {
@@ -103,14 +89,16 @@ export default function ServiceModelCallRecordPanel() {
   const [vendors, setVendors] = useState<Map<number, AiVendor>>(new Map());
   const [appsMap, setAppsMap] = useState<Map<number, AppInfo>>(new Map());
   const [usersMap, setUsersMap] = useState<Map<number, ServiceUser>>(new Map());
-  const [tenantsMap, setTenantsMap] = useState<Map<number, TenantInfo>>(new Map());
   const [modelTypes, setModelTypes] = useState<ModelType[]>([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const [total, setTotal] = useState(0);
-  const [expandedRowKeys, setExpandedRowKeys] = useState<(number | string)[]>(readExpandedState);
-  const [userPermissions, setUserPermissions] = useState<Set<string>>(new Set());
+  const [expandedRowKeys, setExpandedRowKeys] =
+    useState<(number | string)[]>(readExpandedState);
+  const [userPermissions, setUserPermissions] = useState<Set<string>>(
+    new Set(),
+  );
   const [searchValues, setSearchValues] = useState<Record<string, string>>({
     keyword: "",
     vendor: "",
@@ -120,16 +108,18 @@ export default function ServiceModelCallRecordPanel() {
   });
   useEffect(() => {
     try {
-      localStorage.setItem(EXPANDED_STORAGE_KEY, JSON.stringify(expandedRowKeys));
-    } catch {
-      // Ignore storage errors
-    }
+      localStorage.setItem(
+        EXPANDED_STORAGE_KEY,
+        JSON.stringify(expandedRowKeys),
+      );
+    } catch {}
   }, [expandedRowKeys]);
   const loadData = async () => {
     try {
       setLoading(true);
-      // Load model types
-      const modelTypesData = await get<ModelType[]>(API_PATHS.systemDictModelType.list);
+      const modelTypesData = await get<ModelType[]>(
+        API_PATHS.systemDictModelType.list,
+      );
       if (modelTypesData) {
         setModelTypes(modelTypesData);
       }
@@ -157,13 +147,9 @@ export default function ServiceModelCallRecordPanel() {
         usersData.forEach((u) => uMap.set(u.id, u));
         setUsersMap(uMap);
       }
-      const tenantsData = await get<TenantInfo[]>(API_PATHS.tenantInfo.list);
-      if (tenantsData) {
-        const tMap = new Map<number, TenantInfo>();
-        tenantsData.forEach((t) => tMap.set(t.id, t));
-        setTenantsMap(tMap);
-      }
-      const recordsData = await get<ModelCallRecord[]>(API_PATHS.userModelCallRecord.list);
+      const recordsData = await get<ModelCallRecord[]>(
+        API_PATHS.userModelCallRecord.list,
+      );
       if (recordsData) {
         setRecords(recordsData);
         setTotal(recordsData.length);
@@ -178,20 +164,29 @@ export default function ServiceModelCallRecordPanel() {
     try {
       const token = localStorage.getItem("auth_token");
       if (!token) return;
-      const verifyResult = await get<{ code: number; userId?: number }>(API_PATHS.auth.verify);
-      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId) return;
+      const verifyResult = await get<{ code: number; userId?: number }>(
+        API_PATHS.auth.verify,
+      );
+      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId)
+        return;
       const userId = verifyResult.userId;
-      const userResult = await get<{ isSuper?: number }>(API_PATHS.systemUser.byId(userId));
+      const userResult = await get<{ isSuper?: number }>(
+        API_PATHS.systemUser.byId(userId),
+      );
       if (!userResult) return;
       if (userResult.isSuper === 1) {
         setUserPermissions(new Set(["*"]));
         return;
       }
-      const rolesResult = await get<{ id: number }[]>(API_PATHS.systemUser.roleDetails(userId));
+      const rolesResult = await get<{ id: number }[]>(
+        API_PATHS.systemUser.roleDetails(userId),
+      );
       if (!rolesResult) return;
       const allPerms = new Set<string>();
       for (const role of rolesResult) {
-        const rolePerms = await get<string[]>(API_PATHS.systemRole.permissions(role.id));
+        const rolePerms = await get<string[]>(
+          API_PATHS.systemRole.permissions(role.id),
+        );
         if (rolePerms) rolePerms.forEach((p) => allPerms.add(p));
       }
       setUserPermissions(allPerms);
@@ -210,14 +205,11 @@ export default function ServiceModelCallRecordPanel() {
       const keyword = searchValues.keyword.toLowerCase();
       filtered = filtered.filter((r) => {
         const user = usersMap.get(r.userId);
-        const tenant = tenantsMap.get(r.tenantId);
         const app = appsMap.get(r.applicationId);
         const model = models.get(r.modelId);
         return (
           user?.username.toLowerCase().includes(keyword) ||
           user?.nickname?.toLowerCase().includes(keyword) ||
-          tenant?.name.toLowerCase().includes(keyword) ||
-          tenant?.nameEn?.toLowerCase().includes(keyword) ||
           app?.name.toLowerCase().includes(keyword) ||
           app?.nameEn?.toLowerCase().includes(keyword) ||
           model?.modelName.toLowerCase().includes(keyword) ||
@@ -227,21 +219,27 @@ export default function ServiceModelCallRecordPanel() {
       });
     }
     if (searchValues.vendor) {
-      filtered = filtered.filter((r) => r.vendorId === Number(searchValues.vendor));
+      filtered = filtered.filter(
+        (r) => r.vendorId === Number(searchValues.vendor),
+      );
     }
     if (searchValues.modality) {
       filtered = filtered.filter((r) => r.modality === searchValues.modality);
     }
     if (searchValues.billingUnit) {
-      filtered = filtered.filter((r) => r.billingUnit === searchValues.billingUnit);
+      filtered = filtered.filter(
+        (r) => r.billingUnit === searchValues.billingUnit,
+      );
     }
     if (searchValues.success) {
-      filtered = filtered.filter((r) => r.success === Number(searchValues.success));
+      filtered = filtered.filter(
+        (r) => r.success === Number(searchValues.success),
+      );
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFilteredRecords(filtered);
     setTotal(filtered.length);
-  }, [records, searchValues, usersMap, tenantsMap, appsMap, models]);
+  }, [records, searchValues, usersMap, appsMap, models]);
   const hasPermission = (operation: string) => {
     if (userPermissions.has("*")) return true;
     return userPermissions.has(`business:call-record:${operation}`);
@@ -251,14 +249,22 @@ export default function ServiceModelCallRecordPanel() {
   };
   const handleSearch = () => setPage(1);
   const handleReset = () => {
-    setSearchValues({ keyword: "", vendor: "", modality: "", billingUnit: "", success: "" });
+    setSearchValues({
+      keyword: "",
+      vendor: "",
+      modality: "",
+      billingUnit: "",
+      success: "",
+    });
     setPage(1);
   };
   const handleDelete = async (id: number) => {
     const confirmed = await confirm({
       title: isCn ? "删除记录" : "Delete Record",
       titleEn: "Delete Record",
-      message: isCn ? "确定要删除该调用记录吗？" : "Are you sure you want to delete this call record?",
+      message: isCn
+        ? "确定要删除该调用记录吗？"
+        : "Are you sure you want to delete this call record?",
       messageEn: isCn ? "删除后无法恢复" : "This action cannot be undone",
       type: "danger",
       confirmText: isCn ? "删除" : "Delete",
@@ -267,11 +273,17 @@ export default function ServiceModelCallRecordPanel() {
     if (!confirmed) return;
     try {
       await del(API_PATHS.userModelCallRecord.delete(id));
-      success(isCn ? "删除成功" : "Deleted", isCn ? "记录已删除" : "Record has been deleted");
+      success(
+        isCn ? "删除成功" : "Deleted",
+        isCn ? "记录已删除" : "Record has been deleted",
+      );
       loadData();
     } catch (err) {
       console.error("Failed to delete record:", err);
-      error(isCn ? "删除失败" : "Delete Failed", isCn ? "无法删除记录" : "Failed to delete record");
+      error(
+        isCn ? "删除失败" : "Delete Failed",
+        isCn ? "无法删除记录" : "Failed to delete record",
+      );
     }
   };
   const handleExpand = (item: ModelCallRecord, expanded: boolean) => {
@@ -281,12 +293,8 @@ export default function ServiceModelCallRecordPanel() {
       setExpandedRowKeys((prev) => prev.filter((key) => key !== item.id));
     }
   };
-  const getUserNickname = (userId: number) => usersMap.get(userId)?.nickname || "-";
-  const getTenantName = (tenantId: number) => {
-    const tenant = tenantsMap.get(tenantId);
-    if (!tenant) return "-";
-    return isCn ? tenant.name : tenant.nameEn || tenant.name;
-  };
+  const getUserNickname = (userId: number) =>
+    usersMap.get(userId)?.nickname || "-";
   const getAppName = (appId: number) => {
     const app = appsMap.get(appId);
     if (!app) return "-";
@@ -294,7 +302,11 @@ export default function ServiceModelCallRecordPanel() {
   };
   const getModelName = (modelId: number) => {
     const model = models.get(modelId);
-    return model ? (isCn ? model.modelName : model.modelNameEn || model.modelName) : "-";
+    return model
+      ? isCn
+        ? model.modelName
+        : model.modelNameEn || model.modelName
+      : "-";
   };
   const getVendorName = (vendorId: number) => {
     const vendor = vendors.get(vendorId);
@@ -333,7 +345,6 @@ export default function ServiceModelCallRecordPanel() {
   };
   const renderExpandedContent = (item: ModelCallRecord) => {
     const user = usersMap.get(item.userId);
-    const tenant = tenantsMap.get(item.tenantId);
     const app = appsMap.get(item.applicationId);
     return (
       <div className="flex gap-4 p-2">
@@ -343,25 +354,49 @@ export default function ServiceModelCallRecordPanel() {
           </div>
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">{isCn ? "用户名" : "Username"}</span>
-              <span className="font-medium truncate ml-2">{user?.username || "-"}</span>
+              <span className="text-muted-foreground">
+                {isCn ? "用户名" : "Username"}
+              </span>
+              <span className="font-medium truncate ml-2">
+                {user?.username || "-"}
+              </span>
             </div>
             <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">{isCn ? "昵称" : "Nickname"}</span>
-              <span className="font-medium truncate ml-2">{user?.nickname || "-"}</span>
+              <span className="text-muted-foreground">
+                {isCn ? "昵称" : "Nickname"}
+              </span>
+              <span className="font-medium truncate ml-2">
+                {user?.nickname || "-"}
+              </span>
             </div>
             <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">{isCn ? "邮箱" : "Email"}</span>
-              <span className="font-medium truncate ml-2">{user?.email || "-"}</span>
+              <span className="text-muted-foreground">
+                {isCn ? "邮箱" : "Email"}
+              </span>
+              <span className="font-medium truncate ml-2">
+                {user?.email || "-"}
+              </span>
             </div>
             <div className="flex items-center justify-between text-xs py-1">
-              <span className="text-muted-foreground">{isCn ? "状态" : "Status"}</span>
+              <span className="text-muted-foreground">
+                {isCn ? "状态" : "Status"}
+              </span>
               <span className="font-medium ml-2">
                 {user ? (
-                  <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${user.status === 1 ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}>
-                    {user.status === 1 ? (isCn ? "启用" : "Active") : (isCn ? "禁用" : "Disabled")}
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] ${user.status === 1 ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}
+                  >
+                    {user.status === 1
+                      ? isCn
+                        ? "启用"
+                        : "Active"
+                      : isCn
+                        ? "禁用"
+                        : "Disabled"}
                   </span>
-                ) : "-"}
+                ) : (
+                  "-"
+                )}
               </span>
             </div>
           </div>
@@ -372,45 +407,32 @@ export default function ServiceModelCallRecordPanel() {
           </div>
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">{isCn ? "应用名称" : "App Name"}</span>
-              <span className="font-medium truncate ml-2">{app ? (isCn ? app.name : app.nameEn || app.name) : "-"}</span>
+              <span className="text-muted-foreground">
+                {isCn ? "应用名称" : "App Name"}
+              </span>
+              <span className="font-medium truncate ml-2">
+                {app ? (isCn ? app.name : app.nameEn || app.name) : "-"}
+              </span>
             </div>
             <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
               <span className="text-muted-foreground">App Key</span>
-              <span className="font-medium truncate ml-2">{app?.appKey || "-"}</span>
-            </div>
-            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">{isCn ? "编码" : "Code"}</span>
-              <span className="font-medium truncate ml-2">{app?.code || "-"}</span>
-            </div>
-            <div className="flex items-center justify-between text-xs py-1">
-              <span className="text-muted-foreground">{isCn ? "平台" : "Platform"}</span>
-              <span className="font-medium ml-2">{app?.platform || "-"}</span>
-            </div>
-          </div>
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="text-[10px] font-medium text-muted-foreground mb-1.5 uppercase tracking-wide">
-            {isCn ? "租户信息" : "Tenant Info"}
-          </div>
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">{isCn ? "租户名称" : "Tenant Name"}</span>
-              <span className="font-medium truncate ml-2">{tenant ? (isCn ? tenant.name : tenant.nameEn || tenant.name) : "-"}</span>
-            </div>
-            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">{isCn ? "编码" : "Code"}</span>
-              <span className="font-medium truncate ml-2">{tenant?.code || "-"}</span>
-            </div>
-            <div className="flex items-center justify-between text-xs py-1">
-              <span className="text-muted-foreground">{isCn ? "状态" : "Status"}</span>
-              <span className="font-medium ml-2">
-                {tenant ? (
-                  <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${tenant.status === 1 ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}>
-                    {tenant.status === 1 ? (isCn ? "启用" : "Active") : (isCn ? "禁用" : "Disabled")}
-                  </span>
-                ) : "-"}
+              <span className="font-medium truncate ml-2">
+                {app?.appKey || "-"}
               </span>
+            </div>
+            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
+              <span className="text-muted-foreground">
+                {isCn ? "编码" : "Code"}
+              </span>
+              <span className="font-medium truncate ml-2">
+                {app?.code || "-"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs py-1">
+              <span className="text-muted-foreground">
+                {isCn ? "平台" : "Platform"}
+              </span>
+              <span className="font-medium ml-2">{app?.platform || "-"}</span>
             </div>
           </div>
         </div>
@@ -420,20 +442,36 @@ export default function ServiceModelCallRecordPanel() {
           </div>
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">{isCn ? "请求ID" : "Request ID"}</span>
-              <span className="font-medium truncate ml-2">{item.requestId || "-"}</span>
+              <span className="text-muted-foreground">
+                {isCn ? "请求ID" : "Request ID"}
+              </span>
+              <span className="font-medium truncate ml-2">
+                {item.requestId || "-"}
+              </span>
             </div>
             <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">{isCn ? "单价" : "Unit Price"}</span>
-              <span className="font-medium ml-2">${parseFloat(item.unitPriceUsd).toFixed(6)}</span>
+              <span className="text-muted-foreground">
+                {isCn ? "单价" : "Unit Price"}
+              </span>
+              <span className="font-medium ml-2">
+                ${parseFloat(item.unitPriceUsd).toFixed(6)}
+              </span>
             </div>
             <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">{isCn ? "总费用" : "Total Cost"}</span>
-              <span className="font-medium ml-2">${parseFloat(item.totalCostUsd).toFixed(6)}</span>
+              <span className="text-muted-foreground">
+                {isCn ? "总费用" : "Total Cost"}
+              </span>
+              <span className="font-medium ml-2">
+                ${parseFloat(item.totalCostUsd).toFixed(6)}
+              </span>
             </div>
             <div className="flex items-center justify-between text-xs py-1">
-              <span className="text-muted-foreground">{isCn ? "消耗积分" : "Credit Cost"}</span>
-              <span className="font-medium ml-2">{item.creditCost.toLocaleString()}</span>
+              <span className="text-muted-foreground">
+                {isCn ? "消耗积分" : "Credit Cost"}
+              </span>
+              <span className="font-medium ml-2">
+                {item.creditCost.toLocaleString()}
+              </span>
             </div>
           </div>
         </div>
@@ -467,7 +505,9 @@ export default function ServiceModelCallRecordPanel() {
       key: "modality",
       title: isCn ? "类型" : "Modality",
       render: (item: ModelCallRecord) => (
-        <span className={`px-2 py-1 rounded-full text-xs ${getModalityBadge(item.modality)}`}>
+        <span
+          className={`px-2 py-1 rounded-full text-xs ${getModalityBadge(item.modality)}`}
+        >
           {getModalityName(item.modality)}
         </span>
       ),
@@ -477,8 +517,12 @@ export default function ServiceModelCallRecordPanel() {
       title: isCn ? "用量" : "Usage",
       render: (item: ModelCallRecord) => (
         <div>
-          <span className="font-medium">{item.usageValue.toLocaleString()}</span>
-          <span className={`ml-1 px-1.5 py-0.5 rounded text-[10px] ${getUnitBadge(item.billingUnit)}`}>
+          <span className="font-medium">
+            {item.usageValue.toLocaleString()}
+          </span>
+          <span
+            className={`ml-1 px-1.5 py-0.5 rounded text-[10px] ${getUnitBadge(item.billingUnit)}`}
+          >
             {getUnitLabel(item.billingUnit)}
           </span>
         </div>
@@ -488,22 +532,33 @@ export default function ServiceModelCallRecordPanel() {
       key: "totalCostUsd",
       title: isCn ? "费用 (USD)" : "Cost (USD)",
       render: (item: ModelCallRecord) => (
-        <span className="font-medium">${parseFloat(item.totalCostUsd).toFixed(6)}</span>
+        <span className="font-medium">
+          ${parseFloat(item.totalCostUsd).toFixed(6)}
+        </span>
       ),
     },
     {
       key: "success",
       title: isCn ? "结果" : "Result",
       render: (item: ModelCallRecord) => (
-        <span className={`px-2 py-1 rounded-full text-xs ${item.success === 1 ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}>
-          {item.success === 1 ? (isCn ? "成功" : "Success") : (isCn ? "失败" : "Failed")}
+        <span
+          className={`px-2 py-1 rounded-full text-xs ${item.success === 1 ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}
+        >
+          {item.success === 1
+            ? isCn
+              ? "成功"
+              : "Success"
+            : isCn
+              ? "失败"
+              : "Failed"}
         </span>
       ),
     },
     {
       key: "callTime",
       title: isCn ? "调用时间" : "Call Time",
-      render: (item: ModelCallRecord) => new Date(item.callTime).toLocaleString(),
+      render: (item: ModelCallRecord) =>
+        new Date(item.callTime).toLocaleString(),
     },
     {
       key: "actions",
@@ -528,7 +583,6 @@ export default function ServiceModelCallRecordPanel() {
     label: isCn ? v.nameCn : v.nameEn,
     labelEn: v.nameEn,
   }));
-  // Use model types from dictionary
   const modalityOptions = modelTypes.map((t) => ({
     value: t.code,
     label: isCn ? t.name : t.nameEn,
@@ -537,7 +591,9 @@ export default function ServiceModelCallRecordPanel() {
   const searchFields = [
     {
       key: "keyword",
-      placeholder: isCn ? "搜索用户、应用、模型、请求ID" : "Search user, app, model, request ID",
+      placeholder: isCn
+        ? "搜索用户、应用、模型、请求ID"
+        : "Search user, app, model, request ID",
       placeholderEn: "Search user, app, model, request ID",
       type: "text" as const,
       width: "w-64",

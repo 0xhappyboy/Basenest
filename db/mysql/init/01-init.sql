@@ -26,10 +26,9 @@ CREATE TABLE
         `app_secret` VARCHAR(255) DEFAULT NULL COMMENT 'Client secret',
         `config_json` JSON DEFAULT NULL COMMENT 'Extra config',
         `owner_user_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Owner user id',
-        `owner_tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Owner tenant id',
         `category` VARCHAR(32) DEFAULT NULL COMMENT 'Category',
         `sort_order` INT NOT NULL DEFAULT 0 COMMENT 'Display sort order',
-        `is_public` TINYINT NOT NULL DEFAULT 0 COMMENT 'Visible to all tenants',
+        `is_public` TINYINT NOT NULL DEFAULT 0 COMMENT 'Visible to all',
         `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status',
         `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT 'Soft delete',
         `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
@@ -39,7 +38,7 @@ CREATE TABLE
         UNIQUE KEY `uk_code` (`code`),
         KEY `idx_platform` (`platform`),
         KEY `idx_app_type` (`app_type`),
-        KEY `idx_owner` (`owner_tenant_id`, `owner_user_id`),
+        KEY `idx_owner` (`owner_user_id`),
         KEY `idx_status` (`status`),
         KEY `idx_is_deleted` (`is_deleted`),
         KEY `idx_create_time` (`create_time`)
@@ -83,7 +82,6 @@ CREATE TABLE
         `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
         `app_id` BIGINT UNSIGNED NOT NULL COMMENT 'App id',
         `user_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'User id',
-        `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Tenant id',
         `machine_key` VARCHAR(128) NOT NULL COMMENT 'Machine fingerprint',
         `machine_name` VARCHAR(128) DEFAULT NULL COMMENT 'Machine name',
         `os_name` VARCHAR(32) DEFAULT NULL COMMENT 'OS name',
@@ -119,7 +117,6 @@ CREATE TABLE
         PRIMARY KEY (`id`),
         UNIQUE KEY `uk_app_machine` (`app_id`, `machine_key`),
         KEY `idx_user_id` (`user_id`),
-        KEY `idx_tenant_id` (`tenant_id`),
         KEY `idx_os` (`os_name`, `os_version`),
         KEY `idx_last_seen_time` (`last_seen_time`),
         KEY `idx_status` (`status`),
@@ -194,56 +191,11 @@ CREATE TABLE
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'User login token table';
 
 -- ============================================================
--- Tenant table
--- ============================================================
-CREATE TABLE
-    IF NOT EXISTS `t_tenant_info` (
-        `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
-        `name` VARCHAR(128) NOT NULL COMMENT 'Tenant name',
-        `name_en` VARCHAR(128) DEFAULT NULL COMMENT 'Tenant name (English)',
-        `code` VARCHAR(64) NOT NULL COMMENT 'Tenant unique code',
-        `contact` VARCHAR(64) DEFAULT NULL COMMENT 'Contact person',
-        `phone` VARCHAR(20) DEFAULT NULL COMMENT 'Contact phone',
-        `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status',
-        `plan_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Current plan id',
-        `expire_time` DATETIME DEFAULT NULL COMMENT 'Expire time',
-        `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT 'Soft delete',
-        `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
-        `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
-        PRIMARY KEY (`id`),
-        UNIQUE KEY `uk_code` (`code`),
-        KEY `idx_status` (`status`),
-        KEY `idx_is_deleted` (`is_deleted`),
-        KEY `idx_expire_time` (`expire_time`),
-        KEY `idx_create_time` (`create_time`)
-    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'Tenant table';
-
--- ============================================================
--- Tenant-User relation table
--- ============================================================
-CREATE TABLE
-    IF NOT EXISTS `t_tenant_user` (
-        `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
-        `tenant_id` BIGINT UNSIGNED NOT NULL COMMENT 'Tenant id',
-        `user_id` BIGINT UNSIGNED NOT NULL COMMENT 'User id',
-        `is_owner` TINYINT NOT NULL DEFAULT 0 COMMENT 'Is tenant owner',
-        `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status',
-        `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
-        `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
-        PRIMARY KEY (`id`),
-        UNIQUE KEY `uk_tenant_user` (`tenant_id`, `user_id`),
-        KEY `idx_user_id` (`user_id`),
-        KEY `idx_tenant_owner` (`tenant_id`, `is_owner`),
-        KEY `idx_tenant_status` (`tenant_id`, `status`)
-    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'Tenant-user relation';
-
--- ============================================================
 -- User role table
 -- ============================================================
 CREATE TABLE
     IF NOT EXISTS `t_user_role_info` (
         `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
-        `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Tenant id',
         `name` VARCHAR(64) NOT NULL COMMENT 'Role name',
         `name_en` VARCHAR(64) DEFAULT NULL COMMENT 'Role name (English)',
         `code` VARCHAR(64) NOT NULL COMMENT 'Role code',
@@ -254,9 +206,8 @@ CREATE TABLE
         `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
         `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
         PRIMARY KEY (`id`),
-        UNIQUE KEY `uk_tenant_code` (`tenant_id`, `code`),
-        KEY `idx_tenant_id` (`tenant_id`),
-        KEY `idx_tenant_status` (`tenant_id`, `status`),
+        UNIQUE KEY `uk_code` (`code`),
+        KEY `idx_status` (`status`),
         KEY `idx_is_system` (`is_system`)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'User role table';
 
@@ -266,17 +217,16 @@ CREATE TABLE
 CREATE TABLE
     IF NOT EXISTS `t_user_role_relation` (
         `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
-        `tenant_id` BIGINT UNSIGNED NOT NULL COMMENT 'Tenant id',
         `user_id` BIGINT UNSIGNED NOT NULL COMMENT 'User id',
         `role_id` BIGINT UNSIGNED NOT NULL COMMENT 'Role id',
         `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status',
         `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
         `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
         PRIMARY KEY (`id`),
-        UNIQUE KEY `uk_tenant_user_role` (`tenant_id`, `user_id`, `role_id`),
+        UNIQUE KEY `uk_user_role` (`user_id`, `role_id`),
         KEY `idx_user_id` (`user_id`),
         KEY `idx_role_id` (`role_id`),
-        KEY `idx_tenant_user_status` (`tenant_id`, `user_id`, `status`)
+        KEY `idx_user_status` (`user_id`, `status`)
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'User role relation';
 
 -- ============================================================
@@ -286,7 +236,6 @@ CREATE TABLE
     IF NOT EXISTS `t_user_llm_usage` (
         `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
         `user_id` BIGINT UNSIGNED NOT NULL COMMENT 'User id',
-        `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Tenant id',
         `application_id` BIGINT UNSIGNED NOT NULL COMMENT 'Application id',
         `kind` VARCHAR(16) NOT NULL DEFAULT 'chat' COMMENT 'Model kind',
         `provider_code` VARCHAR(64) NOT NULL COMMENT 'Provider code',
@@ -299,7 +248,6 @@ CREATE TABLE
         `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Call time',
         PRIMARY KEY (`id`),
         KEY `idx_user_time` (`user_id`, `created_at`),
-        KEY `idx_tenant_time` (`tenant_id`, `created_at`),
         KEY `idx_application_id` (`application_id`),
         KEY `idx_kind_time` (`kind`, `created_at`),
         KEY `idx_provider_model` (`provider_code`, `model_id`),
@@ -314,7 +262,6 @@ CREATE TABLE
     IF NOT EXISTS `t_user_llm_integral` (
         `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
         `user_id` BIGINT UNSIGNED NOT NULL COMMENT 'User id',
-        `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Tenant id',
         `integral` BIGINT NOT NULL DEFAULT 0 COMMENT 'Current integral',
         `total_recharge` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Total recharge',
         `total_consume` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Total consume',
@@ -326,7 +273,6 @@ CREATE TABLE
         `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
         PRIMARY KEY (`id`),
         UNIQUE KEY `uk_user_id` (`user_id`),
-        KEY `idx_tenant_id` (`tenant_id`),
         KEY `idx_status` (`status`),
         KEY `idx_is_deleted` (`is_deleted`),
         KEY `idx_update_time` (`update_time`)
@@ -339,7 +285,6 @@ CREATE TABLE
     IF NOT EXISTS `t_user_member` (
         `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
         `user_id` BIGINT UNSIGNED NOT NULL COMMENT 'User id',
-        `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Tenant id',
         `expire_at` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Membership expiry time',
         `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status',
         `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT 'Soft delete',
@@ -347,7 +292,6 @@ CREATE TABLE
         `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
         PRIMARY KEY (`id`),
         UNIQUE KEY `uk_user_id` (`user_id`),
-        KEY `idx_tenant_id` (`tenant_id`),
         KEY `idx_expire_at` (`expire_at`),
         KEY `idx_status` (`status`),
         KEY `idx_is_deleted` (`is_deleted`)
@@ -361,7 +305,6 @@ CREATE TABLE
         `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
         `record_no` VARCHAR(64) NOT NULL COMMENT 'Record number',
         `user_id` BIGINT UNSIGNED NOT NULL COMMENT 'User id',
-        `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Tenant id',
         `member_type_id` BIGINT UNSIGNED NOT NULL COMMENT 'Member type id (t_sys_dict_member_type.id)',
         `duration_days` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Recharge duration in days',
         `amount` DECIMAL(16, 8) NOT NULL DEFAULT 0.00000000 COMMENT 'Recharge amount',
@@ -375,7 +318,6 @@ CREATE TABLE
         PRIMARY KEY (`id`),
         UNIQUE KEY `uk_record_no` (`record_no`),
         KEY `idx_user_time` (`user_id`, `create_time`),
-        KEY `idx_tenant_time` (`tenant_id`, `create_time`),
         KEY `idx_member_type_id` (`member_type_id`),
         KEY `idx_status` (`status`),
         KEY `idx_is_deleted` (`is_deleted`),
@@ -390,7 +332,6 @@ CREATE TABLE
         `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
         `record_no` VARCHAR(64) NOT NULL COMMENT 'Record number',
         `user_id` BIGINT UNSIGNED NOT NULL COMMENT 'User id',
-        `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Tenant id',
         `integral` BIGINT NOT NULL DEFAULT 0 COMMENT 'Recharged integral',
         `amount` DECIMAL(16, 8) NOT NULL DEFAULT 0.00000000 COMMENT 'Recharge amount',
         `currency` VARCHAR(8) NOT NULL DEFAULT 'USD' COMMENT 'Currency',
@@ -403,7 +344,6 @@ CREATE TABLE
         PRIMARY KEY (`id`),
         UNIQUE KEY `uk_record_no` (`record_no`),
         KEY `idx_user_time` (`user_id`, `create_time`),
-        KEY `idx_tenant_time` (`tenant_id`, `create_time`),
         KEY `idx_status` (`status`),
         KEY `idx_is_deleted` (`is_deleted`),
         KEY `idx_create_time` (`create_time`)
@@ -416,7 +356,6 @@ CREATE TABLE
     IF NOT EXISTS `t_service_model_call_record` (
         `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
         `user_id` BIGINT UNSIGNED NOT NULL COMMENT 'User id',
-        `tenant_id` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Tenant id',
         `application_id` BIGINT UNSIGNED NOT NULL COMMENT 'Application id',
         `vendor_id` BIGINT UNSIGNED NOT NULL COMMENT 'Vendor id',
         `model_id` BIGINT UNSIGNED NOT NULL COMMENT 'Model id',
@@ -435,7 +374,6 @@ CREATE TABLE
         `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
         PRIMARY KEY (`id`),
         KEY `idx_user_time` (`user_id`, `call_time`),
-        KEY `idx_tenant_time` (`tenant_id`, `call_time`),
         KEY `idx_application_id` (`application_id`),
         KEY `idx_vendor_model` (`vendor_id`, `model_id`),
         KEY `idx_modality` (`modality`),
@@ -448,48 +386,40 @@ CREATE TABLE
 -- Initialization data
 -- ============================================================
 INSERT INTO
-    `t_tenant_info` (`id`, `name`, `name_en`, `code`, `contact`, `phone`, `status`, `plan_id`, `expire_time`, `is_deleted`)
+    `t_user_role_info` (`id`, `name`, `name_en`, `code`, `description`, `description_en`, `is_system`, `status`)
 VALUES
-    (1, '默认租户', 'Default Tenant', 'default', 'admin', '13800000000', 1, 0, NULL, 0) ON DUPLICATE KEY
+    (1, '超级管理员', 'Super Admin', 'SUPER_ADMIN', '平台超级管理员', 'Platform super administrator', 1, 1),
+    (2, '管理员', 'Admin', 'ADMIN', '系统管理员', 'System administrator', 1, 1),
+    (3, '普通用户', 'User', 'USER', '普通用户', 'Normal user', 1, 1) ON DUPLICATE KEY
 UPDATE `name` =
 VALUES
     (`name`);
 
 INSERT INTO
-    `t_user_role_info` (`id`, `tenant_id`, `name`, `name_en`, `code`, `description`, `description_en`, `is_system`, `status`)
+    `t_user_member_recharge_record` (`id`, `record_no`, `user_id`, `member_type_id`, `duration_days`, `amount`, `currency`, `payment_method`, `transaction_id`, `status`, `is_deleted`)
 VALUES
-    (1, 0, '超级管理员', 'Super Admin', 'SUPER_ADMIN', '平台超级管理员', 'Platform super administrator', 1, 1),
-    (2, 0, '租户管理员', 'Tenant Admin', 'TENANT_ADMIN', '租户管理员', 'Tenant administrator', 1, 1),
-    (3, 0, '租户用户', 'Tenant User', 'TENANT_USER', '普通租户成员', 'Normal tenant member', 1, 1) ON DUPLICATE KEY
-UPDATE `name` =
-VALUES
-    (`name`);
-
-INSERT INTO
-    `t_user_member_recharge_record` (`id`, `record_no`, `user_id`, `tenant_id`, `member_type_id`, `duration_days`, `amount`, `currency`, `payment_method`, `transaction_id`, `status`, `is_deleted`)
-VALUES
-    (1, 'MRC-20250101-000001', 1, 0, 2, 30, 9.99000000, 'USD', 'stripe', 'txn_001', 1, 0),
-    (2, 'MRC-20250101-000002', 1, 0, 4, 365, 99.99000000, 'USD', 'stripe', 'txn_002', 1, 0) ON DUPLICATE KEY
+    (1, 'MRC-20250101-000001', 1, 2, 30, 9.99000000, 'USD', 'stripe', 'txn_001', 1, 0),
+    (2, 'MRC-20250101-000002', 1, 4, 365, 99.99000000, 'USD', 'stripe', 'txn_002', 1, 0) ON DUPLICATE KEY
 UPDATE `record_no` =
 VALUES
     (`record_no`);
 
 INSERT INTO
-    `t_user_integral_recharge_record` (`id`, `record_no`, `user_id`, `tenant_id`, `integral`, `amount`, `currency`, `payment_method`, `transaction_id`, `status`, `is_deleted`)
+    `t_user_integral_recharge_record` (`id`, `record_no`, `user_id`, `integral`, `amount`, `currency`, `payment_method`, `transaction_id`, `status`, `is_deleted`)
 VALUES
-    (1, 'IRC-20250101-000001', 1, 0, 1000, 10.00000000, 'USD', 'stripe', 'txn_101', 1, 0),
-    (2, 'IRC-20250101-000002', 1, 0, 5000, 45.00000000, 'USD', 'stripe', 'txn_102', 1, 0) ON DUPLICATE KEY
+    (1, 'IRC-20250101-000001', 1, 1000, 10.00000000, 'USD', 'stripe', 'txn_101', 1, 0),
+    (2, 'IRC-20250101-000002', 1, 5000, 45.00000000, 'USD', 'stripe', 'txn_102', 1, 0) ON DUPLICATE KEY
 UPDATE `record_no` =
 VALUES
     (`record_no`);
 
 INSERT INTO
-    `t_service_model_call_record` (`id`, `user_id`, `tenant_id`, `application_id`, `vendor_id`, `model_id`, `modality`, `billing_unit`, `usage_value`, `unit_price_usd`, `total_cost_usd`, `credit_cost`, `success`, `request_id`, `call_time`, `status`, `is_deleted`)
+    `t_service_model_call_record` (`id`, `user_id`, `application_id`, `vendor_id`, `model_id`, `modality`, `billing_unit`, `usage_value`, `unit_price_usd`, `total_cost_usd`, `credit_cost`, `success`, `request_id`, `call_time`, `status`, `is_deleted`)
 VALUES
-    (1, 1, 0, 1, 1, 1, 'chat', 'k_token', 12, 0.00500000, 0.06000000, 12, 1, 'req-001', '2025-01-01 10:00:00', 1, 0),
-    (2, 1, 0, 1, 23, 15, 'video', 'second', 10, 0.09000000, 0.90000000, 10, 1, 'req-002', '2025-01-01 10:05:00', 1, 0),
-    (3, 1, 0, 1, 34, 29, 'image', 'image', 3, 0.04000000, 0.12000000, 3, 1, 'req-003', '2025-01-01 10:10:00', 1, 0),
-    (4, 1, 0, 1, 40, 35, 'audio', 'second', 30, 0.00010000, 0.00300000, 30, 1, 'req-004', '2025-01-01 10:15:00', 1, 0) ON DUPLICATE KEY
+    (1, 1, 1, 1, 1, 'chat', 'k_token', 12, 0.00500000, 0.06000000, 12, 1, 'req-001', '2025-01-01 10:00:00', 1, 0),
+    (2, 1, 1, 23, 15, 'video', 'second', 10, 0.09000000, 0.90000000, 10, 1, 'req-002', '2025-01-01 10:05:00', 1, 0),
+    (3, 1, 1, 34, 29, 'image', 'image', 3, 0.04000000, 0.12000000, 3, 1, 'req-003', '2025-01-01 10:10:00', 1, 0),
+    (4, 1, 1, 40, 35, 'audio', 'second', 30, 0.00010000, 0.00300000, 30, 1, 'req-004', '2025-01-01 10:15:00', 1, 0) ON DUPLICATE KEY
 UPDATE `usage_value` =
 VALUES
     (`usage_value`);

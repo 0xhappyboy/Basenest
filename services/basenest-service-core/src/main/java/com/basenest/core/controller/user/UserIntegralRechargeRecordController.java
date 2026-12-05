@@ -44,11 +44,6 @@ public class UserIntegralRechargeRecordController {
         return ResponseEntity.ok(userIntegralRechargeRecordService.getRecordsByUserId(userId));
     }
 
-    @GetMapping("/tenant/{tenantId}")
-    public ResponseEntity<List<UserIntegralRechargeRecordDO>> getByTenantId(@PathVariable Long tenantId) {
-        return ResponseEntity.ok(userIntegralRechargeRecordService.getRecordsByTenantId(tenantId));
-    }
-
     @PutMapping("/{id}")
     public ResponseEntity<Boolean> update(@PathVariable Long id, @RequestBody UserIntegralRechargeRecordDO record) {
         record.setId(id);

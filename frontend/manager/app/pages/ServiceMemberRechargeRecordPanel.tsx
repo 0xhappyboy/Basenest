@@ -11,7 +11,6 @@ interface MemberRechargeRecord {
   id: number;
   recordNo: string;
   userId: number;
-  tenantId: number;
   memberTypeId: number;
   durationDays: number;
   amount: string;
@@ -34,17 +33,6 @@ interface ServiceUser {
   lastLoginTime?: string;
   createTime: string;
 }
-interface TenantInfo {
-  id: number;
-  name: string;
-  nameEn?: string;
-  code: string;
-  contact?: string;
-  phone?: string;
-  status: number;
-  expireTime?: string;
-  createTime: string;
-}
 const EXPANDED_STORAGE_KEY = "member_recharge_panel_expanded_rows";
 function readExpandedState(): (number | string)[] {
   if (typeof window === "undefined") return [];
@@ -56,9 +44,7 @@ function readExpandedState(): (number | string)[] {
         return parsed;
       }
     }
-  } catch {
-    // Ignore parse errors
-  }
+  } catch {}
   return [];
 }
 export default function ServiceMemberRechargeRecordPanel() {
@@ -71,9 +57,6 @@ export default function ServiceMemberRechargeRecordPanel() {
     MemberRechargeRecord[]
   >([]);
   const [usersMap, setUsersMap] = useState<Map<number, ServiceUser>>(new Map());
-  const [tenantsMap, setTenantsMap] = useState<Map<number, TenantInfo>>(
-    new Map(),
-  );
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -94,9 +77,7 @@ export default function ServiceMemberRechargeRecordPanel() {
         EXPANDED_STORAGE_KEY,
         JSON.stringify(expandedRowKeys),
       );
-    } catch {
-      // Ignore storage errors
-    }
+    } catch {}
   }, [expandedRowKeys]);
   const loadData = async () => {
     try {
@@ -106,12 +87,6 @@ export default function ServiceMemberRechargeRecordPanel() {
         const uMap = new Map<number, ServiceUser>();
         usersData.forEach((u) => uMap.set(u.id, u));
         setUsersMap(uMap);
-      }
-      const tenantsData = await get<TenantInfo[]>(API_PATHS.tenantInfo.list);
-      if (tenantsData) {
-        const tMap = new Map<number, TenantInfo>();
-        tenantsData.forEach((t) => tMap.set(t.id, t));
-        setTenantsMap(tMap);
       }
       const recordsData = await get<MemberRechargeRecord[]>(
         API_PATHS.userMemberRechargeRecord.list,
@@ -171,13 +146,10 @@ export default function ServiceMemberRechargeRecordPanel() {
       const keyword = searchValues.keyword.toLowerCase();
       filtered = filtered.filter((r) => {
         const user = usersMap.get(r.userId);
-        const tenant = tenantsMap.get(r.tenantId);
         return (
           r.recordNo.toLowerCase().includes(keyword) ||
           user?.username.toLowerCase().includes(keyword) ||
-          user?.nickname?.toLowerCase().includes(keyword) ||
-          tenant?.name.toLowerCase().includes(keyword) ||
-          tenant?.nameEn?.toLowerCase().includes(keyword)
+          user?.nickname?.toLowerCase().includes(keyword)
         );
       });
     }
@@ -194,7 +166,7 @@ export default function ServiceMemberRechargeRecordPanel() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFilteredRecords(filtered);
     setTotal(filtered.length);
-  }, [records, searchValues, usersMap, tenantsMap]);
+  }, [records, searchValues, usersMap]);
   const hasPermission = (operation: string) => {
     if (userPermissions.has("*")) return true;
     return userPermissions.has(
@@ -246,11 +218,6 @@ export default function ServiceMemberRechargeRecordPanel() {
   };
   const getUserNickname = (userId: number) =>
     usersMap.get(userId)?.nickname || "-";
-  const getTenantName = (tenantId: number) => {
-    const tenant = tenantsMap.get(tenantId);
-    if (!tenant) return "-";
-    return isCn ? tenant.name : tenant.nameEn || tenant.name;
-  };
   const getMemberTypeBadge = (memberTypeCode?: string) => {
     const colors: Record<string, string> = {
       monthly: "bg-blue-500/10 text-blue-500",
@@ -286,7 +253,6 @@ export default function ServiceMemberRechargeRecordPanel() {
   };
   const renderExpandedContent = (item: MemberRechargeRecord) => {
     const user = usersMap.get(item.userId);
-    const tenant = tenantsMap.get(item.tenantId);
     return (
       <div className="flex gap-4 p-2">
         <div className="flex-1 min-w-0">
@@ -336,63 +302,6 @@ export default function ServiceMemberRechargeRecordPanel() {
                     className={`px-1.5 py-0.5 rounded-full text-[10px] ${user.status === 1 ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}
                   >
                     {user.status === 1
-                      ? isCn
-                        ? "启用"
-                        : "Active"
-                      : isCn
-                        ? "禁用"
-                        : "Disabled"}
-                  </span>
-                ) : (
-                  "-"
-                )}
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="text-[10px] font-medium text-muted-foreground mb-1.5 uppercase tracking-wide">
-            {isCn ? "租户信息" : "Tenant Info"}
-          </div>
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">
-                {isCn ? "租户名称" : "Tenant Name"}
-              </span>
-              <span className="font-medium truncate ml-2">
-                {tenant
-                  ? isCn
-                    ? tenant.name
-                    : tenant.nameEn || tenant.name
-                  : "-"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">
-                {isCn ? "编码" : "Code"}
-              </span>
-              <span className="font-medium truncate ml-2">
-                {tenant?.code || "-"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">
-                {isCn ? "联系人" : "Contact"}
-              </span>
-              <span className="font-medium truncate ml-2">
-                {tenant?.contact || "-"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-xs py-1">
-              <span className="text-muted-foreground">
-                {isCn ? "状态" : "Status"}
-              </span>
-              <span className="font-medium ml-2">
-                {tenant ? (
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] ${tenant.status === 1 ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}
-                  >
-                    {tenant.status === 1
                       ? isCn
                         ? "启用"
                         : "Active"
@@ -466,12 +375,6 @@ export default function ServiceMemberRechargeRecordPanel() {
       title: isCn ? "用户昵称" : "Nickname",
       render: (item: MemberRechargeRecord) => getUserNickname(item.userId),
     },
-    { key: "tenantId", title: isCn ? "租户ID" : "Tenant ID" },
-    {
-      key: "tenantName",
-      title: isCn ? "租户名称" : "Tenant Name",
-      render: (item: MemberRechargeRecord) => getTenantName(item.tenantId),
-    },
     {
       key: "memberType",
       title: isCn ? "会员类型" : "Member Type",
@@ -537,9 +440,9 @@ export default function ServiceMemberRechargeRecordPanel() {
     {
       key: "keyword",
       placeholder: isCn
-        ? "搜索用户名、昵称、租户、记录编号"
-        : "Search username, nickname, tenant, record no",
-      placeholderEn: "Search username, nickname, tenant, record no",
+        ? "搜索用户名、昵称、记录编号"
+        : "Search username, nickname, record no",
+      placeholderEn: "Search username, nickname, record no",
       type: "text" as const,
       width: "w-64",
     },

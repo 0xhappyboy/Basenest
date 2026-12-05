@@ -170,13 +170,6 @@ export const API_PATHS = {
         byKey: (key: string) => `/app/info/key/${encodeURIComponent(key)}`,
         search: "/app/info/search",
     },
-    /* ----- Tenant: info ----- */
-    tenantInfo: {
-        list: "/tenant",
-        byId: (id: number | string) => `/tenant/${id}`,
-        byCode: (code: string) => `/tenant/code/${encodeURIComponent(code)}`,
-        search: "/tenant/search",
-    },
     /* ----- User: info ----- */
     userInfo: {
         list: "/user",
@@ -191,7 +184,6 @@ export const API_PATHS = {
         stats: "/user/llmusage/stats",
         byId: (id: number | string) => `/user/llmusage/${id}`,
         byUserId: (userId: number | string) => `/user/llmusage/user/${userId}`,
-        byTenantId: (tenantId: number | string) => `/user/llmusage/tenant/${tenantId}`,
     },
     /* ----- User: LLM integral ----- */
     userLlmIntegral: {
@@ -210,7 +202,6 @@ export const API_PATHS = {
         list: "/user/member-recharge-record/list",
         byId: (id: number | string) => `/user/member-recharge-record/${id}`,
         byUserId: (userId: number | string) => `/user/member-recharge-record/user/${userId}`,
-        byTenantId: (tenantId: number | string) => `/user/member-recharge-record/tenant/${tenantId}`,
         add: "/user/member-recharge-record/add",
         update: (id: number | string) => `/user/member-recharge-record/${id}`,
         delete: (id: number | string) => `/user/member-recharge-record/${id}`,
@@ -220,7 +211,6 @@ export const API_PATHS = {
         list: "/user/integral-recharge-record/list",
         byId: (id: number | string) => `/user/integral-recharge-record/${id}`,
         byUserId: (userId: number | string) => `/user/integral-recharge-record/user/${userId}`,
-        byTenantId: (tenantId: number | string) => `/user/integral-recharge-record/tenant/${tenantId}`,
         add: "/user/integral-recharge-record/add",
         update: (id: number | string) => `/user/integral-recharge-record/${id}`,
         delete: (id: number | string) => `/user/integral-recharge-record/${id}`,

@@ -8,7 +8,6 @@ import { Edit } from "lucide-react";
 interface IntegralRecord {
   id: number;
   userId: number;
-  tenantId: number;
   integral: number;
   totalRecharge: number;
   totalConsume: number;
@@ -26,19 +25,7 @@ interface ServiceUser {
   lastLoginTime?: string;
   createTime: string;
 }
-interface TenantInfo {
-  id: number;
-  name: string;
-  nameEn?: string;
-  code: string;
-  contact?: string;
-  phone?: string;
-  status: number;
-  expireTime?: string;
-  createTime: string;
-}
 const EXPANDED_STORAGE_KEY = "integral_panel_expanded_rows";
-// Read expanded state from localStorage synchronously during initial state
 function readExpandedState(): (number | string)[] {
   if (typeof window === "undefined") return [];
   try {
@@ -49,9 +36,7 @@ function readExpandedState(): (number | string)[] {
         return parsed;
       }
     }
-  } catch {
-    // Ignore parse errors
-  }
+  } catch {}
   return [];
 }
 export default function ServiceIntegralPanel() {
@@ -62,9 +47,6 @@ export default function ServiceIntegralPanel() {
     [],
   );
   const [usersMap, setUsersMap] = useState<Map<number, ServiceUser>>(new Map());
-  const [tenantsMap, setTenantsMap] = useState<Map<number, TenantInfo>>(
-    new Map(),
-  );
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
@@ -74,21 +56,17 @@ export default function ServiceIntegralPanel() {
   const [userPermissions, setUserPermissions] = useState<Set<string>>(
     new Set(),
   );
-  // Search values
   const [searchValues, setSearchValues] = useState<Record<string, string>>({
     keyword: "",
     status: "",
   });
-  // Persist expanded state to localStorage
   useEffect(() => {
     try {
       localStorage.setItem(
         EXPANDED_STORAGE_KEY,
         JSON.stringify(expandedRowKeys),
       );
-    } catch {
-      // Ignore storage errors
-    }
+    } catch {}
   }, [expandedRowKeys]);
   const loadData = async () => {
     try {
@@ -98,12 +76,6 @@ export default function ServiceIntegralPanel() {
         const uMap = new Map<number, ServiceUser>();
         usersData.forEach((u) => uMap.set(u.id, u));
         setUsersMap(uMap);
-      }
-      const tenantsData = await get<TenantInfo[]>(API_PATHS.tenantInfo.list);
-      if (tenantsData) {
-        const tMap = new Map<number, TenantInfo>();
-        tenantsData.forEach((t) => tMap.set(t.id, t));
-        setTenantsMap(tMap);
       }
       const result = await get<IntegralRecord[]>(
         API_PATHS.userLlmIntegral.list,
@@ -161,21 +133,16 @@ export default function ServiceIntegralPanel() {
     loadData();
     loadUserPermissions();
   }, [page, pageSize]);
-  // Filter integrals based on search criteria
   useEffect(() => {
     let filtered = [...integrals];
     if (searchValues.keyword) {
       const keyword = searchValues.keyword.toLowerCase();
       filtered = filtered.filter((i) => {
         const user = usersMap.get(i.userId);
-        const tenant = tenantsMap.get(i.tenantId);
         return (
           i.userId.toString().includes(keyword) ||
-          i.tenantId.toString().includes(keyword) ||
           user?.username.toLowerCase().includes(keyword) ||
-          user?.nickname?.toLowerCase().includes(keyword) ||
-          tenant?.name.toLowerCase().includes(keyword) ||
-          tenant?.nameEn?.toLowerCase().includes(keyword)
+          user?.nickname?.toLowerCase().includes(keyword)
         );
       });
     }
@@ -187,7 +154,7 @@ export default function ServiceIntegralPanel() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFilteredIntegrals(filtered);
     setTotal(filtered.length);
-  }, [integrals, searchValues, usersMap, tenantsMap]);
+  }, [integrals, searchValues, usersMap]);
   const hasPermission = (operation: string) => {
     if (userPermissions.has("*")) return true;
     const basePerm = "business:integral";
@@ -217,17 +184,10 @@ export default function ServiceIntegralPanel() {
     const user = usersMap.get(userId);
     return user?.nickname || "-";
   };
-  const getTenantName = (tenantId: number) => {
-    const tenant = tenantsMap.get(tenantId);
-    if (!tenant) return "-";
-    return isCn ? tenant.name : tenant.nameEn || tenant.name;
-  };
   const renderExpandedContent = (item: IntegralRecord) => {
     const user = usersMap.get(item.userId);
-    const tenant = tenantsMap.get(item.tenantId);
     return (
       <div className="flex gap-4 p-2">
-        {/* User info - left side */}
         <div className="flex-1 min-w-0">
           <div className="text-[10px] font-medium text-muted-foreground mb-1.5 uppercase tracking-wide">
             {isCn ? "用户信息" : "User Info"}
@@ -272,11 +232,7 @@ export default function ServiceIntegralPanel() {
               <span className="font-medium ml-2">
                 {user ? (
                   <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-                      user.status === 1
-                        ? "bg-green-500/10 text-green-500"
-                        : "bg-red-500/10 text-red-500"
-                    }`}
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] ${user.status === 1 ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}
                   >
                     {user.status === 1
                       ? isCn
@@ -313,98 +269,6 @@ export default function ServiceIntegralPanel() {
             </div>
           </div>
         </div>
-        {/* Tenant info - right side */}
-        <div className="flex-1 min-w-0">
-          <div className="text-[10px] font-medium text-muted-foreground mb-1.5 uppercase tracking-wide">
-            {isCn ? "租户信息" : "Tenant Info"}
-          </div>
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">
-                {isCn ? "租户名称" : "Tenant Name"}
-              </span>
-              <span className="font-medium truncate ml-2">
-                {tenant
-                  ? isCn
-                    ? tenant.name
-                    : tenant.nameEn || tenant.name
-                  : "-"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">
-                {isCn ? "编码" : "Code"}
-              </span>
-              <span className="font-medium truncate ml-2">
-                {tenant?.code || "-"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">
-                {isCn ? "联系人" : "Contact"}
-              </span>
-              <span className="font-medium truncate ml-2">
-                {tenant?.contact || "-"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">
-                {isCn ? "电话" : "Phone"}
-              </span>
-              <span className="font-medium truncate ml-2">
-                {tenant?.phone || "-"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">
-                {isCn ? "状态" : "Status"}
-              </span>
-              <span className="font-medium ml-2">
-                {tenant ? (
-                  <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-                      tenant.status === 1
-                        ? "bg-green-500/10 text-green-500"
-                        : "bg-red-500/10 text-red-500"
-                    }`}
-                  >
-                    {tenant.status === 1
-                      ? isCn
-                        ? "启用"
-                        : "Active"
-                      : isCn
-                        ? "禁用"
-                        : "Disabled"}
-                  </span>
-                ) : (
-                  "-"
-                )}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-              <span className="text-muted-foreground">
-                {isCn ? "到期时间" : "Expire Time"}
-              </span>
-              <span className="font-medium ml-2">
-                {tenant?.expireTime
-                  ? new Date(tenant.expireTime).toLocaleString()
-                  : isCn
-                    ? "长期有效"
-                    : "Permanent"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-xs py-1">
-              <span className="text-muted-foreground">
-                {isCn ? "创建时间" : "Created"}
-              </span>
-              <span className="font-medium ml-2">
-                {tenant?.createTime
-                  ? new Date(tenant.createTime).toLocaleString()
-                  : "-"}
-              </span>
-            </div>
-          </div>
-        </div>
       </div>
     );
   };
@@ -415,12 +279,6 @@ export default function ServiceIntegralPanel() {
       key: "nickname",
       title: isCn ? "用户昵称" : "Nickname",
       render: (item: IntegralRecord) => getUserNickname(item.userId),
-    },
-    { key: "tenantId", title: isCn ? "租户ID" : "Tenant ID" },
-    {
-      key: "tenantName",
-      title: isCn ? "租户名称" : "Tenant Name",
-      render: (item: IntegralRecord) => getTenantName(item.tenantId),
     },
     {
       key: "integral",
@@ -462,11 +320,7 @@ export default function ServiceIntegralPanel() {
       title: isCn ? "状态" : "Status",
       render: (item: IntegralRecord) => (
         <span
-          className={`px-2 py-1 rounded-full text-xs ${
-            item.status === 1
-              ? "bg-green-500/10 text-green-500"
-              : "bg-red-500/10 text-red-500"
-          }`}
+          className={`px-2 py-1 rounded-full text-xs ${item.status === 1 ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}
         >
           {item.status === 1
             ? isCn
@@ -499,9 +353,9 @@ export default function ServiceIntegralPanel() {
     {
       key: "keyword",
       placeholder: isCn
-        ? "搜索用户名、昵称、租户、用户ID"
-        : "Search username, nickname, tenant, user ID",
-      placeholderEn: "Search username, nickname, tenant, user ID",
+        ? "搜索用户名、昵称、用户ID"
+        : "Search username, nickname, user ID",
+      placeholderEn: "Search username, nickname, user ID",
       type: "text" as const,
       width: "w-64",
     },

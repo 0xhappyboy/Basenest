@@ -69,11 +69,6 @@ public class UserLlmUsageController {
         return ResponseEntity.ok(userLlmUsageService.getUsagesByUserId(userId));
     }
 
-    @GetMapping("/tenant/{tenantId}")
-    public ResponseEntity<List<UserLlmUsageDO>> getByTenantId(@PathVariable Long tenantId) {
-        return ResponseEntity.ok(userLlmUsageService.getUsagesByTenantId(tenantId));
-    }
-
     @DeleteMapping("/{id}")
     public ResponseEntity<Boolean> delete(@PathVariable Long id) {
         return ResponseEntity.ok(userLlmUsageService.deleteUsage(id));

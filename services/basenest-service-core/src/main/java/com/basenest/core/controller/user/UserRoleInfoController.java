@@ -34,11 +34,6 @@ public class UserRoleInfoController {
         return role != null ? ResponseEntity.ok(role) : ResponseEntity.notFound().build();
     }
 
-    @GetMapping("/tenant/{tenantId}")
-    public ResponseEntity<List<UserRoleInfoDO>> getByTenantId(@PathVariable Long tenantId) {
-        return ResponseEntity.ok(userRoleInfoService.getRolesByTenantId(tenantId));
-    }
-
     @PutMapping("/{id}")
     public ResponseEntity<Boolean> update(@PathVariable Long id, @RequestBody UserRoleInfoDO role) {
         role.setId(id);

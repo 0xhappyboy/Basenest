@@ -1,4 +1,3 @@
-// ServiceUsagePanel.tsx - Updated to use model type dictionary
 "use client";
 import { useState, useEffect } from "react";
 import { useI18n } from "../providers/I18nProvider";
@@ -14,11 +13,6 @@ interface UsageDetail {
   userStatus: number;
   userCreateTime?: string;
   lastLoginTime?: string;
-  tenantId: number;
-  tenantName?: string;
-  tenantNameEn?: string;
-  tenantCode?: string;
-  tenantStatus?: number;
   applicationId: number;
   appName?: string;
   appNameEn?: string;
@@ -57,7 +51,6 @@ interface ModelType {
   status: number;
 }
 const EXPANDED_STORAGE_KEY = "usage_panel_expanded_rows";
-// Read expanded state from localStorage synchronously during initial state
 function readExpandedState(): (number | string)[] {
   if (typeof window === "undefined") return [];
   try {
@@ -68,12 +61,9 @@ function readExpandedState(): (number | string)[] {
         return parsed;
       }
     }
-  } catch {
-    // Ignore parse errors
-  }
+  } catch {}
   return [];
 }
-// Generate unique row key from userId and applicationId
 function getRowKey(item: UsageDetail): string {
   return `${item.userId}-${item.applicationId}`;
 }
@@ -91,22 +81,18 @@ export default function ServiceUsagePanel() {
   const [userPermissions, setUserPermissions] = useState<Set<string>>(
     new Set(),
   );
-  // Search values
   const [searchValues, setSearchValues] = useState<Record<string, string>>({
     keyword: "",
     kind: "",
     success: "",
   });
-  // Persist expanded state to localStorage
   useEffect(() => {
     try {
       localStorage.setItem(
         EXPANDED_STORAGE_KEY,
         JSON.stringify(expandedRowKeys),
       );
-    } catch {
-      // Ignore storage errors
-    }
+    } catch {}
   }, [expandedRowKeys]);
   const loadData = async () => {
     try {
@@ -228,9 +214,7 @@ export default function ServiceUsagePanel() {
   const renderExpandedContent = (item: UsageDetail) => {
     return (
       <div className="space-y-4 p-2">
-        {/* Top row: User info, App info, Tenant info */}
         <div className="flex gap-4">
-          {/* User info */}
           <div className="flex-1 min-w-0">
             <div className="text-[10px] font-medium text-muted-foreground mb-1.5 uppercase tracking-wide">
               {isCn ? "用户信息" : "User Info"}
@@ -274,11 +258,7 @@ export default function ServiceUsagePanel() {
                 </span>
                 <span className="font-medium ml-2">
                   <span
-                    className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-                      item.userStatus === 1
-                        ? "bg-green-500/10 text-green-500"
-                        : "bg-red-500/10 text-red-500"
-                    }`}
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] ${item.userStatus === 1 ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}
                   >
                     {item.userStatus === 1
                       ? isCn
@@ -312,7 +292,6 @@ export default function ServiceUsagePanel() {
               </div>
             </div>
           </div>
-          {/* App info */}
           <div className="flex-1 min-w-0">
             <div className="text-[10px] font-medium text-muted-foreground mb-1.5 uppercase tracking-wide">
               {isCn ? "应用信息" : "App Info"}
@@ -367,11 +346,7 @@ export default function ServiceUsagePanel() {
                 <span className="font-medium ml-2">
                   {item.appStatus !== undefined ? (
                     <span
-                      className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-                        item.appStatus === 1
-                          ? "bg-green-500/10 text-green-500"
-                          : "bg-red-500/10 text-red-500"
-                      }`}
+                      className={`px-1.5 py-0.5 rounded-full text-[10px] ${item.appStatus === 1 ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}
                     >
                       {item.appStatus === 1
                         ? isCn
@@ -388,68 +363,12 @@ export default function ServiceUsagePanel() {
               </div>
             </div>
           </div>
-          {/* Tenant info */}
-          <div className="flex-1 min-w-0">
-            <div className="text-[10px] font-medium text-muted-foreground mb-1.5 uppercase tracking-wide">
-              {isCn ? "租户信息" : "Tenant Info"}
-            </div>
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-                <span className="text-muted-foreground">
-                  {isCn ? "租户名称" : "Tenant Name"}
-                </span>
-                <span className="font-medium truncate ml-2">
-                  {item.tenantName
-                    ? isCn
-                      ? item.tenantName
-                      : item.tenantNameEn || item.tenantName
-                    : "-"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-                <span className="text-muted-foreground">
-                  {isCn ? "编码" : "Code"}
-                </span>
-                <span className="font-medium truncate ml-2">
-                  {item.tenantCode || "-"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-xs py-1 border-b border-border/50">
-                <span className="text-muted-foreground">
-                  {isCn ? "状态" : "Status"}
-                </span>
-                <span className="font-medium ml-2">
-                  {item.tenantStatus !== undefined ? (
-                    <span
-                      className={`px-1.5 py-0.5 rounded-full text-[10px] ${
-                        item.tenantStatus === 1
-                          ? "bg-green-500/10 text-green-500"
-                          : "bg-red-500/10 text-red-500"
-                      }`}
-                    >
-                      {item.tenantStatus === 1
-                        ? isCn
-                          ? "启用"
-                          : "Active"
-                        : isCn
-                          ? "禁用"
-                          : "Disabled"}
-                    </span>
-                  ) : (
-                    "-"
-                  )}
-                </span>
-              </div>
-            </div>
-          </div>
         </div>
-        {/* Bottom row: Usage stats by kind */}
         <div>
           <div className="text-[10px] font-medium text-muted-foreground mb-1.5 uppercase tracking-wide">
             {isCn ? "用量统计" : "Usage Stats"}
           </div>
           <div className="grid grid-cols-4 gap-3">
-            {/* Chat stats */}
             <div className="bg-muted/30 rounded-lg p-3">
               <div className="flex items-center gap-1.5 mb-2">
                 <span
@@ -475,7 +394,6 @@ export default function ServiceUsagePanel() {
                 </div>
               </div>
             </div>
-            {/* Image stats */}
             <div className="bg-muted/30 rounded-lg p-3">
               <div className="flex items-center gap-1.5 mb-2">
                 <span
@@ -501,7 +419,6 @@ export default function ServiceUsagePanel() {
                 </div>
               </div>
             </div>
-            {/* Audio stats */}
             <div className="bg-muted/30 rounded-lg p-3">
               <div className="flex items-center gap-1.5 mb-2">
                 <span
@@ -527,7 +444,6 @@ export default function ServiceUsagePanel() {
                 </div>
               </div>
             </div>
-            {/* Video stats */}
             <div className="bg-muted/30 rounded-lg p-3">
               <div className="flex items-center gap-1.5 mb-2">
                 <span
@@ -554,7 +470,6 @@ export default function ServiceUsagePanel() {
               </div>
             </div>
           </div>
-          {/* Summary stats */}
           <div className="grid grid-cols-4 gap-3 mt-3">
             <div className="bg-muted/30 rounded-lg p-3">
               <div className="text-[10px] text-muted-foreground mb-1">
@@ -644,16 +559,6 @@ export default function ServiceUsagePanel() {
         ),
     },
     {
-      key: "tenantName",
-      title: isCn ? "租户名称" : "Tenant Name",
-      render: (item: UsageDetail) =>
-        item.tenantName
-          ? isCn
-            ? item.tenantName
-            : item.tenantNameEn || item.tenantName
-          : "-",
-    },
-    {
       key: "totalCalls",
       title: isCn ? "总调用" : "Total Calls",
       render: (item: UsageDetail) => (
@@ -691,10 +596,10 @@ export default function ServiceUsagePanel() {
     {
       key: "totalDurationMs",
       title: isCn ? "总耗时" : "Duration",
-      render: (item: UsageDetail) => `${item.totalDurationMs.toLocaleString()}ms`,
+      render: (item: UsageDetail) =>
+        `${item.totalDurationMs.toLocaleString()}ms`,
     },
   ];
-  // Use model types from dictionary
   const kindOptions = modelTypes.map((t) => ({
     value: t.code,
     label: isCn ? t.name : t.nameEn,
@@ -704,9 +609,9 @@ export default function ServiceUsagePanel() {
     {
       key: "keyword",
       placeholder: isCn
-        ? "搜索用户名、昵称、租户、应用"
-        : "Search username, nickname, tenant, app",
-      placeholderEn: "Search username, nickname, tenant, app",
+        ? "搜索用户名、昵称、应用"
+        : "Search username, nickname, app",
+      placeholderEn: "Search username, nickname, app",
       type: "text" as const,
       width: "w-64",
     },

@@ -586,29 +586,24 @@ VALUES
     (85, 'business:app:create', '创建应用', 'Create App', 'business', 'api', '创建应用', 'Create app', 2, 1, 0),
     (86, 'business:app:update', '更新应用', 'Update App', 'business', 'api', '更新应用', 'Update app', 3, 1, 0),
     (87, 'business:app:delete', '删除应用', 'Delete App', 'business', 'api', '删除应用', 'Delete app', 4, 1, 0),
-    (88, 'business:tenant', '租户管理', 'Tenant Management', 'business', 'menu', '租户管理', 'Tenant management', 3, 1, 0),
-    (89, 'business:tenant:list', '租户列表', 'Tenant List', 'business', 'api', '查询租户', 'Query tenants', 1, 1, 0),
-    (90, 'business:tenant:create', '创建租户', 'Create Tenant', 'business', 'api', '创建租户', 'Create tenant', 2, 1, 0),
-    (91, 'business:tenant:update', '更新租户', 'Update Tenant', 'business', 'api', '更新租户', 'Update tenant', 3, 1, 0),
-    (92, 'business:tenant:delete', '删除租户', 'Delete Tenant', 'business', 'api', '删除租户', 'Delete tenant', 4, 1, 0),
-    (93, 'business:usage', '用量统计', 'Usage Statistics', 'business', 'menu', '用量统计', 'Usage statistics', 4, 1, 0),
-    (94, 'business:usage:list', '用量列表', 'Usage List', 'business', 'api', '查询用量', 'Query usage', 1, 1, 0),
-    (95, 'business:integral', '积分管理', 'Integral Management', 'business', 'menu', '积分管理', 'Integral management', 5, 1, 0),
-    (96, 'business:integral:list', '积分列表', 'Integral List', 'business', 'api', '查询积分', 'Query integrals', 1, 1, 0),
-    (97, 'business:integral:update', '更新积分', 'Update Integral', 'business', 'api', '更新积分', 'Update integral', 2, 1, 0),
-    (98, 'business:member', '会员管理', 'Member Management', 'business', 'menu', '会员管理', 'Member management', 6, 1, 0),
-    (99, 'business:member:list', '会员列表', 'Member List', 'business', 'api', '查询会员', 'Query members', 1, 1, 0),
-    (100, 'business:member:update', '更新会员', 'Update Member', 'business', 'api', '更新会员', 'Update member', 2, 1, 0),
-    (101, 'business:recharge', '充值记录', 'Recharge Record', 'business', 'menu', '充值记录管理', 'Recharge record management', 7, 1, 0),
-    (102, 'business:recharge:member-recharge', '会员充值记录', 'Member Recharge', 'business', 'menu', '会员充值记录', 'Member recharge record', 1, 1, 0),
-    (103, 'business:recharge:member-recharge:list', '会员充值记录列表', 'Member Recharge List', 'business', 'api', '查询会员充值记录', 'Query member recharge records', 1, 1, 0),
-    (104, 'business:recharge:member-recharge:delete', '删除会员充值记录', 'Delete Member Recharge', 'business', 'api', '删除会员充值记录', 'Delete member recharge record', 2, 1, 0),
-    (105, 'business:recharge:integral-recharge', '积分充值记录', 'Integral Recharge', 'business', 'menu', '积分充值记录', 'Integral recharge record', 2, 1, 0),
-    (106, 'business:recharge:integral-recharge:list', '积分充值记录列表', 'Integral Recharge List', 'business', 'api', '查询积分充值记录', 'Query integral recharge records', 1, 1, 0),
-    (107, 'business:recharge:integral-recharge:delete', '删除积分充值记录', 'Delete Integral Recharge', 'business', 'api', '删除积分充值记录', 'Delete integral recharge record', 2, 1, 0),
-    (108, 'business:call-record', '调用记录', 'Call Record', 'business', 'menu', '模型调用记录', 'Model call record', 8, 1, 0),
-    (109, 'business:call-record:list', '调用记录列表', 'Call Record List', 'business', 'api', '查询调用记录', 'Query call records', 1, 1, 0),
-    (110, 'business:call-record:delete', '删除调用记录', 'Delete Call Record', 'business', 'api', '删除调用记录', 'Delete call record', 2, 1, 0) ON DUPLICATE KEY
+    (88, 'business:usage', '用量统计', 'Usage Statistics', 'business', 'menu', '用量统计', 'Usage statistics', 3, 1, 0),
+    (89, 'business:usage:list', '用量列表', 'Usage List', 'business', 'api', '查询用量', 'Query usage', 1, 1, 0),
+    (90, 'business:integral', '积分管理', 'Integral Management', 'business', 'menu', '积分管理', 'Integral management', 4, 1, 0),
+    (91, 'business:integral:list', '积分列表', 'Integral List', 'business', 'api', '查询积分', 'Query integrals', 1, 1, 0),
+    (92, 'business:integral:update', '更新积分', 'Update Integral', 'business', 'api', '更新积分', 'Update integral', 2, 1, 0),
+    (93, 'business:member', '会员管理', 'Member Management', 'business', 'menu', '会员管理', 'Member management', 5, 1, 0),
+    (94, 'business:member:list', '会员列表', 'Member List', 'business', 'api', '查询会员', 'Query members', 1, 1, 0),
+    (95, 'business:member:update', '更新会员', 'Update Member', 'business', 'api', '更新会员', 'Update member', 2, 1, 0),
+    (96, 'business:recharge', '充值记录', 'Recharge Record', 'business', 'menu', '充值记录管理', 'Recharge record management', 6, 1, 0),
+    (97, 'business:recharge:member-recharge', '会员充值记录', 'Member Recharge', 'business', 'menu', '会员充值记录', 'Member recharge record', 1, 1, 0),
+    (98, 'business:recharge:member-recharge:list', '会员充值记录列表', 'Member Recharge List', 'business', 'api', '查询会员充值记录', 'Query member recharge records', 1, 1, 0),
+    (99, 'business:recharge:member-recharge:delete', '删除会员充值记录', 'Delete Member Recharge', 'business', 'api', '删除会员充值记录', 'Delete member recharge record', 2, 1, 0),
+    (100, 'business:recharge:integral-recharge', '积分充值记录', 'Integral Recharge', 'business', 'menu', '积分充值记录', 'Integral recharge record', 2, 1, 0),
+    (101, 'business:recharge:integral-recharge:list', '积分充值记录列表', 'Integral Recharge List', 'business', 'api', '查询积分充值记录', 'Query integral recharge records', 1, 1, 0),
+    (102, 'business:recharge:integral-recharge:delete', '删除积分充值记录', 'Delete Integral Recharge', 'business', 'api', '删除积分充值记录', 'Delete integral recharge record', 2, 1, 0),
+    (103, 'business:call-record', '调用记录', 'Call Record', 'business', 'menu', '模型调用记录', 'Model call record', 7, 1, 0),
+    (104, 'business:call-record:list', '调用记录列表', 'Call Record List', 'business', 'api', '查询调用记录', 'Query call records', 1, 1, 0),
+    (105, 'business:call-record:delete', '删除调用记录', 'Delete Call Record', 'business', 'api', '删除调用记录', 'Delete call record', 2, 1, 0) ON DUPLICATE KEY
 UPDATE `name` =
 VALUES
     (`name`);
@@ -704,11 +699,6 @@ VALUES
     (1, 'business:app:create', 1),
     (1, 'business:app:update', 1),
     (1, 'business:app:delete', 1),
-    (1, 'business:tenant', 1),
-    (1, 'business:tenant:list', 1),
-    (1, 'business:tenant:create', 1),
-    (1, 'business:tenant:update', 1),
-    (1, 'business:tenant:delete', 1),
     (1, 'business:usage', 1),
     (1, 'business:usage:list', 1),
     (1, 'business:integral', 1),
@@ -797,10 +787,6 @@ VALUES
     (2, 'business:app:list', 1),
     (2, 'business:app:create', 1),
     (2, 'business:app:update', 1),
-    (2, 'business:tenant', 1),
-    (2, 'business:tenant:list', 1),
-    (2, 'business:tenant:create', 1),
-    (2, 'business:tenant:update', 1),
     (2, 'business:usage', 1),
     (2, 'business:usage:list', 1),
     (2, 'business:integral', 1),
@@ -854,8 +840,6 @@ VALUES
     (3, 'business:user:list', 1),
     (3, 'business:app', 1),
     (3, 'business:app:list', 1),
-    (3, 'business:tenant', 1),
-    (3, 'business:tenant:list', 1),
     (3, 'business:usage', 1),
     (3, 'business:usage:list', 1),
     (3, 'business:integral', 1),
@@ -902,11 +886,10 @@ VALUES
     (20, 17, 2, '积分管理', 'Integral Management', 'business:integral:list', 'DollarOutlined', 'business:integral:list', 3, 1, 1, 0),
     (21, 17, 2, '会员管理', 'Member Management', 'business:member:list', 'CrownOutlined', 'business:member:list', 4, 1, 1, 0),
     (22, 17, 2, '应用管理', 'App Management', 'business:app:list', 'AppstoreOutlined', 'business:app:list', 5, 1, 1, 0),
-    (23, 17, 2, '租户管理', 'Tenant Management', 'business:tenant:list', 'TeamOutlined', 'business:tenant:list', 6, 1, 1, 0),
-    (26, 17, 2, '充值记录', 'Recharge Record', 'business:recharge', 'MoneyOutlined', 'business:recharge', 7, 1, 1, 0),
+    (26, 17, 2, '充值记录', 'Recharge Record', 'business:recharge', 'MoneyOutlined', 'business:recharge', 6, 1, 1, 0),
     (27, 26, 3, '会员充值记录', 'Member Recharge', 'business:recharge:member-recharge:list', 'CrownOutlined', 'business:recharge:member-recharge:list', 1, 1, 1, 0),
     (28, 26, 3, '积分充值记录', 'Integral Recharge', 'business:recharge:integral-recharge:list', 'DollarOutlined', 'business:recharge:integral-recharge:list', 2, 1, 1, 0),
-    (29, 17, 2, '调用记录', 'Call Record', 'business:call-record:list', 'BarChartOutlined', 'business:call-record:list', 8, 1, 1, 0) ON DUPLICATE KEY
+    (29, 17, 2, '调用记录', 'Call Record', 'business:call-record:list', 'BarChartOutlined', 'business:call-record:list', 7, 1, 1, 0) ON DUPLICATE KEY
 UPDATE `name` =
 VALUES
     (`name`);
@@ -976,16 +959,16 @@ CREATE TABLE
 INSERT INTO
     `t_sys_permission_code` (`id`, `code`, `name`, `name_en`, `module`, `type`, `description`, `description_en`, `sort_order`, `status`, `is_deleted`)
 VALUES
-    (111, 'system:economy:member-billing', '会员计费', 'Member Billing', 'system', 'menu', '会员计费管理', 'Member billing management', 4, 1, 0),
-    (112, 'system:economy:member-billing:list', '会员计费列表', 'Member Billing List', 'system', 'api', '查询会员计费', 'Query member billing', 1, 1, 0),
-    (113, 'system:economy:member-billing:create', '创建会员计费', 'Create Member Billing', 'system', 'api', '创建会员计费', 'Create member billing', 2, 1, 0),
-    (114, 'system:economy:member-billing:update', '更新会员计费', 'Update Member Billing', 'system', 'api', '更新会员计费', 'Update member billing', 3, 1, 0),
-    (115, 'system:economy:member-billing:delete', '删除会员计费', 'Delete Member Billing', 'system', 'api', '删除会员计费', 'Delete member billing', 4, 1, 0),
-    (116, 'system:dict:model-type', '模型类型字典', 'Model Type Dict', 'system', 'menu', '模型类型字典管理', 'Model type dictionary', 3, 1, 0),
-    (117, 'system:dict:model-type:list', '模型类型列表', 'Model Type List', 'system', 'api', '查询模型类型', 'Query model types', 1, 1, 0),
-    (118, 'system:dict:model-type:create', '创建模型类型', 'Create Model Type', 'system', 'api', '创建模型类型', 'Create model type', 2, 1, 0),
-    (119, 'system:dict:model-type:update', '更新模型类型', 'Update Model Type', 'system', 'api', '更新模型类型', 'Update model type', 3, 1, 0),
-    (120, 'system:dict:model-type:delete', '删除模型类型', 'Delete Model Type', 'system', 'api', '删除模型类型', 'Delete model type', 4, 1, 0) ON DUPLICATE KEY
+    (106, 'system:economy:member-billing', '会员计费', 'Member Billing', 'system', 'menu', '会员计费管理', 'Member billing management', 4, 1, 0),
+    (107, 'system:economy:member-billing:list', '会员计费列表', 'Member Billing List', 'system', 'api', '查询会员计费', 'Query member billing', 1, 1, 0),
+    (108, 'system:economy:member-billing:create', '创建会员计费', 'Create Member Billing', 'system', 'api', '创建会员计费', 'Create member billing', 2, 1, 0),
+    (109, 'system:economy:member-billing:update', '更新会员计费', 'Update Member Billing', 'system', 'api', '更新会员计费', 'Update member billing', 3, 1, 0),
+    (110, 'system:economy:member-billing:delete', '删除会员计费', 'Delete Member Billing', 'system', 'api', '删除会员计费', 'Delete member billing', 4, 1, 0),
+    (111, 'system:dict:model-type', '模型类型字典', 'Model Type Dict', 'system', 'menu', '模型类型字典管理', 'Model type dictionary', 3, 1, 0),
+    (112, 'system:dict:model-type:list', '模型类型列表', 'Model Type List', 'system', 'api', '查询模型类型', 'Query model types', 1, 1, 0),
+    (113, 'system:dict:model-type:create', '创建模型类型', 'Create Model Type', 'system', 'api', '创建模型类型', 'Create model type', 2, 1, 0),
+    (114, 'system:dict:model-type:update', '更新模型类型', 'Update Model Type', 'system', 'api', '更新模型类型', 'Update model type', 3, 1, 0),
+    (115, 'system:dict:model-type:delete', '删除模型类型', 'Delete Model Type', 'system', 'api', '删除模型类型', 'Delete model type', 4, 1, 0) ON DUPLICATE KEY
 UPDATE `name` =
 VALUES
     (`name`);

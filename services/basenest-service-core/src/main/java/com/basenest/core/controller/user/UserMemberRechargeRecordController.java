@@ -59,15 +59,6 @@ public class UserMemberRechargeRecordController {
         return ResponseEntity.ok(recordVOList);
     }
 
-    @GetMapping("/tenant/{tenantId}")
-    public ResponseEntity<List<UserMemberRechargeRecordVO>> getByTenantId(@PathVariable Long tenantId) {
-        List<UserMemberRechargeRecordBO> recordBOList = userMemberRechargeRecordService.getRecordsByTenantId(tenantId);
-        List<UserMemberRechargeRecordVO> recordVOList = recordBOList.stream()
-                .map(this::convertToVO)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(recordVOList);
-    }
-
     @PutMapping("/{id}")
     public ResponseEntity<Boolean> update(@PathVariable Long id, @RequestBody UserMemberRechargeRecordDO record) {
         record.setId(id);

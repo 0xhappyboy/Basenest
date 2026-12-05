@@ -34,12 +34,6 @@ public class UserRoleRelationController {
         return relation != null ? ResponseEntity.ok(relation) : ResponseEntity.notFound().build();
     }
 
-    @GetMapping("/tenant/{tenantId}/user/{userId}")
-    public ResponseEntity<List<UserRoleRelationDO>> getRelations(@PathVariable Long tenantId,
-                                                                 @PathVariable Long userId) {
-        return ResponseEntity.ok(userRoleRelationService.getRelations(tenantId, userId));
-    }
-
     @PutMapping("/{id}")
     public ResponseEntity<Boolean> update(@PathVariable Long id, @RequestBody UserRoleRelationDO relation) {
         relation.setId(id);

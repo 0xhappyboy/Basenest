@@ -15,7 +15,6 @@ import SystemExchangeRatePanel from "../pages/SystemExchangeRatePanel";
 import SystemModelBillingPanel from "../pages/SystemModelBillingPanel";
 import ServiceUserPanel from "../pages/ServiceUserPanel";
 import ServiceAppPanel from "../pages/ServiceAppPanel";
-import ServiceTenantPanel from "../pages/ServiceTenantPanel";
 import ServiceUsagePanel from "../pages/ServiceUsagePanel";
 import ServiceIntegralPanel from "../pages/ServiceIntegralPanel";
 import ServiceMemberPanel from "../pages/ServiceMemberPanel";
@@ -48,7 +47,6 @@ export const MENU_COMPONENTS: Record<string, ComponentType> = {
   "system:dict:model-type:list": SystemDictModelTypePanel,
   "business:user:list": ServiceUserPanel,
   "business:app:list": ServiceAppPanel,
-  "business:tenant:list": ServiceTenantPanel,
   "business:usage:list": ServiceUsagePanel,
   "business:integral:list": ServiceIntegralPanel,
   "business:member:list": ServiceMemberPanel,
