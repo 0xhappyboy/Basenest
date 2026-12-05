@@ -40,7 +40,7 @@ Basenest 是一个专为 AI 分销商设计的 SaaS 管理平台，帮助你聚�
 
 ## 数据库结构
 
-<img src="https://raw.githubusercontent.com/0xhappyboy/Basenest/main/assets/UML_2.png" >
+<img src="https://raw.githubusercontent.com/0xhappyboy/Basenest/main/assets/UML_1.png" >
 
 ### basenest-system（系统数据库）
 

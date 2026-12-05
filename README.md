@@ -40,7 +40,7 @@ The application reads the following environment variables. If an environment var
 
 ## Database Structure
 
-<img src="https://raw.githubusercontent.com/0xhappyboy/Basenest/main/assets/UML_2.png" >
+<img src="https://raw.githubusercontent.com/0xhappyboy/Basenest/main/assets/UML_1.png" >
 
 ### basenest-system (System Database)
 
