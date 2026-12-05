@@ -25,6 +25,12 @@ import ServiceModelCallRecordPanel from "../pages/ServiceModelCallRecordPanel";
 import SystemDictMemberTypePanel from "../pages/SystemDictMemberTypePanel";
 import SystemDictModelBillingUnitPanel from "../pages/SystemDictModelBillingUnitPanel";
 import SystemDictModelTypePanel from "../pages/SystemDictModelTypePanel";
+import SystemDashboardMonitorPanel from "../pages/SystemDashboardMonitorPanel";
+import SystemDashboardReportPanel from "../pages/SystemDashboardReportPanel";
+import SystemDashboardRevenuePanel from "../pages/SystemDashboardRevenuePanel";
+import SystemDashboardCostPanel from "../pages/SystemDashboardCostPanel";
+import SystemDashboardModelPanel from "../pages/SystemDashboardModelPanel";
+import SystemDashboardUserPanel from "../pages/SystemDashboardUserPanel";
 export const DEFAULT_MENU_ID = "welcome";
 export const MENU_COMPONENTS: Record<string, ComponentType> = {
   welcome: WelcomePanel,
@@ -54,4 +60,10 @@ export const MENU_COMPONENTS: Record<string, ComponentType> = {
   "business:recharge:integral-recharge:list":
     ServiceIntegralRechargeRecordPanel,
   "business:call-record:list": ServiceModelCallRecordPanel,
+  "dashboard:monitor:list": SystemDashboardMonitorPanel,
+  "dashboard:report:list": SystemDashboardReportPanel,
+  "dashboard:revenue:list": SystemDashboardRevenuePanel,
+  "dashboard:cost:list": SystemDashboardCostPanel,
+  "dashboard:model:list": SystemDashboardModelPanel,
+  "dashboard:user:list": SystemDashboardUserPanel,
 };

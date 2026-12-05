@@ -571,6 +571,27 @@ UPDATE `name` =
 VALUES
     (`name`);
 
+-- Add dashboard permissions
+INSERT INTO
+    `t_sys_permission_code` (`id`, `code`, `name`, `name_en`, `module`, `type`, `description`, `description_en`, `sort_order`, `status`, `is_deleted`)
+VALUES
+    (116, 'dashboard', '数据大盘', 'Dashboard', 'dashboard', 'menu', '数据大盘模块', 'Dashboard module', 1, 1, 0),
+    (117, 'dashboard:monitor', '实时监控大盘', 'Real-time Monitor', 'dashboard', 'menu', '实时监控大盘', 'Real-time monitoring dashboard', 1, 1, 0),
+    (118, 'dashboard:monitor:list', '监控大盘列表', 'Monitor List', 'dashboard', 'api', '查询监控大盘', 'Query monitor dashboard', 1, 1, 0),
+    (119, 'dashboard:report', '经营报表', 'Business Report', 'dashboard', 'menu', '经营报表', 'Business report', 2, 1, 0),
+    (120, 'dashboard:report:list', '经营报表列表', 'Report List', 'dashboard', 'api', '查询经营报表', 'Query business report', 1, 1, 0),
+    (121, 'dashboard:revenue', '收入分析', 'Revenue Analysis', 'dashboard', 'menu', '收入分析', 'Revenue analysis', 3, 1, 0),
+    (122, 'dashboard:revenue:list', '收入分析列表', 'Revenue List', 'dashboard', 'api', '查询收入分析', 'Query revenue analysis', 1, 1, 0),
+    (123, 'dashboard:cost', '成本监控', 'Cost Monitor', 'dashboard', 'menu', '成本监控', 'Cost monitor', 4, 1, 0),
+    (124, 'dashboard:cost:list', '成本监控列表', 'Cost List', 'dashboard', 'api', '查询成本监控', 'Query cost monitor', 1, 1, 0),
+    (125, 'dashboard:model', '模型效能分析', 'Model Efficiency', 'dashboard', 'menu', '模型效能分析', 'Model efficiency analysis', 5, 1, 0),
+    (126, 'dashboard:model:list', '模型效能列表', 'Model List', 'dashboard', 'api', '查询模型效能', 'Query model efficiency', 1, 1, 0),
+    (127, 'dashboard:user', '用户价值分析', 'User Value', 'dashboard', 'menu', '用户价值分析', 'User value analysis', 6, 1, 0),
+    (128, 'dashboard:user:list', '用户价值列表', 'User Value List', 'dashboard', 'api', '查询用户价值', 'Query user value', 1, 1, 0) ON DUPLICATE KEY
+UPDATE `name` =
+VALUES
+    (`name`);
+
 -- Permission codes: business type
 INSERT INTO
     `t_sys_permission_code` (`id`, `code`, `name`, `name_en`, `module`, `type`, `description`, `description_en`, `sort_order`, `status`, `is_deleted`)
@@ -608,10 +629,49 @@ UPDATE `name` =
 VALUES
     (`name`);
 
--- Role-permission bindings
+-- Add dashboard role permissions
 INSERT INTO
     `t_sys_role_permissions` (`role_id`, `permission_code`, `status`)
 VALUES
+    (1, 'dashboard', 1),
+    (1, 'dashboard:monitor', 1),
+    (1, 'dashboard:monitor:list', 1),
+    (1, 'dashboard:report', 1),
+    (1, 'dashboard:report:list', 1),
+    (1, 'dashboard:revenue', 1),
+    (1, 'dashboard:revenue:list', 1),
+    (1, 'dashboard:cost', 1),
+    (1, 'dashboard:cost:list', 1),
+    (1, 'dashboard:model', 1),
+    (1, 'dashboard:model:list', 1),
+    (1, 'dashboard:user', 1),
+    (1, 'dashboard:user:list', 1),
+    (2, 'dashboard', 1),
+    (2, 'dashboard:monitor', 1),
+    (2, 'dashboard:monitor:list', 1),
+    (2, 'dashboard:report', 1),
+    (2, 'dashboard:report:list', 1),
+    (2, 'dashboard:revenue', 1),
+    (2, 'dashboard:revenue:list', 1),
+    (2, 'dashboard:cost', 1),
+    (2, 'dashboard:cost:list', 1),
+    (2, 'dashboard:model', 1),
+    (2, 'dashboard:model:list', 1),
+    (2, 'dashboard:user', 1),
+    (2, 'dashboard:user:list', 1),
+    (3, 'dashboard', 1),
+    (3, 'dashboard:monitor', 1),
+    (3, 'dashboard:monitor:list', 1),
+    (3, 'dashboard:report', 1),
+    (3, 'dashboard:report:list', 1),
+    (3, 'dashboard:revenue', 1),
+    (3, 'dashboard:revenue:list', 1),
+    (3, 'dashboard:cost', 1),
+    (3, 'dashboard:cost:list', 1),
+    (3, 'dashboard:model', 1),
+    (3, 'dashboard:model:list', 1),
+    (3, 'dashboard:user', 1),
+    (3, 'dashboard:user:list', 1),
     (1, 'system', 1),
     (1, 'system:user', 1),
     (1, 'system:user:list', 1),
@@ -852,11 +912,34 @@ VALUES
     (3, 'business:recharge:integral-recharge', 1),
     (3, 'business:recharge:integral-recharge:list', 1),
     (3, 'business:call-record', 1),
-    (3, 'business:call-record:list', 1) ON DUPLICATE KEY
+    (3, 'business:call-record:list', 1),
+    (1, 'system:economy:member-billing', 1),
+    (1, 'system:economy:member-billing:list', 1),
+    (1, 'system:economy:member-billing:create', 1),
+    (1, 'system:economy:member-billing:update', 1),
+    (1, 'system:economy:member-billing:delete', 1),
+    (1, 'system:dict:model-type', 1),
+    (1, 'system:dict:model-type:list', 1),
+    (1, 'system:dict:model-type:create', 1),
+    (1, 'system:dict:model-type:update', 1),
+    (1, 'system:dict:model-type:delete', 1),
+    (2, 'system:economy:member-billing', 1),
+    (2, 'system:economy:member-billing:list', 1),
+    (2, 'system:economy:member-billing:create', 1),
+    (2, 'system:economy:member-billing:update', 1),
+    (2, 'system:dict:model-type', 1),
+    (2, 'system:dict:model-type:list', 1),
+    (2, 'system:dict:model-type:create', 1),
+    (2, 'system:dict:model-type:update', 1),
+    (3, 'system:economy:member-billing', 1),
+    (3, 'system:economy:member-billing:list', 1),
+    (3, 'system:dict:model-type', 1),
+    (3, 'system:dict:model-type:list', 1) ON DUPLICATE KEY
 UPDATE `status` =
 VALUES
     (`status`);
 
+-- Role-permission bindings
 -- Menus
 INSERT INTO
     `t_sys_menu` (`id`, `parent_id`, `level`, `name`, `name_en`, `code`, `icon`, `permission`, `sort_order`, `visible`, `status`, `is_deleted`)
@@ -893,6 +976,52 @@ VALUES
 UPDATE `name` =
 VALUES
     (`name`);
+
+-- Add dashboard menus
+INSERT INTO
+    `t_sys_menu` (`id`, `parent_id`, `level`, `name`, `name_en`, `code`, `icon`, `permission`, `sort_order`, `visible`, `status`, `is_deleted`)
+VALUES
+    (36, 0, 1, '数据大盘', 'Dashboard', 'dashboard', 'BarChartOutlined', 'dashboard', 5, 1, 1, 0),
+    (37, 36, 2, '实时监控大盘', 'Real-time Monitor', 'dashboard:monitor:list', 'DashboardOutlined', 'dashboard:monitor:list', 1, 1, 1, 0),
+    (38, 36, 2, '经营报表', 'Business Report', 'dashboard:report:list', 'FileTextOutlined', 'dashboard:report:list', 2, 1, 1, 0),
+    (39, 36, 2, '收入分析', 'Revenue Analysis', 'dashboard:revenue:list', 'DollarOutlined', 'dashboard:revenue:list', 3, 1, 1, 0),
+    (40, 36, 2, '成本监控', 'Cost Monitor', 'dashboard:cost:list', 'MoneyOutlined', 'dashboard:cost:list', 4, 1, 1, 0),
+    (41, 36, 2, '模型效能分析', 'Model Efficiency', 'dashboard:model:list', 'BarChartThreeOutlined', 'dashboard:model:list', 5, 1, 1, 0),
+    (42, 36, 2, '用户价值分析', 'User Value', 'dashboard:user:list', 'UserOutlined', 'dashboard:user:list', 6, 1, 1, 0) ON DUPLICATE KEY
+UPDATE `name` =
+VALUES
+    (`name`);
+
+-- Top-level menu order: dashboard first
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 1
+WHERE
+    `code` = 'dashboard';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 2
+WHERE
+    `code` = 'system:economy';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 3
+WHERE
+    `code` = 'system:vendor';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 4
+WHERE
+    `code` = 'system';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 5
+WHERE
+    `code` = 'business';
 
 -- ============================================================
 -- Model type dictionary table
@@ -1034,34 +1163,49 @@ SET
 WHERE
     `code` = 'system:dict:model-type:list';
 
+-- Reorder business menus
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 1
+WHERE
+    `code` = 'business:user:list';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 2
+WHERE
+    `code` = 'business:usage:list';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 3
+WHERE
+    `code` = 'business:call-record:list';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 4
+WHERE
+    `code` = 'business:recharge';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 5
+WHERE
+    `code` = 'business:integral:list';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 6
+WHERE
+    `code` = 'business:member:list';
+
+UPDATE `t_sys_menu`
+SET
+    `sort_order` = 7
+WHERE
+    `code` = 'business:app:list';
+
 -- ============================================================
 -- Role-permission bindings for new permissions
 -- ============================================================
-INSERT INTO
-    `t_sys_role_permissions` (`role_id`, `permission_code`, `status`)
-VALUES
-    (1, 'system:economy:member-billing', 1),
-    (1, 'system:economy:member-billing:list', 1),
-    (1, 'system:economy:member-billing:create', 1),
-    (1, 'system:economy:member-billing:update', 1),
-    (1, 'system:economy:member-billing:delete', 1),
-    (1, 'system:dict:model-type', 1),
-    (1, 'system:dict:model-type:list', 1),
-    (1, 'system:dict:model-type:create', 1),
-    (1, 'system:dict:model-type:update', 1),
-    (1, 'system:dict:model-type:delete', 1),
-    (2, 'system:economy:member-billing', 1),
-    (2, 'system:economy:member-billing:list', 1),
-    (2, 'system:economy:member-billing:create', 1),
-    (2, 'system:economy:member-billing:update', 1),
-    (2, 'system:dict:model-type', 1),
-    (2, 'system:dict:model-type:list', 1),
-    (2, 'system:dict:model-type:create', 1),
-    (2, 'system:dict:model-type:update', 1),
-    (3, 'system:economy:member-billing', 1),
-    (3, 'system:economy:member-billing:list', 1),
-    (3, 'system:dict:model-type', 1),
-    (3, 'system:dict:model-type:list', 1) ON DUPLICATE KEY
-UPDATE `status` =
-VALUES
-    (`status`);

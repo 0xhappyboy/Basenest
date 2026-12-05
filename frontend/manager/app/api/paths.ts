@@ -7,6 +7,15 @@ export const API_PATHS = {
         register: "/auth/register",
         verify: "/auth/verify",
     },
+    /* ----- System: dashboard ----- */
+    systemDashboard: {
+        monitor: "/system/dashboard/monitor",
+        report: "/system/dashboard/report",
+        revenue: "/system/dashboard/revenue",
+        cost: "/system/dashboard/cost",
+        model: "/system/dashboard/model",
+        user: "/system/dashboard/user",
+    },
     // Model type dictionary
     systemDictModelType: {
         list: "/system/dict/model-type/list",

@@ -1,0 +1,740 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.basenest.core.dao.mapper.system.SystemDashboardMapper">
+    <select id="countTotalUsers" resultType="long">
+        SELECT COUNT(*)
+        FROM `basenest-service`.t_user_info
+        WHERE is_deleted = 0
+    </select>
+    <select id="countActiveUsers" resultType="long">
+        SELECT COUNT(*)
+        FROM `basenest-service`.t_user_info
+        WHERE is_deleted = 0
+          AND status = 1
+    </select>
+    <select id="countTodayNewUsers" resultType="long">
+        SELECT COUNT(*)
+        FROM `basenest-service`.t_user_info
+        WHERE is_deleted = 0 AND DATE (create_time) = CURDATE()
+    </select>
+    <select id="countTotalApps" resultType="long">
+        SELECT COUNT(*)
+        FROM `basenest-service`.t_app_info
+        WHERE is_deleted = 0
+    </select>
+    <select id="countTotalModels" resultType="long">
+        SELECT COUNT(*)
+        FROM t_sys_ai_model
+        WHERE is_deleted = 0
+    </select>
+    <select id="countTotalVendors" resultType="long">
+        SELECT COUNT(*)
+        FROM t_sys_ai_vendor
+        WHERE is_deleted = 0
+    </select>
+    <select id="countTodayCalls" resultType="long">
+        SELECT COUNT(*)
+        FROM `basenest-service`.t_service_model_call_record
+        WHERE is_deleted = 0 AND DATE (call_time) = CURDATE()
+    </select>
+    <select id="sumTodayTokens" resultType="long">
+        SELECT IFNULL(SUM(usage_value), 0)
+        FROM `basenest-service`.t_service_model_call_record
+        WHERE is_deleted = 0 AND DATE (call_time) = CURDATE()
+    </select>
+    <select id="countOnlineUsers" resultType="long">
+        SELECT COUNT(DISTINCT user_id)
+        FROM `basenest-service`.t_user_login
+        WHERE status = 1
+          AND expire_time > NOW()
+    </select>
+    <select id="countActiveMembers" resultType="long">
+        SELECT COUNT(*)
+        FROM `basenest-service`.t_user_member
+        WHERE is_deleted = 0
+          AND status = 1
+          AND expire_at > UNIX_TIMESTAMP()
+    </select>
+    <select id="sumTotalIntegral" resultType="long">
+        SELECT IFNULL(SUM(integral), 0)
+        FROM `basenest-service`.t_user_llm_integral
+        WHERE is_deleted = 0
+    </select>
+    <select id="selectRealtimeCalls" resultType="java.util.HashMap">
+        SELECT DATE_FORMAT(call_time, '%H:00') AS hour,
+            COUNT(*) AS calls,
+            IFNULL(SUM(usage_value), 0) AS tokens
+        FROM `basenest-service`.t_service_model_call_record
+        WHERE is_deleted = 0 AND call_time >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
+        GROUP BY DATE_FORMAT(call_time, '%H:00')
+        ORDER BY hour
+    </select>
+    <select id="selectModalityDistribution" resultType="java.util.HashMap">
+        SELECT modality,
+               COUNT(*)                    AS calls,
+               IFNULL(SUM(usage_value), 0) AS tokens
+        FROM `basenest-service`.t_service_model_call_record
+        WHERE is_deleted = 0
+          AND call_time >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
+        GROUP BY modality
+    </select>
+    <select id="selectTopAppsByCalls" resultType="java.util.HashMap">
+        SELECT a.id                          AS appId,
+               a.name                        AS appName,
+               a.name_en                     AS appNameEn,
+               COUNT(r.id)                   AS calls,
+               IFNULL(SUM(r.usage_value), 0) AS tokens
+        FROM `basenest-service`.t_service_model_call_record r
+                 INNER JOIN `basenest-service`.t_app_info a ON r.application_id = a.id
+        WHERE r.is_deleted = 0
+          AND r.call_time >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
+        GROUP BY a.id, a.name, a.name_en
+        ORDER BY calls DESC
+            LIMIT #{limit}
+    </select>
+    <select id="selectRecentCalls" resultType="java.util.HashMap">
+        SELECT r.id,
+               r.user_id        AS userId,
+               u.username,
+               u.nickname,
+               a.name           AS appName,
+               a.name_en        AS appNameEn,
+               m.model_name     AS modelName,
+               m.model_name_en  AS modelNameEn,
+               v.name_cn        AS vendorNameCn,
+               v.name_en        AS vendorNameEn,
+               r.modality,
+               r.usage_value    AS usageValue,
+               r.total_cost_usd AS totalCostUsd,
+               r.credit_cost    AS creditCost,
+               r.success,
+               r.call_time      AS callTime
+        FROM `basenest-service`.t_service_model_call_record r
+                 LEFT JOIN `basenest-service`.t_user_info u ON r.user_id = u.id
+                 LEFT JOIN `basenest-service`.t_app_info a ON r.application_id = a.id
+                 LEFT JOIN t_sys_ai_model m ON r.model_id = m.id
+                 LEFT JOIN t_sys_ai_vendor v ON r.vendor_id = v.id
+        WHERE r.is_deleted = 0
+        ORDER BY r.call_time DESC
+            LIMIT #{limit}
+    </select>
+    <select id="selectDailyCallTrend" resultType="java.util.HashMap">
+        SELECT
+        DATE(call_time) AS date,
+        COUNT(*) AS calls,
+        IFNULL(SUM(usage_value), 0) AS tokens,
+        IFNULL(SUM(total_cost_usd), 0) AS costUsd,
+        SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) AS successCalls,
+        SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END) AS failCalls
+        FROM `basenest-service`.t_service_model_call_record
+        WHERE is_deleted = 0
+        <if test="startDate != null and startDate != ''">
+            AND DATE(call_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(call_time) &lt;= #{endDate}
+        </if>
+        GROUP BY DATE(call_time)
+        ORDER BY date
+    </select>
+    <select id="selectModalityTrend" resultType="java.util.HashMap">
+        SELECT
+        DATE(r.call_time) AS date,
+        r.modality,
+        COUNT(*) AS calls,
+        IFNULL(SUM(r.usage_value), 0) AS tokens
+        FROM `basenest-service`.t_service_model_call_record r
+        WHERE r.is_deleted = 0
+        <if test="startDate != null and startDate != ''">
+            AND DATE(r.call_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(r.call_time) &lt;= #{endDate}
+        </if>
+        GROUP BY DATE(r.call_time), r.modality
+        ORDER BY date
+    </select>
+    <select id="selectUserGrowthTrend" resultType="java.util.HashMap">
+        SELECT
+        DATE(create_time) AS date,
+        COUNT(*) AS newUsers
+        FROM `basenest-service`.t_user_info
+        WHERE is_deleted = 0
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+        GROUP BY DATE(create_time)
+        ORDER BY date
+    </select>
+    <select id="selectRechargeTrend" resultType="java.util.HashMap">
+        SELECT
+        date,
+        SUM(memberAmount) AS memberAmount,
+        SUM(integralAmount) AS integralAmount,
+        SUM(memberAmount + integralAmount) AS totalAmount
+        FROM (
+        SELECT DATE(create_time) AS date, IFNULL(SUM(amount), 0) AS memberAmount, 0 AS integralAmount
+        FROM `basenest-service`.t_user_member_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+        GROUP BY DATE(create_time)
+        UNION ALL
+        SELECT DATE(create_time) AS date, 0 AS memberAmount, IFNULL(SUM(amount), 0) AS integralAmount
+        FROM `basenest-service`.t_user_integral_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+        GROUP BY DATE(create_time)
+        ) t
+        GROUP BY date
+        ORDER BY date
+    </select>
+    <select id="selectReportSummary" resultType="java.util.HashMap">
+        SELECT
+        (SELECT COUNT(*) FROM `basenest-service`.t_user_info WHERE is_deleted = 0) AS totalUsers,
+        (SELECT COUNT(*) FROM `basenest-service`.t_user_info WHERE is_deleted = 0
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+        ) AS periodUsers,
+        (SELECT COUNT(*) FROM `basenest-service`.t_service_model_call_record WHERE is_deleted = 0
+        <if test="startDate != null and startDate != ''">
+            AND DATE(call_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(call_time) &lt;= #{endDate}
+        </if>
+        ) AS totalCalls,
+        (SELECT IFNULL(SUM(usage_value), 0) FROM `basenest-service`.t_service_model_call_record WHERE is_deleted = 0
+        <if test="startDate != null and startDate != ''">
+            AND DATE(call_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(call_time) &lt;= #{endDate}
+        </if>
+        ) AS totalTokens,
+        (SELECT IFNULL(SUM(amount), 0) FROM `basenest-service`.t_user_member_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+        ) AS memberRevenue,
+        (SELECT IFNULL(SUM(amount), 0) FROM `basenest-service`.t_user_integral_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+        ) AS integralRevenue
+    </select>
+    <select id="sumTotalRevenue" resultType="double">
+        SELECT
+        IFNULL((SELECT SUM(amount) FROM `basenest-service`.t_user_member_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>), 0)
+        +
+        IFNULL((SELECT SUM(amount) FROM `basenest-service`.t_user_integral_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>), 0)
+    </select>
+    <select id="sumMemberRevenue" resultType="double">
+        SELECT IFNULL(SUM(amount), 0) FROM `basenest-service`.t_user_member_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+    </select>
+    <select id="sumIntegralRevenue" resultType="double">
+        SELECT IFNULL(SUM(amount), 0) FROM `basenest-service`.t_user_integral_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+    </select>
+    <select id="selectDailyRevenue" resultType="java.util.HashMap">
+        SELECT
+        date,
+        SUM(memberAmount) AS memberAmount,
+        SUM(integralAmount) AS integralAmount,
+        SUM(memberAmount + integralAmount) AS totalAmount
+        FROM (
+        SELECT DATE(create_time) AS date, IFNULL(SUM(amount), 0) AS memberAmount, 0 AS integralAmount
+        FROM `basenest-service`.t_user_member_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+        GROUP BY DATE(create_time)
+        UNION ALL
+        SELECT DATE(create_time) AS date, 0 AS memberAmount, IFNULL(SUM(amount), 0) AS integralAmount
+        FROM `basenest-service`.t_user_integral_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+        GROUP BY DATE(create_time)
+        ) t
+        GROUP BY date
+        ORDER BY date
+    </select>
+    <select id="selectRevenueByCurrency" resultType="java.util.HashMap">
+        SELECT currency, IFNULL(SUM(amount), 0) AS amount, COUNT(*) AS count
+        FROM (
+        SELECT currency, amount FROM `basenest-service`.t_user_member_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+        UNION ALL
+        SELECT currency, amount FROM `basenest-service`.t_user_integral_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+        ) t
+        GROUP BY currency
+    </select>
+    <select id="selectRevenueByMemberType" resultType="java.util.HashMap">
+        SELECT
+        r.member_type_id AS memberTypeId,
+        d.name AS memberTypeName,
+        d.name_en AS memberTypeNameEn,
+        COUNT(*) AS count,
+        IFNULL(SUM(r.amount), 0) AS amount
+        FROM `basenest-service`.t_user_member_recharge_record r
+        LEFT JOIN t_sys_dict_member_type d ON r.member_type_id = d.id
+        WHERE r.is_deleted = 0 AND r.status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(r.create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(r.create_time) &lt;= #{endDate}
+        </if>
+        GROUP BY r.member_type_id, d.name, d.name_en
+        ORDER BY amount DESC
+    </select>
+    <select id="selectTopPayingUsers" resultType="java.util.HashMap">
+        SELECT
+        t.userId AS userId,
+        u.username,
+        u.nickname,
+        IFNULL(SUM(t.amount), 0) AS totalAmount
+        FROM (
+        SELECT user_id AS userId, amount FROM `basenest-service`.t_user_member_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+        UNION ALL
+        SELECT user_id AS userId, amount FROM `basenest-service`.t_user_integral_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+        ) t
+        LEFT JOIN `basenest-service`.t_user_info u ON t.userId = u.id
+        GROUP BY t.userId, u.username, u.nickname
+        ORDER BY totalAmount DESC
+        LIMIT #{limit}
+    </select>
+    <select id="sumTotalCost" resultType="double">
+        SELECT IFNULL(SUM(total_cost_usd), 0) FROM `basenest-service`.t_service_model_call_record
+        WHERE is_deleted = 0
+        <if test="startDate != null and startDate != ''">
+            AND DATE(call_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(call_time) &lt;= #{endDate}
+        </if>
+    </select>
+    <select id="selectDailyCost" resultType="java.util.HashMap">
+        SELECT
+        DATE(call_time) AS date,
+        IFNULL(SUM(total_cost_usd), 0) AS costUsd,
+        COUNT(*) AS calls
+        FROM `basenest-service`.t_service_model_call_record
+        WHERE is_deleted = 0
+        <if test="startDate != null and startDate != ''">
+            AND DATE(call_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(call_time) &lt;= #{endDate}
+        </if>
+        GROUP BY DATE(call_time)
+        ORDER BY date
+    </select>
+    <select id="selectCostByVendor" resultType="java.util.HashMap">
+        SELECT
+        v.id AS vendorId,
+        v.name_cn AS vendorNameCn,
+        v.name_en AS vendorNameEn,
+        COUNT(r.id) AS calls,
+        IFNULL(SUM(r.total_cost_usd), 0) AS costUsd
+        FROM `basenest-service`.t_service_model_call_record r
+        INNER JOIN t_sys_ai_vendor v ON r.vendor_id = v.id
+        WHERE r.is_deleted = 0
+        <if test="startDate != null and startDate != ''">
+            AND DATE(r.call_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(r.call_time) &lt;= #{endDate}
+        </if>
+        GROUP BY v.id, v.name_cn, v.name_en
+        ORDER BY costUsd DESC
+    </select>
+    <select id="selectCostByModality" resultType="java.util.HashMap">
+        SELECT
+        modality,
+        COUNT(*) AS calls,
+        IFNULL(SUM(total_cost_usd), 0) AS costUsd
+        FROM `basenest-service`.t_service_model_call_record
+        WHERE is_deleted = 0
+        <if test="startDate != null and startDate != ''">
+            AND DATE(call_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(call_time) &lt;= #{endDate}
+        </if>
+        GROUP BY modality
+        ORDER BY costUsd DESC
+    </select>
+    <select id="selectCostByModel" resultType="java.util.HashMap">
+        SELECT
+        m.id AS modelId,
+        m.model_name AS modelName,
+        m.model_name_en AS modelNameEn,
+        m.modality,
+        COUNT(r.id) AS calls,
+        IFNULL(SUM(r.total_cost_usd), 0) AS costUsd
+        FROM `basenest-service`.t_service_model_call_record r
+        INNER JOIN t_sys_ai_model m ON r.model_id = m.id
+        WHERE r.is_deleted = 0
+        <if test="startDate != null and startDate != ''">
+            AND DATE(r.call_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(r.call_time) &lt;= #{endDate}
+        </if>
+        GROUP BY m.id, m.model_name, m.model_name_en, m.modality
+        ORDER BY costUsd DESC
+    </select>
+    <select id="selectCostTrend" resultType="java.util.HashMap">
+        SELECT
+        DATE(r.call_time) AS date,
+        v.name_cn AS vendorNameCn,
+        v.name_en AS vendorNameEn,
+        IFNULL(SUM(r.total_cost_usd), 0) AS costUsd
+        FROM `basenest-service`.t_service_model_call_record r
+        INNER JOIN t_sys_ai_vendor v ON r.vendor_id = v.id
+        WHERE r.is_deleted = 0
+        <if test="startDate != null and startDate != ''">
+            AND DATE(r.call_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(r.call_time) &lt;= #{endDate}
+        </if>
+        GROUP BY DATE(r.call_time), v.id, v.name_cn, v.name_en
+        ORDER BY date
+    </select>
+    <select id="selectModelEfficiency" resultType="java.util.HashMap">
+        SELECT
+        m.id AS modelId,
+        m.model_name AS modelName,
+        m.model_name_en AS modelNameEn,
+        m.modality,
+        v.name_cn AS vendorNameCn,
+        v.name_en AS vendorNameEn,
+        COUNT(r.id) AS calls,
+        IFNULL(SUM(r.usage_value), 0) AS usageValue,
+        IFNULL(SUM(r.total_cost_usd), 0) AS costUsd,
+        IFNULL(SUM(r.credit_cost), 0) AS creditCost,
+        ROUND(SUM(CASE WHEN r.success = 1 THEN 1 ELSE 0 END) / COUNT(*) * 100, 2) AS successRate
+        FROM `basenest-service`.t_service_model_call_record r
+        INNER JOIN t_sys_ai_model m ON r.model_id = m.id
+        INNER JOIN t_sys_ai_vendor v ON r.vendor_id = v.id
+        WHERE r.is_deleted = 0
+        <if test="startDate != null and startDate != ''">
+            AND DATE(r.call_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(r.call_time) &lt;= #{endDate}
+        </if>
+        GROUP BY m.id, m.model_name, m.model_name_en, m.modality, v.name_cn, v.name_en
+        ORDER BY calls DESC
+    </select>
+    <select id="selectModalityEfficiency" resultType="java.util.HashMap">
+        SELECT
+        r.modality,
+        COUNT(*) AS calls,
+        IFNULL(SUM(r.usage_value), 0) AS usageValue,
+        IFNULL(SUM(r.total_cost_usd), 0) AS costUsd,
+        ROUND(SUM(CASE WHEN r.success = 1 THEN 1 ELSE 0 END) / COUNT(*) * 100, 2) AS successRate
+        FROM `basenest-service`.t_service_model_call_record r
+        WHERE r.is_deleted = 0
+        <if test="startDate != null and startDate != ''">
+            AND DATE(r.call_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(r.call_time) &lt;= #{endDate}
+        </if>
+        GROUP BY r.modality
+        ORDER BY calls DESC
+    </select>
+    <select id="selectVendorEfficiency" resultType="java.util.HashMap">
+        SELECT
+        v.id AS vendorId,
+        v.name_cn AS vendorNameCn,
+        v.name_en AS vendorNameEn,
+        COUNT(r.id) AS calls,
+        IFNULL(SUM(r.usage_value), 0) AS usageValue,
+        IFNULL(SUM(r.total_cost_usd), 0) AS costUsd,
+        ROUND(SUM(CASE WHEN r.success = 1 THEN 1 ELSE 0 END) / COUNT(*) * 100, 2) AS successRate
+        FROM `basenest-service`.t_service_model_call_record r
+        INNER JOIN t_sys_ai_vendor v ON r.vendor_id = v.id
+        WHERE r.is_deleted = 0
+        <if test="startDate != null and startDate != ''">
+            AND DATE(r.call_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(r.call_time) &lt;= #{endDate}
+        </if>
+        GROUP BY v.id, v.name_cn, v.name_en
+        ORDER BY calls DESC
+    </select>
+    <select id="selectSuccessRateTrend" resultType="java.util.HashMap">
+        SELECT
+        DATE(call_time) AS date,
+        ROUND(SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) / COUNT(*) * 100, 2) AS successRate,
+        COUNT(*) AS calls
+        FROM `basenest-service`.t_service_model_call_record
+        WHERE is_deleted = 0
+        <if test="startDate != null and startDate != ''">
+            AND DATE(call_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(call_time) &lt;= #{endDate}
+        </if>
+        GROUP BY DATE(call_time)
+        ORDER BY date
+    </select>
+    <select id="selectTopModels" resultType="java.util.HashMap">
+        SELECT
+        m.id AS modelId,
+        m.model_name AS modelName,
+        m.model_name_en AS modelNameEn,
+        m.modality,
+        COUNT(r.id) AS calls,
+        IFNULL(SUM(r.usage_value), 0) AS usageValue,
+        IFNULL(SUM(r.total_cost_usd), 0) AS costUsd
+        FROM `basenest-service`.t_service_model_call_record r
+        INNER JOIN t_sys_ai_model m ON r.model_id = m.id
+        WHERE r.is_deleted = 0
+        <if test="startDate != null and startDate != ''">
+            AND DATE(r.call_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(r.call_time) &lt;= #{endDate}
+        </if>
+        GROUP BY m.id, m.model_name, m.model_name_en, m.modality
+        ORDER BY calls DESC
+        LIMIT #{limit}
+    </select>
+    <select id="countMemberUsers" resultType="long">
+        SELECT COUNT(*)
+        FROM `basenest-service`.t_user_member
+        WHERE is_deleted = 0
+          AND status = 1
+          AND expire_at > UNIX_TIMESTAMP()
+    </select>
+    <select id="countPayingUsers" resultType="long">
+        SELECT COUNT(DISTINCT userId) FROM (
+        SELECT user_id AS userId FROM `basenest-service`.t_user_member_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+        UNION
+        SELECT user_id AS userId FROM `basenest-service`.t_user_integral_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+        ) t
+    </select>
+    <select id="selectUserValueDistribution" resultType="java.util.HashMap">
+        SELECT
+        CASE
+        WHEN totalAmount = 0 THEN '0'
+        WHEN totalAmount &lt; 10 THEN '0-10'
+        WHEN totalAmount &lt; 50 THEN '10-50'
+        WHEN totalAmount &lt; 100 THEN '50-100'
+        WHEN totalAmount &lt; 500 THEN '100-500'
+        ELSE '500+'
+        END AS rangeLabel,
+        COUNT(*) AS userCount
+        FROM (
+        SELECT t.userId, IFNULL(SUM(t.amount), 0) AS totalAmount
+        FROM (
+        SELECT user_id AS userId, amount FROM `basenest-service`.t_user_member_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+        UNION ALL
+        SELECT user_id AS userId, amount FROM `basenest-service`.t_user_integral_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+        ) t
+        GROUP BY t.userId
+        ) u
+        GROUP BY rangeLabel
+        ORDER BY
+        CASE rangeLabel
+        WHEN '0' THEN 0 WHEN '0-10' THEN 1 WHEN '10-50' THEN 2
+        WHEN '50-100' THEN 3 WHEN '100-500' THEN 4 ELSE 5
+        END
+    </select>
+    <select id="selectTopUsers" resultType="java.util.HashMap">
+        SELECT
+        t.userId AS userId,
+        u.username,
+        u.nickname,
+        IFNULL(SUM(t.amount), 0) AS totalAmount,
+        COUNT(*) AS rechargeCount,
+        (SELECT IFNULL(SUM(integral), 0) FROM `basenest-service`.t_user_llm_integral i WHERE i.user_id = t.userId AND
+        i.is_deleted = 0) AS currentIntegral,
+        (SELECT IFNULL(SUM(total_consume), 0) FROM `basenest-service`.t_user_llm_integral i WHERE i.user_id = t.userId
+        AND i.is_deleted = 0) AS totalConsume
+        FROM (
+        SELECT user_id AS userId, amount FROM `basenest-service`.t_user_member_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+        UNION ALL
+        SELECT user_id AS userId, amount FROM `basenest-service`.t_user_integral_recharge_record
+        WHERE is_deleted = 0 AND status = 1
+        <if test="startDate != null and startDate != ''">
+            AND DATE(create_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(create_time) &lt;= #{endDate}
+        </if>
+        ) t
+        LEFT JOIN `basenest-service`.t_user_info u ON t.userId = u.id
+        GROUP BY t.userId, u.username, u.nickname
+        ORDER BY totalAmount DESC
+        LIMIT #{limit}
+    </select>
+    <select id="selectUserActivity" resultType="java.util.HashMap">
+        SELECT
+        DATE(call_time) AS date,
+        COUNT(DISTINCT user_id) AS activeUsers,
+        COUNT(*) AS calls
+        FROM `basenest-service`.t_service_model_call_record
+        WHERE is_deleted = 0
+        <if test="startDate != null and startDate != ''">
+            AND DATE(call_time) &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND DATE(call_time) &lt;= #{endDate}
+        </if>
+        GROUP BY DATE(call_time)
+        ORDER BY date
+    </select>
+    <select id="selectRetentionStats" resultType="java.util.HashMap">
+        SELECT (SELECT COUNT(*) FROM `basenest-service`.t_user_info WHERE is_deleted = 0) AS totalUsers,
+               (SELECT COUNT(*)
+                FROM `basenest-service`.t_user_info
+                WHERE is_deleted = 0
+                  AND last_login_time >= DATE_SUB(NOW(), INTERVAL 1 DAY))                 AS d1,
+               (SELECT COUNT(*)
+                FROM `basenest-service`.t_user_info
+                WHERE is_deleted = 0
+                  AND last_login_time >= DATE_SUB(NOW(), INTERVAL 7 DAY))                 AS d7,
+               (SELECT COUNT(*)
+                FROM `basenest-service`.t_user_info
+                WHERE is_deleted = 0
+                  AND last_login_time >= DATE_SUB(NOW(), INTERVAL 30 DAY))                AS d30,
+               (SELECT COUNT(*)
+                FROM `basenest-service`.t_user_member
+                WHERE is_deleted = 0
+                  AND expire_at > UNIX_TIMESTAMP())                                       AS activeMembers,
+               (SELECT COUNT(*)
+                FROM `basenest-service`.t_user_llm_integral
+                WHERE is_deleted = 0
+                  AND integral > 0)                                                       AS usersWithIntegral
+    </select>
+</mapper>
