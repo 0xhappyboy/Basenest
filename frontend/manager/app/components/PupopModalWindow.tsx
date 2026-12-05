@@ -1,6 +1,16 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { X, Download, Upload, FileSpreadsheet } from "lucide-react";
+import { useI18n } from "../providers/I18nProvider";
+import {
+  TextInput,
+  NumberInput,
+  PasswordInput,
+  DateTimeInput,
+  TextareaInput,
+  SelectDropdown,
+  FormField,
+} from "./FormComponents";
 export interface FieldDef {
   key: string;
   label: string;
@@ -47,6 +57,8 @@ export default function PupopModalWindow({
   children,
   headerContent,
 }: PupopModalWindowProps) {
+  const { locale } = useI18n();
+  const isCn = locale === "cn";
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -190,57 +202,87 @@ export default function PupopModalWindow({
     if (f.hidden) return null;
     const val = values[f.key];
     const err = errors[f.key];
-    const baseCls = `w-full px-3 py-2 text-sm bg-muted/50 border rounded-lg focus:outline-none focus:ring-1 focus:ring-foreground/20 transition-colors ${
-      err ? "border-red-500" : "border-border"
-    }`;
-    return (
-      <div key={f.key}>
-        <label className="block text-xs font-medium text-muted-foreground mb-1">
-          {f.label}
-          {f.required && <span className="text-red-500 ml-0.5">*</span>}
-        </label>
-        {f.type === "select" ? (
-          <select
+    const fieldContent = (() => {
+      if (f.type === "select") {
+        return (
+          <SelectDropdown
             value={String(val ?? "")}
-            onChange={(e) => handleChange(f.key, e.target.value)}
+            onChange={(value) => handleChange(f.key, value)}
+            options={f.options || []}
+            placeholder="--"
+            placeholderEn="--"
             disabled={f.disabled}
-            className={baseCls}
-          >
-            <option value="">--</option>
-            {f.options?.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        ) : f.type === "textarea" ? (
-          <textarea
+            width="w-full"
+          />
+        );
+      }
+      if (f.type === "textarea") {
+        return (
+          <TextareaInput
             value={String(val ?? "")}
-            onChange={(e) => handleChange(f.key, e.target.value)}
-            placeholder={f.placeholder || ""}
+            onChange={(value) => handleChange(f.key, value)}
+            placeholder={f.placeholder}
+            placeholderEn={f.placeholderEn}
             rows={3}
-            className={baseCls}
+            width="w-full"
           />
-        ) : (
-          <input
-            type={
-              f.type === "password"
-                ? "password"
-                : f.type === "number"
-                  ? "number"
-                  : f.type === "datetime"
-                    ? "datetime-local"
-                    : "text"
-            }
+        );
+      }
+      if (f.type === "number") {
+        return (
+          <NumberInput
             value={String(val ?? "")}
-            onChange={(e) => handleChange(f.key, e.target.value)}
-            placeholder={f.placeholder || ""}
+            onChange={(value) => handleChange(f.key, value)}
+            placeholder={f.placeholder}
+            placeholderEn={f.placeholderEn}
             disabled={f.disabled}
-            className={baseCls}
+            width="w-full"
           />
-        )}
-        {err && <p className="text-xs text-red-500 mt-1">{err}</p>}
-      </div>
+        );
+      }
+      if (f.type === "password") {
+        return (
+          <PasswordInput
+            value={String(val ?? "")}
+            onChange={(value) => handleChange(f.key, value)}
+            placeholder={f.placeholder}
+            placeholderEn={f.placeholderEn}
+            disabled={f.disabled}
+            width="w-full"
+          />
+        );
+      }
+      if (f.type === "datetime") {
+        return (
+          <DateTimeInput
+            value={String(val ?? "")}
+            onChange={(value) => handleChange(f.key, value)}
+            disabled={f.disabled}
+            width="w-full"
+          />
+        );
+      }
+      return (
+        <TextInput
+          value={String(val ?? "")}
+          onChange={(value) => handleChange(f.key, value)}
+          placeholder={f.placeholder}
+          placeholderEn={f.placeholderEn}
+          disabled={f.disabled}
+          width="w-full"
+        />
+      );
+    })();
+    return (
+      <FormField
+        key={f.key}
+        label={f.label}
+        labelEn={f.labelEn}
+        required={f.required}
+        error={err}
+      >
+        {fieldContent}
+      </FormField>
     );
   };
   return (

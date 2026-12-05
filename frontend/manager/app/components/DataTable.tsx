@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { useI18n } from "../providers/I18nProvider";
+import { TextInput, SelectDropdown, SelectOption } from "./FormComponents";
 type SortDirection = "asc" | "desc" | null;
 interface SortConfig {
   key: string;
@@ -28,7 +29,7 @@ interface SearchField {
   placeholder: string;
   placeholderEn?: string;
   type?: "text" | "select";
-  options?: { value: string; label: string; labelEn?: string }[];
+  options?: SelectOption[];
   width?: string;
 }
 interface Column<T> {
@@ -73,105 +74,6 @@ interface DataTableProps<T> {
   createLabel?: string;
   createLabelEn?: string;
   rowKey?: (item: T) => number | string;
-}
-// Custom Dropdown Component
-interface CustomDropdownProps {
-  value: string;
-  onChange: (value: string) => void;
-  options: { value: string; label: string; labelEn?: string }[];
-  placeholder: string;
-  placeholderEn?: string;
-  width?: string;
-}
-function CustomDropdown({
-  value,
-  onChange,
-  options,
-  placeholder,
-  placeholderEn,
-  width = "w-32",
-}: CustomDropdownProps) {
-  const { locale } = useI18n();
-  const isCn = locale === "cn";
-  const [isOpen, setIsOpen] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(e.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-  useEffect(() => {
-    if (isOpen) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setIsVisible(true);
-    } else {
-      const timer = setTimeout(() => setIsVisible(false), 200);
-      return () => clearTimeout(timer);
-    }
-  }, [isOpen]);
-  const selectedOption = options.find((o) => o.value === value);
-  const displayPlaceholder = isCn ? placeholder : placeholderEn || placeholder;
-  return (
-    <div className={`relative ${width}`} ref={dropdownRef}>
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between px-2.5 py-1.5 text-xs bg-muted/50 border border-border rounded-md hover:bg-muted transition-colors focus:outline-none focus:ring-1 focus:ring-foreground/20"
-      >
-        <span
-          className={`truncate ${selectedOption ? "text-foreground" : "text-muted-foreground"}`}
-        >
-          {selectedOption
-            ? isCn
-              ? selectedOption.label
-              : selectedOption.labelEn || selectedOption.label
-            : displayPlaceholder}
-        </span>
-        <ChevronDown
-          className={`w-3.5 h-3.5 text-muted-foreground transition-transform flex-shrink-0 ml-1 ${isOpen ? "rotate-180" : ""}`}
-        />
-      </button>
-      {isOpen && (
-        <div
-          className={`absolute z-50 mt-1 w-full bg-background border border-border rounded-md shadow-lg overflow-hidden transition-all duration-200 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-1"}`}
-        >
-          <div className="max-h-40 overflow-y-auto custom-scrollbar">
-            <button
-              type="button"
-              onClick={() => {
-                onChange("");
-                setIsOpen(false);
-              }}
-              className={`w-full px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-muted ${!value ? "bg-muted text-foreground" : "text-muted-foreground"}`}
-            >
-              {displayPlaceholder}
-            </button>
-            {options.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => {
-                  onChange(option.value);
-                  setIsOpen(false);
-                }}
-                className={`w-full px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-muted ${value === option.value ? "bg-muted text-foreground" : "text-muted-foreground"}`}
-              >
-                {isCn ? option.label : option.labelEn || option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  );
 }
 export default function DataTable<T>({
   columns,
@@ -407,7 +309,7 @@ export default function DataTable<T>({
               {searchFields.map((field) => (
                 <div key={field.key}>
                   {field.type === "select" ? (
-                    <CustomDropdown
+                    <SelectDropdown
                       value={searchValues[field.key] || ""}
                       onChange={(value) => onSearchChange?.(field.key, value)}
                       options={field.options || []}
@@ -416,19 +318,13 @@ export default function DataTable<T>({
                       width={field.width || "w-32"}
                     />
                   ) : (
-                    <input
-                      type="text"
+                    <TextInput
                       value={searchValues[field.key] || ""}
-                      onChange={(e) =>
-                        onSearchChange?.(field.key, e.target.value)
-                      }
+                      onChange={(value) => onSearchChange?.(field.key, value)}
                       onKeyDown={(e) => e.key === "Enter" && onSearch?.()}
-                      placeholder={
-                        isCn
-                          ? field.placeholder
-                          : field.placeholderEn || field.placeholder
-                      }
-                      className={`px-2.5 py-1.5 text-xs bg-muted/50 border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-foreground/20 ${field.width || "w-40"}`}
+                      placeholder={field.placeholder}
+                      placeholderEn={field.placeholderEn}
+                      width={field.width || "w-40"}
                     />
                   )}
                 </div>
@@ -689,19 +585,6 @@ export default function DataTable<T>({
           border-radius: 5px;
         }
         .table-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: var(--muted-foreground);
-        }
-        .custom-scrollbar::-webkit-scrollbar {
-          width: 5px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: var(--border);
-          border-radius: 5px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
           background: var(--muted-foreground);
         }
         .cell-content {
