@@ -5,27 +5,30 @@ let onTokenExpired: (() => void) | null = null;
 export function setTokenExpiredCallback(callback: () => void) {
     onTokenExpired = callback;
 }
+/* Parse JWT payload and check expiration client-side */
+function isTokenExpired(token: string): boolean {
+    try {
+        const parts = token.split(".");
+        if (parts.length !== 3) return true;
+        const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+        if (!payload.exp) return false;
+        // exp is in seconds, Date.now() is in milliseconds
+        return Date.now() >= payload.exp * 1000;
+    } catch {
+        return true;
+    }
+}
 /* Check if token is expired */
 async function checkTokenExpired(): Promise<boolean> {
     const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
     if (!token) return false;
-    try {
-        const response = await fetch(`${API_BASE_URL}${API_PATHS.systemUserLogin.validate(token)}`);
-        if (response.ok) {
-            const data = await response.json();
-            if (data.expired === true) {
-                // Token expired, clear storage and notify
-                localStorage.removeItem("auth_token");
-                localStorage.removeItem("auth_username");
-                if (onTokenExpired) {
-                    onTokenExpired();
-                }
-                return true;
-            }
+    if (isTokenExpired(token)) {
+        localStorage.removeItem("auth_token");
+        localStorage.removeItem("auth_username");
+        if (onTokenExpired) {
+            onTokenExpired();
         }
-    } catch (error) {
-        // Network error, don't logout
-        console.error("Failed to check token expiration:", error);
+        return true;
     }
     return false;
 }
@@ -58,6 +61,15 @@ async function request<T>(
         cache: "no-store",
     });
     if (!res.ok) {
+        /* 401: token invalid or expired, clear storage and notify */
+        if (res.status === 401) {
+            localStorage.removeItem("auth_token");
+            localStorage.removeItem("auth_username");
+            if (onTokenExpired) {
+                onTokenExpired();
+            }
+            throw new Error("Unauthorized: token invalid or expired");
+        }
         /* 404 returns null so callers can treat "not found" as empty. */
         if (res.status === 404) return null;
         const text = await res.text().catch(() => "");
