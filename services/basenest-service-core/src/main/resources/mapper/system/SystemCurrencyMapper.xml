@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.basenest.core.dao.mapper.system.SystemCurrencyMapper">
+
+    <resultMap id="BaseResultMap" type="com.basenest.core.dao.dos.system.SystemCurrencyDO">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="currency_code" property="currencyCode" jdbcType="VARCHAR"/>
+        <result column="currency_name" property="currencyName" jdbcType="VARCHAR"/>
+        <result column="currency_name_en" property="currencyNameEn" jdbcType="VARCHAR"/>
+        <result column="symbol" property="symbol" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="TINYINT"/>
+        <result column="is_deleted" property="isDeleted" jdbcType="TINYINT"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_sys_currency (currency_code, currency_name, currency_name_en, symbol, status, is_deleted)
+        VALUES (#{currencyCode}, #{currencyName}, #{currencyNameEn}, #{symbol}, #{status}, #{isDeleted})
+    </insert>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT * FROM t_sys_currency WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <select id="selectByCode" resultMap="BaseResultMap">
+        SELECT * FROM t_sys_currency WHERE currency_code = #{currencyCode} AND is_deleted = 0
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT * FROM t_sys_currency WHERE is_deleted = 0 ORDER BY id
+    </select>
+
+    <update id="update">
+        UPDATE t_sys_currency
+        SET currency_code = #{currencyCode},
+            currency_name = #{currencyName},
+            currency_name_en = #{currencyNameEn},
+            symbol = #{symbol},
+            status = #{status}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="delete">
+        UPDATE t_sys_currency SET is_deleted = 1 WHERE id = #{id}
+    </update>
+</mapper>

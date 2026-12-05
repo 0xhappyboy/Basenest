@@ -234,43 +234,102 @@ CREATE TABLE
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'Menu table';
 
 -- ============================================================
--- Currency exchange rate table
+-- Currency table (fiat currency)
 -- ============================================================
 CREATE TABLE
-    IF NOT EXISTS `t_sys_currency_exchange_rate` (
+    IF NOT EXISTS `t_sys_currency` (
         `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
         `currency_code` VARCHAR(8) NOT NULL COMMENT 'Currency code',
         `currency_name` VARCHAR(64) NOT NULL COMMENT 'Currency name',
         `currency_name_en` VARCHAR(64) DEFAULT NULL COMMENT 'Currency name (English)',
         `symbol` VARCHAR(8) DEFAULT NULL COMMENT 'Currency symbol',
-        `credit_per_unit` DECIMAL(16, 8) NOT NULL DEFAULT 1.00000000 COMMENT 'Credits per unit',
-        `effective_from` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Effective from',
-        `effective_to` DATETIME DEFAULT NULL COMMENT 'Effective to',
         `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status',
         `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT 'Soft delete',
         `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
         `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
         PRIMARY KEY (`id`),
-        UNIQUE KEY `uk_currency_active` (`currency_code`, `effective_from`),
-        KEY `idx_currency_code` (`currency_code`),
+        UNIQUE KEY `uk_currency_code` (`currency_code`),
         KEY `idx_status` (`status`),
         KEY `idx_is_deleted` (`is_deleted`)
-    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'Currency exchange rate';
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'Fiat currency table';
 
 INSERT INTO
-    `t_sys_currency_exchange_rate` (`id`, `currency_code`, `currency_name`, `currency_name_en`, `symbol`, `credit_per_unit`, `effective_from`, `effective_to`, `status`, `is_deleted`)
+    `t_sys_currency` (`id`, `currency_code`, `currency_name`, `currency_name_en`, `symbol`, `status`, `is_deleted`)
 VALUES
-    (1, 'USD', '美元', 'US Dollar', '$', 100.00000000, '2025-01-01 00:00:00', NULL, 1, 0),
-    (2, 'CNY', '人民币', 'Chinese Yuan', '¥', 14.00000000, '2025-01-01 00:00:00', NULL, 1, 0),
-    (3, 'EUR', '欧元', 'Euro', '€', 92.00000000, '2025-01-01 00:00:00', NULL, 1, 0),
-    (4, 'GBP', '英镑', 'British Pound', '£', 105.00000000, '2025-01-01 00:00:00', NULL, 1, 0),
-    (5, 'JPY', '日元', 'Japanese Yen', '¥', 0.65000000, '2025-01-01 00:00:00', NULL, 1, 0),
-    (6, 'KRW', '韩元', 'South Korean Won', '₩', 0.07200000, '2025-01-01 00:00:00', NULL, 1, 0),
-    (7, 'HKD', '港币', 'Hong Kong Dollar', 'HK$', 12.80000000, '2025-01-01 00:00:00', NULL, 1, 0),
-    (8, 'AUD', '澳元', 'Australian Dollar', 'A$', 65.00000000, '2025-01-01 00:00:00', NULL, 1, 0),
-    (9, 'CAD', '加元', 'Canadian Dollar', 'C$', 73.00000000, '2025-01-01 00:00:00', NULL, 1, 0),
-    (10, 'SGD', '新加坡元', 'Singapore Dollar', 'S$', 74.00000000, '2025-01-01 00:00:00', NULL, 1, 0) ON DUPLICATE KEY
-UPDATE `credit_per_unit` = VALUES(`credit_per_unit`);
+    (1, 'USD', '美元', 'US Dollar', '$', 1, 0),
+    (2, 'CNY', '人民币', 'Chinese Yuan', '¥', 1, 0),
+    (3, 'EUR', '欧元', 'Euro', '€', 1, 0),
+    (4, 'GBP', '英镑', 'British Pound', '£', 1, 0),
+    (5, 'JPY', '日元', 'Japanese Yen', '¥', 1, 0),
+    (6, 'KRW', '韩元', 'South Korean Won', '₩', 1, 0),
+    (7, 'HKD', '港币', 'Hong Kong Dollar', 'HK$', 1, 0),
+    (8, 'AUD', '澳元', 'Australian Dollar', 'A$', 1, 0),
+    (9, 'CAD', '加元', 'Canadian Dollar', 'C$', 1, 0),
+    (10, 'SGD', '新加坡元', 'Singapore Dollar', 'S$', 1, 0) ON DUPLICATE KEY
+UPDATE `currency_name` =
+VALUES
+    (`currency_name`);
+
+-- ============================================================
+-- Exchange rate table (fiat to credit)
+-- ============================================================
+CREATE TABLE
+    IF NOT EXISTS `t_sys_exchange_rate` (
+        `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
+        `currency_id` BIGINT UNSIGNED NOT NULL COMMENT 'Currency id (t_sys_currency.id)',
+        `credit_amount` DECIMAL(16, 8) NOT NULL DEFAULT 1.00000000 COMMENT 'Credit amount',
+        `fiat_amount` DECIMAL(16, 8) NOT NULL DEFAULT 1.00000000 COMMENT 'Fiat amount for 1 credit',
+        `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status',
+        `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT 'Soft delete',
+        `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
+        `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
+        PRIMARY KEY (`id`),
+        UNIQUE KEY `uk_currency_credit` (`currency_id`, `credit_amount`),
+        KEY `idx_currency_id` (`currency_id`),
+        KEY `idx_status` (`status`),
+        KEY `idx_is_deleted` (`is_deleted`),
+        CONSTRAINT `fk_exchange_rate_currency` FOREIGN KEY (`currency_id`) REFERENCES `t_sys_currency` (`id`)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'Exchange rate table (fiat to credit)';
+
+INSERT INTO
+    `t_sys_exchange_rate` (`id`, `currency_id`, `credit_amount`, `fiat_amount`, `status`, `is_deleted`)
+VALUES
+    (1, 1, 1.00000000, 0.01000000, 1, 0),
+    (2, 2, 1.00000000, 0.07000000, 1, 0),
+    (3, 3, 1.00000000, 0.01100000, 1, 0),
+    (4, 4, 1.00000000, 0.00950000, 1, 0),
+    (5, 5, 1.00000000, 1.50000000, 1, 0),
+    (6, 6, 1.00000000, 13.50000000, 1, 0),
+    (7, 7, 1.00000000, 0.07800000, 1, 0),
+    (8, 8, 1.00000000, 0.01500000, 1, 0),
+    (9, 9, 1.00000000, 0.01370000, 1, 0),
+    (10, 10, 1.00000000, 0.01350000, 1, 0) ON DUPLICATE KEY
+UPDATE `fiat_amount` =
+VALUES
+    (`fiat_amount`);
+
+-- ============================================================
+-- System billing table (credit billing per model unit)
+-- ============================================================
+CREATE TABLE
+    IF NOT EXISTS `t_sys_billing` (
+        `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
+        `vendor_id` BIGINT UNSIGNED NOT NULL COMMENT 'Vendor id (t_sys_ai_vendor.id)',
+        `model_id` BIGINT UNSIGNED NOT NULL COMMENT 'Model id (t_sys_ai_model.id)',
+        `billing_unit_id` BIGINT UNSIGNED NOT NULL COMMENT 'Billing unit id (t_sys_dict_model_billing_unit.id)',
+        `credit_amount` DECIMAL(16, 8) NOT NULL DEFAULT 0.00000000 COMMENT 'Credit amount per billing unit',
+        `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status',
+        `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT 'Soft delete',
+        `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
+        `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
+        PRIMARY KEY (`id`),
+        UNIQUE KEY `uk_vendor_model_unit` (`vendor_id`, `model_id`, `billing_unit_id`),
+        KEY `idx_vendor_id` (`vendor_id`),
+        KEY `idx_model_id` (`model_id`),
+        KEY `idx_billing_unit_id` (`billing_unit_id`),
+        KEY `idx_status` (`status`),
+        KEY `idx_is_deleted` (`is_deleted`)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'System billing table (credit billing per model unit)';
 
 -- ============================================================
 -- System operation log table
@@ -324,13 +383,50 @@ CREATE TABLE
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'Member type dictionary';
 
 -- ============================================================
+-- Model billing unit dictionary table
+-- ============================================================
+CREATE TABLE
+    IF NOT EXISTS `t_sys_dict_model_billing_unit` (
+        `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
+        `modality` VARCHAR(16) NOT NULL COMMENT 'Modality: chat / image / video / audio',
+        `code` VARCHAR(64) NOT NULL COMMENT 'Billing unit code',
+        `name` VARCHAR(64) NOT NULL COMMENT 'Billing unit name (Chinese)',
+        `name_en` VARCHAR(64) NOT NULL COMMENT 'Billing unit name (English)',
+        `sort_order` INT NOT NULL DEFAULT 0 COMMENT 'Display sort order',
+        `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status',
+        `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT 'Soft delete',
+        `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
+        `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
+        PRIMARY KEY (`id`),
+        UNIQUE KEY `uk_modality_code` (`modality`, `code`),
+        KEY `idx_modality` (`modality`),
+        KEY `idx_status` (`status`),
+        KEY `idx_is_deleted` (`is_deleted`),
+        KEY `idx_sort_order` (`sort_order`)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'Model billing unit dictionary';
+
+INSERT INTO
+    `t_sys_dict_model_billing_unit` (`id`, `modality`, `code`, `name`, `name_en`, `sort_order`, `status`, `is_deleted`)
+VALUES
+    (1, 'chat', 'k_token', '千token', 'K Tokens', 1, 1, 0),
+    (2, 'chat', 'token', 'token', 'Tokens', 2, 1, 0),
+    (3, 'image', 'image', '张', 'Images', 1, 1, 0),
+    (4, 'video', 'second', '秒', 'Seconds', 1, 1, 0),
+    (5, 'audio', 'second', '秒', 'Seconds', 1, 1, 0) ON DUPLICATE KEY
+UPDATE `name` =
+VALUES
+    (`name`);
+
+-- ============================================================
 -- Initialization data
 -- ============================================================
 INSERT INTO
     `t_sys_user` (`id`, `username`, `password`, `nickname`, `nickname_en`, `real_name`, `email`, `is_super`, `status`, `is_deleted`)
 VALUES
     (1, 'admin', '$2a$10$TotG3xHI4b9K3Ql0SZCcPuu47DPvDZjYj3q3WI35VnWEepo96AJZe', '管理员', 'Admin', 'Administrator', 'admin@basenest.local', 1, 1, 0) ON DUPLICATE KEY
-UPDATE `nickname` = VALUES(`nickname`);
+UPDATE `nickname` =
+VALUES
+    (`nickname`);
 
 -- System role initialization data
 INSERT INTO
@@ -339,13 +435,17 @@ VALUES
     (1, '超级管理员', 'Super Admin', 'SUPER_ADMIN', '拥有完全控制权的超级管理员', 'Super administrator with full control', 1, 1, 0),
     (2, '管理员', 'Admin', 'ADMIN', '日常运营管理员', 'Administrator for daily operations', 2, 1, 0),
     (3, '普通用户', 'User', 'USER', '只读访问的普通用户', 'Normal user with read-only access', 3, 1, 0) ON DUPLICATE KEY
-UPDATE `name` = VALUES(`name`);
+UPDATE `name` =
+VALUES
+    (`name`);
 
 INSERT INTO
     `t_sys_user_role` (`user_id`, `role_id`, `status`)
 VALUES
     (1, 1, 1) ON DUPLICATE KEY
-UPDATE `status` = VALUES(`status`);
+UPDATE `status` =
+VALUES
+    (`status`);
 
 -- Departments
 INSERT INTO
@@ -355,7 +455,9 @@ VALUES
     (2, 1, '技术部', 'Technology', 'TECH', 'Admin', '13800000001', 'tech@basenest.local', 1, 1, 0),
     (3, 1, '产品部', 'Product', 'PRODUCT', 'Admin', '13800000002', 'product@basenest.local', 2, 1, 0),
     (4, 1, '运营部', 'Operations', 'OPS', 'Admin', '13800000003', 'ops@basenest.local', 3, 1, 0) ON DUPLICATE KEY
-UPDATE `name` = VALUES(`name`);
+UPDATE `name` =
+VALUES
+    (`name`);
 
 -- Job titles
 INSERT INTO
@@ -366,7 +468,9 @@ VALUES
     (3, '产品经理', 'Product Manager', 'PM', 5, '产品负责人', 'Product Manager', 3, 1, 0),
     (4, '高级工程师', 'Senior Engineer', 'SR_ENG', 6, '高级技术工程师', 'Senior Engineer', 4, 1, 0),
     (5, '工程师', 'Engineer', 'ENG', 4, '技术工程师', 'Engineer', 5, 1, 0) ON DUPLICATE KEY
-UPDATE `name` = VALUES(`name`);
+UPDATE `name` =
+VALUES
+    (`name`);
 
 -- Member type dictionary initialization
 INSERT INTO
@@ -376,7 +480,12 @@ VALUES
     (2, 'monthly', '月卡', 'Monthly', 30, 9.99000000, 'USD', 2, 1, 0),
     (3, 'quarterly', '季卡', 'Quarterly', 90, 24.99000000, 'USD', 3, 1, 0),
     (4, 'yearly', '年卡', 'Yearly', 365, 99.99000000, 'USD', 4, 1, 0) ON DUPLICATE KEY
-UPDATE `name` = VALUES(`name`), `name_en` = VALUES(`name_en`);
+UPDATE `name` =
+VALUES
+    (`name`),
+    `name_en` =
+VALUES
+    (`name_en`);
 
 -- Permission codes: system type
 INSERT INTO
@@ -423,80 +532,86 @@ VALUES
     (39, 'system:vendor:model:create', '创建模型', 'Create Model', 'system', 'api', '创建模型', 'Create model', 2, 1, 0),
     (40, 'system:vendor:model:update', '更新模型', 'Update Model', 'system', 'api', '更新模型', 'Update model', 3, 1, 0),
     (41, 'system:vendor:model:delete', '删除模型', 'Delete Model', 'system', 'api', '删除模型', 'Delete model', 4, 1, 0),
-    (42, 'system:economy', '经济系统管理', 'Economy Management', 'system', 'menu', '经济系统管理', 'Economy management', 1, 1, 0),
-    (43, 'system:economy:billing', '计费管理', 'Billing', 'system', 'menu', '计费管理', 'Billing management', 1, 1, 0),
-    (44, 'system:economy:billing:list', '计费列表', 'Billing List', 'system', 'api', '查询计费', 'Query billing', 1, 1, 0),
-    (45, 'system:economy:billing:update', '更新计费', 'Update Billing', 'system', 'api', '更新计费', 'Update billing', 2, 1, 0),
-    (46, 'system:economy:currency', '货币管理', 'Currency', 'system', 'menu', '货币管理', 'Currency management', 2, 1, 0),
-    (47, 'system:economy:currency:list', '货币列表', 'Currency List', 'system', 'api', '查询货币', 'Query currencies', 1, 1, 0),
-    (48, 'system:economy:currency:create', '创建货币', 'Create Currency', 'system', 'api', '创建货币', 'Create currency', 2, 1, 0),
-    (49, 'system:economy:currency:update', '更新货币', 'Update Currency', 'system', 'api', '更新货币', 'Update currency', 3, 1, 0),
-    (50, 'system:economy:currency:delete', '删除货币', 'Delete Currency', 'system', 'api', '删除货币', 'Delete currency', 4, 1, 0),
-    (51, 'system:economy:exchange-rate', '汇率管理', 'Exchange Rate', 'system', 'menu', '汇率管理', 'Exchange rate management', 3, 1, 0),
-    (52, 'system:economy:exchange-rate:list', '汇率列表', 'Exchange Rate List', 'system', 'api', '查询汇率', 'Query exchange rates', 1, 1, 0),
-    (53, 'system:economy:exchange-rate:create', '创建汇率', 'Create Exchange Rate', 'system', 'api', '创建汇率', 'Create exchange rate', 2, 1, 0),
-    (54, 'system:economy:exchange-rate:update', '更新汇率', 'Update Exchange Rate', 'system', 'api', '更新汇率', 'Update exchange rate', 3, 1, 0),
-    (55, 'system:economy:exchange-rate:delete', '删除汇率', 'Delete Exchange Rate', 'system', 'api', '删除汇率', 'Delete exchange rate', 4, 1, 0),
-    (56, 'system:economy:model-billing', '模型计费', 'Model Billing', 'system', 'menu', '模型计费管理', 'Model billing management', 4, 1, 0),
-    (57, 'system:economy:model-billing:list', '模型计费列表', 'Model Billing List', 'system', 'api', '查询模型计费', 'Query model billing', 1, 1, 0),
-    (58, 'system:economy:model-billing:create', '创建模型计费', 'Create Model Billing', 'system', 'api', '创建模型计费', 'Create model billing', 2, 1, 0),
-    (59, 'system:economy:model-billing:update', '更新模型计费', 'Update Model Billing', 'system', 'api', '更新模型计费', 'Update model billing', 3, 1, 0),
-    (60, 'system:economy:model-billing:delete', '删除模型计费', 'Delete Model Billing', 'system', 'api', '删除模型计费', 'Delete model billing', 4, 1, 0),
-    (61, 'system:economy:credit-rate', '积分汇率', 'Credit Rate', 'system', 'menu', '积分汇率管理', 'Credit rate management', 5, 1, 0),
-    (62, 'system:economy:credit-rate:list', '积分汇率列表', 'Credit Rate List', 'system', 'api', '查询积分汇率', 'Query credit rates', 1, 1, 0),
-    (63, 'system:economy:credit-rate:create', '创建积分汇率', 'Create Credit Rate', 'system', 'api', '创建积分汇率', 'Create credit rate', 2, 1, 0),
-    (64, 'system:economy:credit-rate:update', '更新积分汇率', 'Update Credit Rate', 'system', 'api', '更新积分汇率', 'Update credit rate', 3, 1, 0),
-    (65, 'system:economy:credit-rate:delete', '删除积分汇率', 'Delete Credit Rate', 'system', 'api', '删除积分汇率', 'Delete credit rate', 4, 1, 0),
-    (66, 'system:operation-log', '操作日志', 'Operation Log', 'system', 'menu', '系统操作日志', 'System operation log', 7, 1, 0),
-    (67, 'system:operation-log:list', '操作日志列表', 'Operation Log List', 'system', 'api', '查询操作日志', 'Query operation logs', 1, 1, 0),
-    (68, 'system:operation-log:delete', '删除操作日志', 'Delete Operation Log', 'system', 'api', '删除操作日志', 'Delete operation log', 2, 1, 0),
-    (103, 'system:dict', '字典管理', 'Dictionary', 'system', 'menu', '字典管理', 'Dictionary management', 8, 1, 0),
-    (104, 'system:dict:member-type', '会员类型字典', 'Member Type Dict', 'system', 'menu', '会员类型字典管理', 'Member type dictionary', 1, 1, 0),
-    (105, 'system:dict:member-type:list', '会员类型列表', 'Member Type List', 'system', 'api', '查询会员类型', 'Query member types', 1, 1, 0),
-    (106, 'system:dict:member-type:create', '创建会员类型', 'Create Member Type', 'system', 'api', '创建会员类型', 'Create member type', 2, 1, 0),
-    (107, 'system:dict:member-type:update', '更新会员类型', 'Update Member Type', 'system', 'api', '更新会员类型', 'Update member type', 3, 1, 0),
-    (108, 'system:dict:member-type:delete', '删除会员类型', 'Delete Member Type', 'system', 'api', '删除会员类型', 'Delete member type', 4, 1, 0) ON DUPLICATE KEY
-UPDATE `name` = VALUES(`name`);
+    (42, 'system:vendor:model:billing', '模型计费', 'Model Billing', 'system', 'menu', '模型计费管理', 'Model billing management', 3, 1, 0),
+    (43, 'system:vendor:model:billing:list', '模型计费列表', 'Model Billing List', 'system', 'api', '查询模型计费', 'Query model billing', 1, 1, 0),
+    (44, 'system:vendor:model:billing:create', '创建模型计费', 'Create Model Billing', 'system', 'api', '创建模型计费', 'Create model billing', 2, 1, 0),
+    (45, 'system:vendor:model:billing:update', '更新模型计费', 'Update Model Billing', 'system', 'api', '更新模型计费', 'Update model billing', 3, 1, 0),
+    (46, 'system:vendor:model:billing:delete', '删除模型计费', 'Delete Model Billing', 'system', 'api', '删除模型计费', 'Delete model billing', 4, 1, 0),
+    (47, 'system:economy', '经济系统管理', 'Economy Management', 'system', 'menu', '经济系统管理', 'Economy management', 1, 1, 0),
+    (48, 'system:economy:billing', '计费管理', 'Billing', 'system', 'menu', '计费管理', 'Billing management', 1, 1, 0),
+    (49, 'system:economy:billing:list', '计费列表', 'Billing List', 'system', 'api', '查询计费', 'Query billing', 1, 1, 0),
+    (50, 'system:economy:billing:create', '创建计费', 'Create Billing', 'system', 'api', '创建计费', 'Create billing', 2, 1, 0),
+    (51, 'system:economy:billing:update', '更新计费', 'Update Billing', 'system', 'api', '更新计费', 'Update billing', 3, 1, 0),
+    (52, 'system:economy:billing:delete', '删除计费', 'Delete Billing', 'system', 'api', '删除计费', 'Delete billing', 4, 1, 0),
+    (53, 'system:economy:exchange-rate', '汇率管理', 'Exchange Rate', 'system', 'menu', '汇率管理', 'Exchange rate management', 2, 1, 0),
+    (54, 'system:economy:exchange-rate:list', '汇率列表', 'Exchange Rate List', 'system', 'api', '查询汇率', 'Query exchange rates', 1, 1, 0),
+    (55, 'system:economy:exchange-rate:create', '创建汇率', 'Create Exchange Rate', 'system', 'api', '创建汇率', 'Create exchange rate', 2, 1, 0),
+    (56, 'system:economy:exchange-rate:update', '更新汇率', 'Update Exchange Rate', 'system', 'api', '更新汇率', 'Update exchange rate', 3, 1, 0),
+    (57, 'system:economy:exchange-rate:delete', '删除汇率', 'Delete Exchange Rate', 'system', 'api', '删除汇率', 'Delete exchange rate', 4, 1, 0),
+    (58, 'system:economy:currency', '法币管理', 'Fiat Currency', 'system', 'menu', '法币管理', 'Fiat currency management', 3, 1, 0),
+    (59, 'system:economy:currency:list', '法币列表', 'Fiat Currency List', 'system', 'api', '查询法币', 'Query fiat currencies', 1, 1, 0),
+    (60, 'system:economy:currency:create', '创建法币', 'Create Fiat Currency', 'system', 'api', '创建法币', 'Create fiat currency', 2, 1, 0),
+    (61, 'system:economy:currency:update', '更新法币', 'Update Fiat Currency', 'system', 'api', '更新法币', 'Update fiat currency', 3, 1, 0),
+    (62, 'system:economy:currency:delete', '删除法币', 'Delete Fiat Currency', 'system', 'api', '删除法币', 'Delete fiat currency', 4, 1, 0),
+    (63, 'system:operation-log', '操作日志', 'Operation Log', 'system', 'menu', '系统操作日志', 'System operation log', 7, 1, 0),
+    (64, 'system:operation-log:list', '操作日志列表', 'Operation Log List', 'system', 'api', '查询操作日志', 'Query operation logs', 1, 1, 0),
+    (65, 'system:operation-log:delete', '删除操作日志', 'Delete Operation Log', 'system', 'api', '删除操作日志', 'Delete operation log', 2, 1, 0),
+    (66, 'system:dict', '字典管理', 'Dictionary', 'system', 'menu', '字典管理', 'Dictionary management', 8, 1, 0),
+    (67, 'system:dict:member-type', '会员类型字典', 'Member Type Dict', 'system', 'menu', '会员类型字典管理', 'Member type dictionary', 1, 1, 0),
+    (68, 'system:dict:member-type:list', '会员类型列表', 'Member Type List', 'system', 'api', '查询会员类型', 'Query member types', 1, 1, 0),
+    (69, 'system:dict:member-type:create', '创建会员类型', 'Create Member Type', 'system', 'api', '创建会员类型', 'Create member type', 2, 1, 0),
+    (70, 'system:dict:member-type:update', '更新会员类型', 'Update Member Type', 'system', 'api', '更新会员类型', 'Update member type', 3, 1, 0),
+    (71, 'system:dict:member-type:delete', '删除会员类型', 'Delete Member Type', 'system', 'api', '删除会员类型', 'Delete member type', 4, 1, 0),
+    (72, 'system:dict:model-billing-unit', '模型单位字典', 'Model Billing Unit Dict', 'system', 'menu', '模型单位字典管理', 'Model billing unit dictionary', 2, 1, 0),
+    (73, 'system:dict:model-billing-unit:list', '模型单位列表', 'Model Billing Unit List', 'system', 'api', '查询模型单位', 'Query model billing units', 1, 1, 0),
+    (74, 'system:dict:model-billing-unit:create', '创建模型单位', 'Create Model Billing Unit', 'system', 'api', '创建模型单位', 'Create model billing unit', 2, 1, 0),
+    (75, 'system:dict:model-billing-unit:update', '更新模型单位', 'Update Model Billing Unit', 'system', 'api', '更新模型单位', 'Update model billing unit', 3, 1, 0),
+    (76, 'system:dict:model-billing-unit:delete', '删除模型单位', 'Delete Model Billing Unit', 'system', 'api', '删除模型单位', 'Delete model billing unit', 4, 1, 0) ON DUPLICATE KEY
+UPDATE `name` =
+VALUES
+    (`name`);
 
 -- Permission codes: business type
 INSERT INTO
     `t_sys_permission_code` (`id`, `code`, `name`, `name_en`, `module`, `type`, `description`, `description_en`, `sort_order`, `status`, `is_deleted`)
 VALUES
-    (69, 'business', '业务系统管理', 'Service Management', 'business', 'menu', '业务系统管理', 'Service management', 4, 1, 0),
-    (70, 'business:user', '业务用户管理', 'Service User', 'business', 'menu', '业务用户管理', 'Service user management', 1, 1, 0),
-    (71, 'business:user:list', '业务用户列表', 'Service User List', 'business', 'api', '查询业务用户', 'Query service users', 1, 1, 0),
-    (72, 'business:user:create', '创建业务用户', 'Create Service User', 'business', 'api', '创建业务用户', 'Create service user', 2, 1, 0),
-    (73, 'business:user:update', '更新业务用户', 'Update Service User', 'business', 'api', '更新业务用户', 'Update service user', 3, 1, 0),
-    (74, 'business:user:delete', '删除业务用户', 'Delete Service User', 'business', 'api', '删除业务用户', 'Delete service user', 4, 1, 0),
-    (75, 'business:app', '应用管理', 'App Management', 'business', 'menu', '应用管理', 'App management', 2, 1, 0),
-    (76, 'business:app:list', '应用列表', 'App List', 'business', 'api', '查询应用', 'Query apps', 1, 1, 0),
-    (77, 'business:app:create', '创建应用', 'Create App', 'business', 'api', '创建应用', 'Create app', 2, 1, 0),
-    (78, 'business:app:update', '更新应用', 'Update App', 'business', 'api', '更新应用', 'Update app', 3, 1, 0),
-    (79, 'business:app:delete', '删除应用', 'Delete App', 'business', 'api', '删除应用', 'Delete app', 4, 1, 0),
-    (80, 'business:tenant', '租户管理', 'Tenant Management', 'business', 'menu', '租户管理', 'Tenant management', 3, 1, 0),
-    (81, 'business:tenant:list', '租户列表', 'Tenant List', 'business', 'api', '查询租户', 'Query tenants', 1, 1, 0),
-    (82, 'business:tenant:create', '创建租户', 'Create Tenant', 'business', 'api', '创建租户', 'Create tenant', 2, 1, 0),
-    (83, 'business:tenant:update', '更新租户', 'Update Tenant', 'business', 'api', '更新租户', 'Update tenant', 3, 1, 0),
-    (84, 'business:tenant:delete', '删除租户', 'Delete Tenant', 'business', 'api', '删除租户', 'Delete tenant', 4, 1, 0),
-    (85, 'business:usage', '用量统计', 'Usage Statistics', 'business', 'menu', '用量统计', 'Usage statistics', 4, 1, 0),
-    (86, 'business:usage:list', '用量列表', 'Usage List', 'business', 'api', '查询用量', 'Query usage', 1, 1, 0),
-    (87, 'business:integral', '积分管理', 'Integral Management', 'business', 'menu', '积分管理', 'Integral management', 5, 1, 0),
-    (88, 'business:integral:list', '积分列表', 'Integral List', 'business', 'api', '查询积分', 'Query integrals', 1, 1, 0),
-    (89, 'business:integral:update', '更新积分', 'Update Integral', 'business', 'api', '更新积分', 'Update integral', 2, 1, 0),
-    (90, 'business:member', '会员管理', 'Member Management', 'business', 'menu', '会员管理', 'Member management', 6, 1, 0),
-    (91, 'business:member:list', '会员列表', 'Member List', 'business', 'api', '查询会员', 'Query members', 1, 1, 0),
-    (92, 'business:member:update', '更新会员', 'Update Member', 'business', 'api', '更新会员', 'Update member', 2, 1, 0),
-    (93, 'business:recharge', '充值记录', 'Recharge Record', 'business', 'menu', '充值记录管理', 'Recharge record management', 7, 1, 0),
-    (94, 'business:recharge:member-recharge', '会员充值记录', 'Member Recharge', 'business', 'menu', '会员充值记录', 'Member recharge record', 1, 1, 0),
-    (95, 'business:recharge:member-recharge:list', '会员充值记录列表', 'Member Recharge List', 'business', 'api', '查询会员充值记录', 'Query member recharge records', 1, 1, 0),
-    (96, 'business:recharge:member-recharge:delete', '删除会员充值记录', 'Delete Member Recharge', 'business', 'api', '删除会员充值记录', 'Delete member recharge record', 2, 1, 0),
-    (97, 'business:recharge:integral-recharge', '积分充值记录', 'Integral Recharge', 'business', 'menu', '积分充值记录', 'Integral recharge record', 2, 1, 0),
-    (98, 'business:recharge:integral-recharge:list', '积分充值记录列表', 'Integral Recharge List', 'business', 'api', '查询积分充值记录', 'Query integral recharge records', 1, 1, 0),
-    (99, 'business:recharge:integral-recharge:delete', '删除积分充值记录', 'Delete Integral Recharge', 'business', 'api', '删除积分充值记录', 'Delete integral recharge record', 2, 1, 0),
-    (100, 'business:call-record', '调用记录', 'Call Record', 'business', 'menu', '模型调用记录', 'Model call record', 8, 1, 0),
-    (101, 'business:call-record:list', '调用记录列表', 'Call Record List', 'business', 'api', '查询调用记录', 'Query call records', 1, 1, 0),
-    (102, 'business:call-record:delete', '删除调用记录', 'Delete Call Record', 'business', 'api', '删除调用记录', 'Delete call record', 2, 1, 0) ON DUPLICATE KEY
-UPDATE `name` = VALUES(`name`);
+    (77, 'business', '业务系统管理', 'Service Management', 'business', 'menu', '业务系统管理', 'Service management', 4, 1, 0),
+    (78, 'business:user', '业务用户管理', 'Service User', 'business', 'menu', '业务用户管理', 'Service user management', 1, 1, 0),
+    (79, 'business:user:list', '业务用户列表', 'Service User List', 'business', 'api', '查询业务用户', 'Query service users', 1, 1, 0),
+    (80, 'business:user:create', '创建业务用户', 'Create Service User', 'business', 'api', '创建业务用户', 'Create service user', 2, 1, 0),
+    (81, 'business:user:update', '更新业务用户', 'Update Service User', 'business', 'api', '更新业务用户', 'Update service user', 3, 1, 0),
+    (82, 'business:user:delete', '删除业务用户', 'Delete Service User', 'business', 'api', '删除业务用户', 'Delete service user', 4, 1, 0),
+    (83, 'business:app', '应用管理', 'App Management', 'business', 'menu', '应用管理', 'App management', 2, 1, 0),
+    (84, 'business:app:list', '应用列表', 'App List', 'business', 'api', '查询应用', 'Query apps', 1, 1, 0),
+    (85, 'business:app:create', '创建应用', 'Create App', 'business', 'api', '创建应用', 'Create app', 2, 1, 0),
+    (86, 'business:app:update', '更新应用', 'Update App', 'business', 'api', '更新应用', 'Update app', 3, 1, 0),
+    (87, 'business:app:delete', '删除应用', 'Delete App', 'business', 'api', '删除应用', 'Delete app', 4, 1, 0),
+    (88, 'business:tenant', '租户管理', 'Tenant Management', 'business', 'menu', '租户管理', 'Tenant management', 3, 1, 0),
+    (89, 'business:tenant:list', '租户列表', 'Tenant List', 'business', 'api', '查询租户', 'Query tenants', 1, 1, 0),
+    (90, 'business:tenant:create', '创建租户', 'Create Tenant', 'business', 'api', '创建租户', 'Create tenant', 2, 1, 0),
+    (91, 'business:tenant:update', '更新租户', 'Update Tenant', 'business', 'api', '更新租户', 'Update tenant', 3, 1, 0),
+    (92, 'business:tenant:delete', '删除租户', 'Delete Tenant', 'business', 'api', '删除租户', 'Delete tenant', 4, 1, 0),
+    (93, 'business:usage', '用量统计', 'Usage Statistics', 'business', 'menu', '用量统计', 'Usage statistics', 4, 1, 0),
+    (94, 'business:usage:list', '用量列表', 'Usage List', 'business', 'api', '查询用量', 'Query usage', 1, 1, 0),
+    (95, 'business:integral', '积分管理', 'Integral Management', 'business', 'menu', '积分管理', 'Integral management', 5, 1, 0),
+    (96, 'business:integral:list', '积分列表', 'Integral List', 'business', 'api', '查询积分', 'Query integrals', 1, 1, 0),
+    (97, 'business:integral:update', '更新积分', 'Update Integral', 'business', 'api', '更新积分', 'Update integral', 2, 1, 0),
+    (98, 'business:member', '会员管理', 'Member Management', 'business', 'menu', '会员管理', 'Member management', 6, 1, 0),
+    (99, 'business:member:list', '会员列表', 'Member List', 'business', 'api', '查询会员', 'Query members', 1, 1, 0),
+    (100, 'business:member:update', '更新会员', 'Update Member', 'business', 'api', '更新会员', 'Update member', 2, 1, 0),
+    (101, 'business:recharge', '充值记录', 'Recharge Record', 'business', 'menu', '充值记录管理', 'Recharge record management', 7, 1, 0),
+    (102, 'business:recharge:member-recharge', '会员充值记录', 'Member Recharge', 'business', 'menu', '会员充值记录', 'Member recharge record', 1, 1, 0),
+    (103, 'business:recharge:member-recharge:list', '会员充值记录列表', 'Member Recharge List', 'business', 'api', '查询会员充值记录', 'Query member recharge records', 1, 1, 0),
+    (104, 'business:recharge:member-recharge:delete', '删除会员充值记录', 'Delete Member Recharge', 'business', 'api', '删除会员充值记录', 'Delete member recharge record', 2, 1, 0),
+    (105, 'business:recharge:integral-recharge', '积分充值记录', 'Integral Recharge', 'business', 'menu', '积分充值记录', 'Integral recharge record', 2, 1, 0),
+    (106, 'business:recharge:integral-recharge:list', '积分充值记录列表', 'Integral Recharge List', 'business', 'api', '查询积分充值记录', 'Query integral recharge records', 1, 1, 0),
+    (107, 'business:recharge:integral-recharge:delete', '删除积分充值记录', 'Delete Integral Recharge', 'business', 'api', '删除积分充值记录', 'Delete integral recharge record', 2, 1, 0),
+    (108, 'business:call-record', '调用记录', 'Call Record', 'business', 'menu', '模型调用记录', 'Model call record', 8, 1, 0),
+    (109, 'business:call-record:list', '调用记录列表', 'Call Record List', 'business', 'api', '查询调用记录', 'Query call records', 1, 1, 0),
+    (110, 'business:call-record:delete', '删除调用记录', 'Delete Call Record', 'business', 'api', '删除调用记录', 'Delete call record', 2, 1, 0) ON DUPLICATE KEY
+UPDATE `name` =
+VALUES
+    (`name`);
 
 -- Role-permission bindings
 INSERT INTO
@@ -543,30 +658,27 @@ VALUES
     (1, 'system:vendor:model:create', 1),
     (1, 'system:vendor:model:update', 1),
     (1, 'system:vendor:model:delete', 1),
+    (1, 'system:vendor:model:billing', 1),
+    (1, 'system:vendor:model:billing:list', 1),
+    (1, 'system:vendor:model:billing:create', 1),
+    (1, 'system:vendor:model:billing:update', 1),
+    (1, 'system:vendor:model:billing:delete', 1),
     (1, 'system:economy', 1),
     (1, 'system:economy:billing', 1),
     (1, 'system:economy:billing:list', 1),
+    (1, 'system:economy:billing:create', 1),
     (1, 'system:economy:billing:update', 1),
-    (1, 'system:economy:currency', 1),
-    (1, 'system:economy:currency:list', 1),
-    (1, 'system:economy:currency:create', 1),
-    (1, 'system:economy:currency:update', 1),
-    (1, 'system:economy:currency:delete', 1),
+    (1, 'system:economy:billing:delete', 1),
     (1, 'system:economy:exchange-rate', 1),
     (1, 'system:economy:exchange-rate:list', 1),
     (1, 'system:economy:exchange-rate:create', 1),
     (1, 'system:economy:exchange-rate:update', 1),
     (1, 'system:economy:exchange-rate:delete', 1),
-    (1, 'system:economy:model-billing', 1),
-    (1, 'system:economy:model-billing:list', 1),
-    (1, 'system:economy:model-billing:create', 1),
-    (1, 'system:economy:model-billing:update', 1),
-    (1, 'system:economy:model-billing:delete', 1),
-    (1, 'system:economy:credit-rate', 1),
-    (1, 'system:economy:credit-rate:list', 1),
-    (1, 'system:economy:credit-rate:create', 1),
-    (1, 'system:economy:credit-rate:update', 1),
-    (1, 'system:economy:credit-rate:delete', 1),
+    (1, 'system:economy:currency', 1),
+    (1, 'system:economy:currency:list', 1),
+    (1, 'system:economy:currency:create', 1),
+    (1, 'system:economy:currency:update', 1),
+    (1, 'system:economy:currency:delete', 1),
     (1, 'system:operation-log', 1),
     (1, 'system:operation-log:list', 1),
     (1, 'system:operation-log:delete', 1),
@@ -576,6 +688,11 @@ VALUES
     (1, 'system:dict:member-type:create', 1),
     (1, 'system:dict:member-type:update', 1),
     (1, 'system:dict:member-type:delete', 1),
+    (1, 'system:dict:model-billing-unit', 1),
+    (1, 'system:dict:model-billing-unit:list', 1),
+    (1, 'system:dict:model-billing-unit:create', 1),
+    (1, 'system:dict:model-billing-unit:update', 1),
+    (1, 'system:dict:model-billing-unit:delete', 1),
     (1, 'business', 1),
     (1, 'business:user', 1),
     (1, 'business:user:list', 1),
@@ -643,26 +760,23 @@ VALUES
     (2, 'system:vendor:model:list', 1),
     (2, 'system:vendor:model:create', 1),
     (2, 'system:vendor:model:update', 1),
+    (2, 'system:vendor:model:billing', 1),
+    (2, 'system:vendor:model:billing:list', 1),
+    (2, 'system:vendor:model:billing:create', 1),
+    (2, 'system:vendor:model:billing:update', 1),
     (2, 'system:economy', 1),
     (2, 'system:economy:billing', 1),
     (2, 'system:economy:billing:list', 1),
+    (2, 'system:economy:billing:create', 1),
     (2, 'system:economy:billing:update', 1),
-    (2, 'system:economy:currency', 1),
-    (2, 'system:economy:currency:list', 1),
-    (2, 'system:economy:currency:create', 1),
-    (2, 'system:economy:currency:update', 1),
     (2, 'system:economy:exchange-rate', 1),
     (2, 'system:economy:exchange-rate:list', 1),
     (2, 'system:economy:exchange-rate:create', 1),
     (2, 'system:economy:exchange-rate:update', 1),
-    (2, 'system:economy:model-billing', 1),
-    (2, 'system:economy:model-billing:list', 1),
-    (2, 'system:economy:model-billing:create', 1),
-    (2, 'system:economy:model-billing:update', 1),
-    (2, 'system:economy:credit-rate', 1),
-    (2, 'system:economy:credit-rate:list', 1),
-    (2, 'system:economy:credit-rate:create', 1),
-    (2, 'system:economy:credit-rate:update', 1),
+    (2, 'system:economy:currency', 1),
+    (2, 'system:economy:currency:list', 1),
+    (2, 'system:economy:currency:create', 1),
+    (2, 'system:economy:currency:update', 1),
     (2, 'system:operation-log', 1),
     (2, 'system:operation-log:list', 1),
     (2, 'system:dict', 1),
@@ -670,6 +784,10 @@ VALUES
     (2, 'system:dict:member-type:list', 1),
     (2, 'system:dict:member-type:create', 1),
     (2, 'system:dict:member-type:update', 1),
+    (2, 'system:dict:model-billing-unit', 1),
+    (2, 'system:dict:model-billing-unit:list', 1),
+    (2, 'system:dict:model-billing-unit:create', 1),
+    (2, 'system:dict:model-billing-unit:update', 1),
     (2, 'business', 1),
     (2, 'business:user', 1),
     (2, 'business:user:list', 1),
@@ -715,22 +833,22 @@ VALUES
     (3, 'system:vendor:list', 1),
     (3, 'system:vendor:model', 1),
     (3, 'system:vendor:model:list', 1),
+    (3, 'system:vendor:model:billing', 1),
+    (3, 'system:vendor:model:billing:list', 1),
     (3, 'system:economy', 1),
     (3, 'system:economy:billing', 1),
     (3, 'system:economy:billing:list', 1),
-    (3, 'system:economy:currency', 1),
-    (3, 'system:economy:currency:list', 1),
     (3, 'system:economy:exchange-rate', 1),
     (3, 'system:economy:exchange-rate:list', 1),
-    (3, 'system:economy:model-billing', 1),
-    (3, 'system:economy:model-billing:list', 1),
-    (3, 'system:economy:credit-rate', 1),
-    (3, 'system:economy:credit-rate:list', 1),
+    (3, 'system:economy:currency', 1),
+    (3, 'system:economy:currency:list', 1),
     (3, 'system:operation-log', 1),
     (3, 'system:operation-log:list', 1),
     (3, 'system:dict', 1),
     (3, 'system:dict:member-type', 1),
     (3, 'system:dict:member-type:list', 1),
+    (3, 'system:dict:model-billing-unit', 1),
+    (3, 'system:dict:model-billing-unit:list', 1),
     (3, 'business', 1),
     (3, 'business:user', 1),
     (3, 'business:user:list', 1),
@@ -751,7 +869,9 @@ VALUES
     (3, 'business:recharge:integral-recharge:list', 1),
     (3, 'business:call-record', 1),
     (3, 'business:call-record:list', 1) ON DUPLICATE KEY
-UPDATE `status` = VALUES(`status`);
+UPDATE `status` =
+VALUES
+    (`status`);
 
 -- Menus
 INSERT INTO
@@ -759,13 +879,12 @@ INSERT INTO
 VALUES
     (1, 0, 1, '经济系统管理', 'Economy Management', 'system:economy', 'DollarOutlined', 'system:economy', 1, 1, 1, 0),
     (2, 1, 2, '计费管理', 'Billing', 'system:economy:billing:list', 'CalculatorOutlined', 'system:economy:billing:list', 1, 1, 1, 0),
-    (3, 1, 2, '货币管理', 'Currency', 'system:economy:currency:list', 'MoneyOutlined', 'system:economy:currency:list', 2, 1, 1, 0),
-    (4, 1, 2, '汇率管理', 'Exchange Rate', 'system:economy:exchange-rate:list', 'SwapOutlined', 'system:economy:exchange-rate:list', 3, 1, 1, 0),
-    (5, 1, 2, '模型计费', 'Model Billing', 'system:economy:model-billing:list', 'FileTextOutlined', 'system:economy:model-billing:list', 4, 1, 1, 0),
-    (6, 1, 2, '积分汇率', 'Credit Rate', 'system:economy:credit-rate:list', 'PercentOutlined', 'system:economy:credit-rate:list', 5, 1, 1, 0),
+    (3, 1, 2, '汇率管理', 'Exchange Rate', 'system:economy:exchange-rate:list', 'SwapOutlined', 'system:economy:exchange-rate:list', 2, 1, 1, 0),
+    (4, 1, 2, '法币管理', 'Fiat Currency', 'system:economy:currency:list', 'MoneyOutlined', 'system:economy:currency:list', 3, 1, 1, 0),
     (7, 0, 1, '供应商', 'Vendor', 'system:vendor', 'ShopOutlined', 'system:vendor', 2, 1, 1, 0),
     (8, 7, 2, '供应商管理', 'Vendor Management', 'system:vendor:list', 'TeamOutlined', 'system:vendor:list', 1, 1, 1, 0),
     (9, 7, 2, '模型管理', 'Model Management', 'system:vendor:model:list', 'AppstoreOutlined', 'system:vendor:model:list', 2, 1, 1, 0),
+    (33, 7, 2, '模型计费', 'Model Billing', 'system:vendor:model:billing:list', 'FileTextOutlined', 'system:vendor:model:billing:list', 3, 1, 1, 0),
     (10, 0, 1, '系统管理', 'System', 'system', 'SettingOutlined', 'system', 3, 1, 1, 0),
     (11, 10, 2, '用户管理', 'User', 'system:user:list', 'UserOutlined', 'system:user:list', 1, 1, 1, 0),
     (12, 10, 2, '角色管理', 'Role', 'system:role:list', 'TeamOutlined', 'system:role:list', 2, 1, 1, 0),
@@ -776,6 +895,7 @@ VALUES
     (25, 10, 2, '操作日志', 'Operation Log', 'system:operation-log:list', 'FileTextOutlined', 'system:operation-log:list', 7, 1, 1, 0),
     (30, 10, 2, '字典管理', 'Dictionary', 'system:dict', 'FolderOpenOutlined', 'system:dict', 8, 1, 1, 0),
     (31, 30, 3, '会员类型字典', 'Member Type Dict', 'system:dict:member-type:list', 'CrownOutlined', 'system:dict:member-type:list', 1, 1, 1, 0),
+    (32, 30, 3, '模型单位字典', 'Model Billing Unit Dict', 'system:dict:model-billing-unit:list', 'CalculatorOutlined', 'system:dict:model-billing-unit:list', 2, 1, 1, 0),
     (17, 0, 1, '业务系统管理', 'Service Management', 'business', 'CloudOutlined', 'business', 4, 1, 1, 0),
     (18, 17, 2, '业务用户管理', 'Service User', 'business:user:list', 'UserOutlined', 'business:user:list', 1, 1, 1, 0),
     (19, 17, 2, '用量统计', 'Usage Statistics', 'business:usage:list', 'BarChartOutlined', 'business:usage:list', 2, 1, 1, 0),
@@ -787,4 +907,6 @@ VALUES
     (27, 26, 3, '会员充值记录', 'Member Recharge', 'business:recharge:member-recharge:list', 'CrownOutlined', 'business:recharge:member-recharge:list', 1, 1, 1, 0),
     (28, 26, 3, '积分充值记录', 'Integral Recharge', 'business:recharge:integral-recharge:list', 'DollarOutlined', 'business:recharge:integral-recharge:list', 2, 1, 1, 0),
     (29, 17, 2, '调用记录', 'Call Record', 'business:call-record:list', 'BarChartOutlined', 'business:call-record:list', 8, 1, 1, 0) ON DUPLICATE KEY
-UPDATE `name` = VALUES(`name`);
+UPDATE `name` =
+VALUES
+    (`name`);

@@ -1,48 +1,72 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useI18n } from "../providers/I18nProvider";
-import { get } from "../api/client";
+import { get, post, put, del } from "../api/client";
 import { API_PATHS } from "../api/paths";
 import DataTable from "../components/DataTable";
-import { Edit } from "lucide-react";
+import PupopModalWindow, { FieldDef } from "../components/PupopModalWindow";
+import { useConfirmDialog } from "../components/ConfirmDialog";
+import { useToast } from "../components/Toast";
+import { Edit, Trash2 } from "lucide-react";
 interface ExchangeRate {
+  id: number;
+  currencyId: number;
+  creditAmount: string;
+  fiatAmount: string;
+  status: number;
+}
+interface Currency {
   id: number;
   currencyCode: string;
   currencyName: string;
   currencyNameEn?: string;
   symbol?: string;
-  creditPerUnit: string;
-  effectiveFrom: string;
-  effectiveTo?: string;
-  status: number;
 }
 export default function SystemExchangeRatePanel() {
   const { locale } = useI18n();
   const isCn = locale === "cn";
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
+  const { success, error, toastContainer } = useToast();
   const [rates, setRates] = useState<ExchangeRate[]>([]);
   const [filteredRates, setFilteredRates] = useState<ExchangeRate[]>([]);
+  const [currencies, setCurrencies] = useState<Map<number, Currency>>(
+    new Map(),
+  );
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const [total, setTotal] = useState(0);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<"create" | "edit">("create");
+  const [editingItem, setEditingItem] = useState<ExchangeRate | null>(null);
   const [userPermissions, setUserPermissions] = useState<Set<string>>(
     new Set(),
   );
-  // Search values
   const [searchValues, setSearchValues] = useState<Record<string, string>>({
     keyword: "",
+    currency: "",
     status: "",
   });
   const loadData = async () => {
     try {
       setLoading(true);
-      const result = await get<ExchangeRate[]>(API_PATHS.aiCurrencyRate.list);
-      if (result) {
-        setRates(result);
-        setTotal(result.length);
+      const currenciesData = await get<Currency[]>(
+        API_PATHS.systemCurrency.list,
+      );
+      if (currenciesData) {
+        const currencyMap = new Map<number, Currency>();
+        currenciesData.forEach((c) => currencyMap.set(c.id, c));
+        setCurrencies(currencyMap);
       }
-    } catch (error) {
-      console.error("Failed to load rates:", error);
+      const ratesData = await get<ExchangeRate[]>(
+        API_PATHS.systemExchangeRate.list,
+      );
+      if (ratesData) {
+        setRates(ratesData);
+        setTotal(ratesData.length);
+      }
+    } catch (err) {
+      console.error("Failed to load exchange rates:", err);
     } finally {
       setLoading(false);
     }
@@ -54,16 +78,14 @@ export default function SystemExchangeRatePanel() {
       const verifyResult = await get<{ code: number; userId?: number }>(
         API_PATHS.auth.verify,
       );
-      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId) {
+      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId)
         return;
-      }
       const userId = verifyResult.userId;
       const userResult = await get<{ isSuper?: number }>(
         API_PATHS.systemUser.byId(userId),
       );
       if (!userResult) return;
-      const isSuper = userResult.isSuper === 1;
-      if (isSuper) {
+      if (userResult.isSuper === 1) {
         setUserPermissions(new Set(["*"]));
         return;
       }
@@ -76,9 +98,7 @@ export default function SystemExchangeRatePanel() {
         const rolePerms = await get<string[]>(
           API_PATHS.systemRole.permissions(role.id),
         );
-        if (rolePerms) {
-          rolePerms.forEach((p) => allPerms.add(p));
-        }
+        if (rolePerms) rolePerms.forEach((p) => allPerms.add(p));
       }
       setUserPermissions(allPerms);
     } catch (err) {
@@ -90,16 +110,22 @@ export default function SystemExchangeRatePanel() {
     loadData();
     loadUserPermissions();
   }, [page, pageSize]);
-  // Filter rates based on search criteria
   useEffect(() => {
     let filtered = [...rates];
     if (searchValues.keyword) {
       const keyword = searchValues.keyword.toLowerCase();
+      filtered = filtered.filter((r) => {
+        const currency = currencies.get(r.currencyId);
+        return (
+          currency?.currencyCode.toLowerCase().includes(keyword) ||
+          currency?.currencyName.toLowerCase().includes(keyword) ||
+          currency?.currencyNameEn?.toLowerCase().includes(keyword)
+        );
+      });
+    }
+    if (searchValues.currency) {
       filtered = filtered.filter(
-        (r) =>
-          r.currencyCode.toLowerCase().includes(keyword) ||
-          r.currencyName.toLowerCase().includes(keyword) ||
-          r.currencyNameEn?.toLowerCase().includes(keyword),
+        (r) => r.currencyId === Number(searchValues.currency),
       );
     }
     if (searchValues.status) {
@@ -110,85 +136,186 @@ export default function SystemExchangeRatePanel() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFilteredRates(filtered);
     setTotal(filtered.length);
-  }, [rates, searchValues]);
+  }, [rates, searchValues, currencies]);
   const hasPermission = (operation: string) => {
     if (userPermissions.has("*")) return true;
-    const basePerm = "system:economy:exchange-rate";
-    return userPermissions.has(`${basePerm}:${operation}`);
+    return userPermissions.has(`system:economy:exchange-rate:${operation}`);
   };
   const handleSearchChange = (key: string, value: string) => {
     setSearchValues((prev) => ({ ...prev, [key]: value }));
   };
-  const handleSearch = () => {
-    setPage(1);
-  };
+  const handleSearch = () => setPage(1);
   const handleReset = () => {
-    setSearchValues({
-      keyword: "",
-      status: "",
-    });
+    setSearchValues({ keyword: "", currency: "", status: "" });
     setPage(1);
   };
+  const handleCreate = () => {
+    setModalMode("create");
+    setEditingItem(null);
+    setModalOpen(true);
+  };
+  const handleEdit = (item: ExchangeRate) => {
+    setModalMode("edit");
+    setEditingItem(item);
+    setModalOpen(true);
+  };
+  const handleDelete = async (id: number) => {
+    const confirmed = await confirm({
+      title: isCn ? "删除汇率" : "Delete Rate",
+      titleEn: "Delete Rate",
+      message: isCn
+        ? "确定要删除该汇率吗？"
+        : "Are you sure you want to delete this exchange rate?",
+      messageEn: isCn ? "删除后无法恢复" : "This action cannot be undone",
+      type: "danger",
+      confirmText: isCn ? "删除" : "Delete",
+      cancelText: isCn ? "取消" : "Cancel",
+    });
+    if (!confirmed) return;
+    try {
+      await del(API_PATHS.systemExchangeRate.delete(id));
+      success(
+        isCn ? "删除成功" : "Deleted",
+        isCn ? "汇率已删除" : "Rate has been deleted",
+      );
+      loadData();
+    } catch (err) {
+      console.error("Failed to delete rate:", err);
+      error(
+        isCn ? "删除失败" : "Delete Failed",
+        isCn ? "无法删除汇率" : "Failed to delete rate",
+      );
+    }
+  };
+  const handleSubmit = async (
+    values: Record<string, unknown>,
+  ): Promise<boolean> => {
+    try {
+      if (modalMode === "create") {
+        await post(API_PATHS.systemExchangeRate.add, {
+          currencyId: Number(values.currencyId),
+          creditAmount: values.creditAmount,
+          fiatAmount: values.fiatAmount,
+          status: Number(values.status),
+          isDeleted: 0,
+        });
+        success(
+          isCn ? "创建成功" : "Created",
+          isCn ? "汇率已创建" : "Rate has been created",
+        );
+      } else if (editingItem) {
+        await put(API_PATHS.systemExchangeRate.update(editingItem.id), {
+          id: editingItem.id,
+          currencyId: Number(values.currencyId),
+          creditAmount: values.creditAmount,
+          fiatAmount: values.fiatAmount,
+          status: Number(values.status),
+          isDeleted: 0,
+        });
+        success(
+          isCn ? "更新成功" : "Updated",
+          isCn ? "汇率已更新" : "Rate has been updated",
+        );
+      }
+      loadData();
+      return true;
+    } catch (err) {
+      console.error("Failed to save rate:", err);
+      error(
+        isCn ? "保存失败" : "Save Failed",
+        isCn ? "无法保存汇率" : "Failed to save rate",
+      );
+      return false;
+    }
+  };
+  const getCurrencyName = (currencyId: number) => {
+    const currency = currencies.get(currencyId);
+    if (!currency) return "-";
+    return isCn
+      ? currency.currencyName
+      : currency.currencyNameEn || currency.currencyName;
+  };
+  const getCurrencySymbol = (currencyId: number) => {
+    const currency = currencies.get(currencyId);
+    return currency?.symbol || currency?.currencyCode || "-";
+  };
+  const currencyOptions = Array.from(currencies.values()).map((c) => ({
+    value: c.id,
+    label: `${c.currencyCode} (${isCn ? c.currencyName : c.currencyNameEn || c.currencyName})`,
+    labelEn: `${c.currencyCode} (${c.currencyNameEn || c.currencyName})`,
+  }));
+  const formFields: FieldDef[] = [
+    {
+      key: "currencyId",
+      label: isCn ? "法币" : "Currency",
+      labelEn: "Currency",
+      type: "select",
+      required: true,
+      options: currencyOptions,
+    },
+    {
+      key: "creditAmount",
+      label: isCn ? "积分数值" : "Credit Amount",
+      labelEn: "Credit Amount",
+      type: "number",
+      required: true,
+    },
+    {
+      key: "fiatAmount",
+      label: isCn ? "法币数值" : "Fiat Amount",
+      labelEn: "Fiat Amount",
+      type: "number",
+      required: true,
+    },
+    {
+      key: "status",
+      label: isCn ? "状态" : "Status",
+      labelEn: "Status",
+      type: "select",
+      required: true,
+      options: [
+        { value: 1, label: isCn ? "启用" : "Active", labelEn: "Active" },
+        { value: 0, label: isCn ? "禁用" : "Disabled", labelEn: "Disabled" },
+      ],
+    },
+  ];
   const columns = [
     { key: "id", title: "ID" },
     {
-      key: "currencyCode",
-      title: isCn ? "货币代码" : "Currency Code",
-      render: (item: ExchangeRate) => (
-        <code className="px-2 py-1 bg-muted rounded text-xs">
-          {item.currencyCode}
-        </code>
-      ),
-    },
-    {
-      key: "currencyName",
-      title: isCn ? "货币名称" : "Currency Name",
+      key: "currency",
+      title: isCn ? "法币" : "Currency",
       render: (item: ExchangeRate) => (
         <div className="flex items-center gap-2">
-          <span className="text-lg">{item.symbol}</span>
-          <span>
-            {isCn
-              ? item.currencyName
-              : item.currencyNameEn || item.currencyName}
-          </span>
+          <span className="text-lg">{getCurrencySymbol(item.currencyId)}</span>
+          <span>{getCurrencyName(item.currencyId)}</span>
         </div>
       ),
     },
     {
-      key: "creditPerUnit",
-      title: isCn ? "积分汇率" : "Credit Rate",
+      key: "creditAmount",
+      title: isCn ? "积分数值" : "Credit Amount",
       render: (item: ExchangeRate) => (
         <span className="font-medium">
-          {parseFloat(item.creditPerUnit).toFixed(2)}
+          {parseFloat(item.creditAmount).toFixed(2)}
         </span>
       ),
     },
     {
-      key: "effectiveFrom",
-      title: isCn ? "生效时间" : "Effective From",
-      render: (item: ExchangeRate) =>
-        new Date(item.effectiveFrom).toLocaleString(),
-    },
-    {
-      key: "effectiveTo",
-      title: isCn ? "失效时间" : "Effective To",
-      render: (item: ExchangeRate) =>
-        item.effectiveTo
-          ? new Date(item.effectiveTo).toLocaleString()
-          : isCn
-            ? "长期有效"
-            : "Active",
+      key: "fiatAmount",
+      title: isCn ? "法币数值" : "Fiat Amount",
+      render: (item: ExchangeRate) => (
+        <span className="font-medium">
+          {getCurrencySymbol(item.currencyId)}{" "}
+          {parseFloat(item.fiatAmount).toFixed(6)}
+        </span>
+      ),
     },
     {
       key: "status",
       title: isCn ? "状态" : "Status",
       render: (item: ExchangeRate) => (
         <span
-          className={`px-2 py-1 rounded-full text-xs ${
-            item.status === 1
-              ? "bg-green-500/10 text-green-500"
-              : "bg-red-500/10 text-red-500"
-          }`}
+          className={`px-2 py-1 rounded-full text-xs ${item.status === 1 ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}
         >
           {item.status === 1
             ? isCn
@@ -207,10 +334,20 @@ export default function SystemExchangeRatePanel() {
         <div className="flex items-center gap-2">
           {hasPermission("update") && (
             <button
+              onClick={() => handleEdit(item)}
               className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
               title={isCn ? "编辑" : "Edit"}
             >
               <Edit className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {hasPermission("delete") && (
+            <button
+              onClick={() => handleDelete(item.id)}
+              className="p-1.5 rounded-md border border-border hover:bg-muted hover:text-red-500 transition-colors"
+              title={isCn ? "删除" : "Delete"}
+            >
+              <Trash2 className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
@@ -220,10 +357,22 @@ export default function SystemExchangeRatePanel() {
   const searchFields = [
     {
       key: "keyword",
-      placeholder: isCn ? "搜索货币代码、名称" : "Search currency code, name",
+      placeholder: isCn ? "搜索法币代码、名称" : "Search currency code, name",
       placeholderEn: "Search currency code, name",
       type: "text" as const,
       width: "w-40",
+    },
+    {
+      key: "currency",
+      placeholder: isCn ? "法币" : "Currency",
+      placeholderEn: "Currency",
+      type: "select" as const,
+      options: currencyOptions.map((c) => ({
+        value: String(c.value),
+        label: c.label,
+        labelEn: c.labelEn,
+      })),
+      width: "w-32",
     },
     {
       key: "status",
@@ -259,10 +408,32 @@ export default function SystemExchangeRatePanel() {
         onSearch={handleSearch}
         onReset={handleReset}
         showCreate
+        onCreate={handleCreate}
         hasPermission={hasPermission}
         createLabel={isCn ? "新增汇率" : "Add Rate"}
         createLabelEn="Add Rate"
       />
+      <PupopModalWindow
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={
+          modalMode === "create"
+            ? isCn
+              ? "新增汇率"
+              : "Add Rate"
+            : isCn
+              ? "编辑汇率"
+              : "Edit Rate"
+        }
+        titleEn={modalMode === "create" ? "Add Rate" : "Edit Rate"}
+        fields={formFields}
+        initialValues={editingItem || undefined}
+        onSubmit={handleSubmit}
+        submitText={isCn ? "保存" : "Save"}
+        submitTextEn="Save"
+      />
+      {confirmDialog}
+      {toastContainer}
     </div>
   );
 }

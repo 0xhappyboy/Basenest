@@ -1,19 +1,19 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useI18n } from "../providers/I18nProvider";
-import { get } from "../api/client";
+import { get, post, put, del } from "../api/client";
 import { API_PATHS } from "../api/paths";
 import DataTable from "../components/DataTable";
-import { Edit } from "lucide-react";
+import PupopModalWindow, { FieldDef } from "../components/PupopModalWindow";
+import { useConfirmDialog } from "../components/ConfirmDialog";
+import { useToast } from "../components/Toast";
+import { Edit, Trash2 } from "lucide-react";
 interface ModelBilling {
   id: number;
   vendorId: number;
   modelId: number;
-  billingUnit: string;
-  unitPriceUsd: string;
-  currency: string;
-  effectiveFrom: string;
-  effectiveTo?: string;
+  currencyId: number;
+  fiatPrice: string;
   status: number;
 }
 interface AiModel {
@@ -27,25 +27,35 @@ interface AiVendor {
   nameCn: string;
   nameEn: string;
 }
+interface Currency {
+  id: number;
+  currencyCode: string;
+  currencyName: string;
+  currencyNameEn?: string;
+  symbol?: string;
+}
 export default function SystemModelBillingPanel() {
   const { locale } = useI18n();
   const isCn = locale === "cn";
+  const { confirm, dialog: confirmDialog } = useConfirmDialog();
+  const { success, error, toastContainer } = useToast();
   const [billings, setBillings] = useState<ModelBilling[]>([]);
   const [filteredBillings, setFilteredBillings] = useState<ModelBilling[]>([]);
   const [models, setModels] = useState<Map<number, AiModel>>(new Map());
   const [vendors, setVendors] = useState<Map<number, AiVendor>>(new Map());
+  const [currencies, setCurrencies] = useState<Map<number, Currency>>(new Map());
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const [total, setTotal] = useState(0);
-  const [userPermissions, setUserPermissions] = useState<Set<string>>(
-    new Set(),
-  );
-  // Search values
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalMode, setModalMode] = useState<"create" | "edit">("create");
+  const [editingItem, setEditingItem] = useState<ModelBilling | null>(null);
+  const [userPermissions, setUserPermissions] = useState<Set<string>>(new Set());
   const [searchValues, setSearchValues] = useState<Record<string, string>>({
     keyword: "",
     vendor: "",
-    billingUnit: "",
+    currency: "",
     status: "",
   });
   const loadData = async () => {
@@ -63,15 +73,19 @@ export default function SystemModelBillingPanel() {
         vendorsData.forEach((v) => vendorMap.set(v.id, v));
         setVendors(vendorMap);
       }
-      const billingsData = await get<ModelBilling[]>(
-        API_PATHS.aiModelBilling.list,
-      );
+      const currenciesData = await get<Currency[]>(API_PATHS.systemCurrency.list);
+      if (currenciesData) {
+        const currencyMap = new Map<number, Currency>();
+        currenciesData.forEach((c) => currencyMap.set(c.id, c));
+        setCurrencies(currencyMap);
+      }
+      const billingsData = await get<ModelBilling[]>(API_PATHS.aiModelBilling.list);
       if (billingsData) {
         setBillings(billingsData);
         setTotal(billingsData.length);
       }
-    } catch (error) {
-      console.error("Failed to load data:", error);
+    } catch (err) {
+      console.error("Failed to load data:", err);
     } finally {
       setLoading(false);
     }
@@ -80,34 +94,21 @@ export default function SystemModelBillingPanel() {
     try {
       const token = localStorage.getItem("auth_token");
       if (!token) return;
-      const verifyResult = await get<{ code: number; userId?: number }>(
-        API_PATHS.auth.verify,
-      );
-      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId) {
-        return;
-      }
+      const verifyResult = await get<{ code: number; userId?: number }>(API_PATHS.auth.verify);
+      if (!verifyResult || verifyResult.code !== 200 || !verifyResult.userId) return;
       const userId = verifyResult.userId;
-      const userResult = await get<{ isSuper?: number }>(
-        API_PATHS.systemUser.byId(userId),
-      );
+      const userResult = await get<{ isSuper?: number }>(API_PATHS.systemUser.byId(userId));
       if (!userResult) return;
-      const isSuper = userResult.isSuper === 1;
-      if (isSuper) {
+      if (userResult.isSuper === 1) {
         setUserPermissions(new Set(["*"]));
         return;
       }
-      const rolesResult = await get<{ id: number }[]>(
-        API_PATHS.systemUser.roleDetails(userId),
-      );
+      const rolesResult = await get<{ id: number }[]>(API_PATHS.systemUser.roleDetails(userId));
       if (!rolesResult) return;
       const allPerms = new Set<string>();
       for (const role of rolesResult) {
-        const rolePerms = await get<string[]>(
-          API_PATHS.systemRole.permissions(role.id),
-        );
-        if (rolePerms) {
-          rolePerms.forEach((p) => allPerms.add(p));
-        }
+        const rolePerms = await get<string[]>(API_PATHS.systemRole.permissions(role.id));
+        if (rolePerms) rolePerms.forEach((p) => allPerms.add(p));
       }
       setUserPermissions(allPerms);
     } catch (err) {
@@ -119,7 +120,6 @@ export default function SystemModelBillingPanel() {
     loadData();
     loadUserPermissions();
   }, [page, pageSize]);
-  // Filter billings based on search criteria
   useEffect(() => {
     let filtered = [...billings];
     if (searchValues.keyword) {
@@ -136,120 +136,190 @@ export default function SystemModelBillingPanel() {
       });
     }
     if (searchValues.vendor) {
-      filtered = filtered.filter(
-        (b) => b.vendorId === Number(searchValues.vendor),
-      );
+      filtered = filtered.filter((b) => b.vendorId === Number(searchValues.vendor));
     }
-    if (searchValues.billingUnit) {
-      filtered = filtered.filter(
-        (b) => b.billingUnit === searchValues.billingUnit,
-      );
+    if (searchValues.currency) {
+      filtered = filtered.filter((b) => b.currencyId === Number(searchValues.currency));
     }
     if (searchValues.status) {
-      filtered = filtered.filter(
-        (b) => b.status === Number(searchValues.status),
-      );
+      filtered = filtered.filter((b) => b.status === Number(searchValues.status));
     }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFilteredBillings(filtered);
     setTotal(filtered.length);
-  }, [billings, searchValues, models, vendors]);
+  }, [billings, searchValues, models, vendors, currencies]);
   const hasPermission = (operation: string) => {
     if (userPermissions.has("*")) return true;
-    const basePerm = "system:economy:model-billing";
-    return userPermissions.has(`${basePerm}:${operation}`);
+    return userPermissions.has(`system:vendor:model:billing:${operation}`);
   };
   const handleSearchChange = (key: string, value: string) => {
     setSearchValues((prev) => ({ ...prev, [key]: value }));
   };
-  const handleSearch = () => {
+  const handleSearch = () => setPage(1);
+  const handleReset = () => {
+    setSearchValues({ keyword: "", vendor: "", currency: "", status: "" });
     setPage(1);
   };
-  const handleReset = () => {
-    setSearchValues({
-      keyword: "",
-      vendor: "",
-      billingUnit: "",
-      status: "",
+  const handleCreate = () => {
+    setModalMode("create");
+    setEditingItem(null);
+    setModalOpen(true);
+  };
+  const handleEdit = (item: ModelBilling) => {
+    setModalMode("edit");
+    setEditingItem(item);
+    setModalOpen(true);
+  };
+  const handleDelete = async (id: number) => {
+    const confirmed = await confirm({
+      title: isCn ? "删除计费" : "Delete Billing",
+      titleEn: "Delete Billing",
+      message: isCn ? "确定要删除该模型计费吗？" : "Are you sure you want to delete this model billing?",
+      messageEn: isCn ? "删除后无法恢复" : "This action cannot be undone",
+      type: "danger",
+      confirmText: isCn ? "删除" : "Delete",
+      cancelText: isCn ? "取消" : "Cancel",
     });
-    setPage(1);
+    if (!confirmed) return;
+    try {
+      await del(API_PATHS.aiModelBilling.delete(id));
+      success(isCn ? "删除成功" : "Deleted", isCn ? "计费已删除" : "Billing has been deleted");
+      loadData();
+    } catch (err) {
+      console.error("Failed to delete billing:", err);
+      error(isCn ? "删除失败" : "Delete Failed", isCn ? "无法删除计费" : "Failed to delete billing");
+    }
+  };
+  const handleSubmit = async (values: Record<string, unknown>): Promise<boolean> => {
+    try {
+      if (modalMode === "create") {
+        await post(API_PATHS.aiModelBilling.add, {
+          vendorId: Number(values.vendorId),
+          modelId: Number(values.modelId),
+          currencyId: Number(values.currencyId),
+          fiatPrice: values.fiatPrice,
+          status: Number(values.status),
+          isDeleted: 0,
+        });
+        success(isCn ? "创建成功" : "Created", isCn ? "计费已创建" : "Billing has been created");
+      } else if (editingItem) {
+        await put(API_PATHS.aiModelBilling.update(editingItem.id), {
+          id: editingItem.id,
+          vendorId: Number(values.vendorId),
+          modelId: Number(values.modelId),
+          currencyId: Number(values.currencyId),
+          fiatPrice: values.fiatPrice,
+          status: Number(values.status),
+          isDeleted: 0,
+        });
+        success(isCn ? "更新成功" : "Updated", isCn ? "计费已更新" : "Billing has been updated");
+      }
+      loadData();
+      return true;
+    } catch (err) {
+      console.error("Failed to save billing:", err);
+      error(isCn ? "保存失败" : "Save Failed", isCn ? "无法保存计费" : "Failed to save billing");
+      return false;
+    }
   };
   const getModelName = (modelId: number) => {
     const model = models.get(modelId);
-    return model
-      ? isCn
-        ? model.modelName
-        : model.modelNameEn || model.modelName
-      : "-";
+    return model ? (isCn ? model.modelName : model.modelNameEn || model.modelName) : "-";
   };
   const getVendorName = (vendorId: number) => {
     const vendor = vendors.get(vendorId);
     return vendor ? (isCn ? vendor.nameCn : vendor.nameEn) : "-";
   };
-  const getUnitBadge = (unit: string) => {
-    const colors: Record<string, string> = {
-      k_token: "bg-blue-500/10 text-blue-500",
-      second: "bg-green-500/10 text-green-500",
-      image: "bg-purple-500/10 text-purple-500",
-    };
-    return colors[unit] || "bg-gray-500/10 text-gray-500";
+  const getCurrencySymbol = (currencyId: number) => {
+    const currency = currencies.get(currencyId);
+    return currency?.symbol || currency?.currencyCode || "-";
   };
+  const vendorOptions = Array.from(vendors.values()).map((v) => ({
+    value: v.id,
+    label: isCn ? v.nameCn : v.nameEn,
+    labelEn: v.nameEn,
+  }));
+  const modelOptions = Array.from(models.values()).map((m) => ({
+    value: m.id,
+    label: isCn ? m.modelName : m.modelNameEn || m.modelName,
+    labelEn: m.modelNameEn || m.modelName,
+  }));
+  const currencyOptions = Array.from(currencies.values()).map((c) => ({
+    value: c.id,
+    label: `${c.currencyCode} (${isCn ? c.currencyName : c.currencyNameEn || c.currencyName})`,
+    labelEn: `${c.currencyCode} (${c.currencyNameEn || c.currencyName})`,
+  }));
+  const formFields: FieldDef[] = [
+    {
+      key: "vendorId",
+      label: isCn ? "供应商" : "Vendor",
+      labelEn: "Vendor",
+      type: "select",
+      required: true,
+      options: vendorOptions,
+    },
+    {
+      key: "modelId",
+      label: isCn ? "模型" : "Model",
+      labelEn: "Model",
+      type: "select",
+      required: true,
+      options: modelOptions,
+    },
+    {
+      key: "currencyId",
+      label: isCn ? "法币" : "Currency",
+      labelEn: "Currency",
+      type: "select",
+      required: true,
+      options: currencyOptions,
+    },
+    {
+      key: "fiatPrice",
+      label: isCn ? "法币价格" : "Fiat Price",
+      labelEn: "Fiat Price",
+      type: "number",
+      required: true,
+    },
+    {
+      key: "status",
+      label: isCn ? "状态" : "Status",
+      labelEn: "Status",
+      type: "select",
+      required: true,
+      options: [
+        { value: 1, label: isCn ? "启用" : "Active", labelEn: "Active" },
+        { value: 0, label: isCn ? "禁用" : "Disabled", labelEn: "Disabled" },
+      ],
+    },
+  ];
   const columns = [
     { key: "id", title: "ID" },
-    {
-      key: "model",
-      title: isCn ? "模型" : "Model",
-      render: (item: ModelBilling) => getModelName(item.modelId),
-    },
     {
       key: "vendor",
       title: isCn ? "供应商" : "Vendor",
       render: (item: ModelBilling) => getVendorName(item.vendorId),
     },
     {
-      key: "billingUnit",
-      title: isCn ? "计费单位" : "Billing Unit",
-      render: (item: ModelBilling) => (
-        <span
-          className={`px-2 py-1 rounded-full text-xs ${getUnitBadge(item.billingUnit)}`}
-        >
-          {item.billingUnit}
-        </span>
-      ),
+      key: "model",
+      title: isCn ? "模型" : "Model",
+      render: (item: ModelBilling) => getModelName(item.modelId),
     },
     {
-      key: "unitPriceUsd",
-      title: isCn ? "单价 (USD)" : "Unit Price (USD)",
+      key: "fiatPrice",
+      title: isCn ? "法币价格" : "Fiat Price",
       render: (item: ModelBilling) => (
         <span className="font-medium">
-          ${parseFloat(item.unitPriceUsd).toFixed(6)}
+          {getCurrencySymbol(item.currencyId)} {parseFloat(item.fiatPrice).toFixed(6)}
         </span>
       ),
-    },
-    {
-      key: "effectiveFrom",
-      title: isCn ? "生效时间" : "Effective From",
-      render: (item: ModelBilling) =>
-        new Date(item.effectiveFrom).toLocaleString(),
     },
     {
       key: "status",
       title: isCn ? "状态" : "Status",
       render: (item: ModelBilling) => (
-        <span
-          className={`px-2 py-1 rounded-full text-xs ${
-            item.status === 1
-              ? "bg-green-500/10 text-green-500"
-              : "bg-red-500/10 text-red-500"
-          }`}
-        >
-          {item.status === 1
-            ? isCn
-              ? "启用"
-              : "Active"
-            : isCn
-              ? "禁用"
-              : "Disabled"}
+        <span className={`px-2 py-1 rounded-full text-xs ${item.status === 1 ? "bg-green-500/10 text-green-500" : "bg-red-500/10 text-red-500"}`}>
+          {item.status === 1 ? (isCn ? "启用" : "Active") : (isCn ? "禁用" : "Disabled")}
         </span>
       ),
     },
@@ -259,22 +329,19 @@ export default function SystemModelBillingPanel() {
       render: (item: ModelBilling) => (
         <div className="flex items-center gap-2">
           {hasPermission("update") && (
-            <button
-              className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors"
-              title={isCn ? "编辑" : "Edit"}
-            >
+            <button onClick={() => handleEdit(item)} className="p-1.5 rounded-md border border-border hover:bg-muted transition-colors" title={isCn ? "编辑" : "Edit"}>
               <Edit className="w-3.5 h-3.5" />
+            </button>
+          )}
+          {hasPermission("delete") && (
+            <button onClick={() => handleDelete(item.id)} className="p-1.5 rounded-md border border-border hover:bg-muted hover:text-red-500 transition-colors" title={isCn ? "删除" : "Delete"}>
+              <Trash2 className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
       ),
     },
   ];
-  const vendorOptions = Array.from(vendors.values()).map((v) => ({
-    value: String(v.id),
-    label: isCn ? v.nameCn : v.nameEn,
-    labelEn: v.nameEn,
-  }));
   const searchFields = [
     {
       key: "keyword",
@@ -288,20 +355,16 @@ export default function SystemModelBillingPanel() {
       placeholder: isCn ? "供应商" : "Vendor",
       placeholderEn: "Vendor",
       type: "select" as const,
-      options: vendorOptions,
+      options: vendorOptions.map((v) => ({ value: String(v.value), label: v.label, labelEn: v.labelEn })),
       width: "w-32",
     },
     {
-      key: "billingUnit",
-      placeholder: isCn ? "计费单位" : "Billing Unit",
-      placeholderEn: "Billing Unit",
+      key: "currency",
+      placeholder: isCn ? "法币" : "Currency",
+      placeholderEn: "Currency",
       type: "select" as const,
-      options: [
-        { value: "k_token", label: "k_token", labelEn: "k_token" },
-        { value: "second", label: "second", labelEn: "second" },
-        { value: "image", label: "image", labelEn: "image" },
-      ],
-      width: "w-28",
+      options: currencyOptions.map((c) => ({ value: String(c.value), label: c.label, labelEn: c.labelEn })),
+      width: "w-32",
     },
     {
       key: "status",
@@ -337,10 +400,24 @@ export default function SystemModelBillingPanel() {
         onSearch={handleSearch}
         onReset={handleReset}
         showCreate
+        onCreate={handleCreate}
         hasPermission={hasPermission}
         createLabel={isCn ? "新增计费" : "Add Billing"}
         createLabelEn="Add Billing"
       />
+      <PupopModalWindow
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={modalMode === "create" ? (isCn ? "新增计费" : "Add Billing") : (isCn ? "编辑计费" : "Edit Billing")}
+        titleEn={modalMode === "create" ? "Add Billing" : "Edit Billing"}
+        fields={formFields}
+        initialValues={editingItem || undefined}
+        onSubmit={handleSubmit}
+        submitText={isCn ? "保存" : "Save"}
+        submitTextEn="Save"
+      />
+      {confirmDialog}
+      {toastContainer}
     </div>
   );
 }

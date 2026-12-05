@@ -6,26 +6,21 @@ import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
-/**
- * @ClassName AiModelBillingMapper
- * @Description AI model billing mapper
- * @Author happyboy
- * @Date 2026/11/19
- * @Version 1.0
- */
 @Mapper
 public interface AiModelBillingMapper {
-    int insert(@Param("aiModelBillingDO") AiModelBillingDO aiModelBilling);
+    int insert(AiModelBillingDO billing);
 
     AiModelBillingDO selectById(@Param("id") Long id);
 
-    AiModelBillingDO selectActiveByModelId(@Param("modelId") Long modelId);
-
     List<AiModelBillingDO> selectAll();
+
+    List<AiModelBillingDO> selectByVendorId(@Param("vendorId") Long vendorId);
 
     List<AiModelBillingDO> selectByModelId(@Param("modelId") Long modelId);
 
-    int update(@Param("aiModelBillingDO") AiModelBillingDO aiModelBilling);
+    List<AiModelBillingDO> selectByVendorAndModel(@Param("vendorId") Long vendorId, @Param("modelId") Long modelId);
+
+    int update(AiModelBillingDO billing);
 
     int delete(@Param("id") Long id);
 }

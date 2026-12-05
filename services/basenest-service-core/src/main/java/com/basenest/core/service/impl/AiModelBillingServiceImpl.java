@@ -24,9 +24,11 @@ public class AiModelBillingServiceImpl implements IAiModelBillingService {
     private AiModelBillingMapper aiModelBillingMapper;
 
     @Override
-    public Long addBilling(AiModelBillingDO aiModelBilling) {
-        aiModelBillingMapper.insert(aiModelBilling);
-        return aiModelBilling.getId();
+    public Long addBilling(AiModelBillingDO billing) {
+        if (billing.getStatus() == null) billing.setStatus(1);
+        if (billing.getIsDeleted() == null) billing.setIsDeleted(0);
+        aiModelBillingMapper.insert(billing);
+        return billing.getId();
     }
 
     @Override
@@ -35,13 +37,13 @@ public class AiModelBillingServiceImpl implements IAiModelBillingService {
     }
 
     @Override
-    public AiModelBillingDO getActiveBillingByModelId(Long modelId) {
-        return aiModelBillingMapper.selectActiveByModelId(modelId);
+    public List<AiModelBillingDO> getAllBillings() {
+        return aiModelBillingMapper.selectAll();
     }
 
     @Override
-    public List<AiModelBillingDO> getAllBillings() {
-        return aiModelBillingMapper.selectAll();
+    public List<AiModelBillingDO> getBillingsByVendorId(Long vendorId) {
+        return aiModelBillingMapper.selectByVendorId(vendorId);
     }
 
     @Override
@@ -50,8 +52,13 @@ public class AiModelBillingServiceImpl implements IAiModelBillingService {
     }
 
     @Override
-    public boolean updateBilling(AiModelBillingDO aiModelBilling) {
-        return aiModelBillingMapper.update(aiModelBilling) > 0;
+    public List<AiModelBillingDO> getBillingsByVendorAndModel(Long vendorId, Long modelId) {
+        return aiModelBillingMapper.selectByVendorAndModel(vendorId, modelId);
+    }
+
+    @Override
+    public boolean updateBilling(AiModelBillingDO billing) {
+        return aiModelBillingMapper.update(billing) > 0;
     }
 
     @Override

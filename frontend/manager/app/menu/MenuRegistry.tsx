@@ -12,7 +12,6 @@ import SystemBillingPanel from "../pages/SystemBillingPanel";
 import SystemCurrencyPanel from "../pages/SystemCurrencyPanel";
 import SystemExchangeRatePanel from "../pages/SystemExchangeRatePanel";
 import SystemModelBillingPanel from "../pages/SystemModelBillingPanel";
-import SystemCreditRatePanel from "../pages/SystemCreditRatePanel";
 import ServiceUserPanel from "../pages/ServiceUserPanel";
 import ServiceAppPanel from "../pages/ServiceAppPanel";
 import ServiceTenantPanel from "../pages/ServiceTenantPanel";
@@ -24,6 +23,7 @@ import ServiceIntegralRechargeRecordPanel from "../pages/ServiceIntegralRecharge
 import ServiceMemberRechargeRecordPanel from "../pages/ServiceMemberRechargeRecordPanel";
 import ServiceModelCallRecordPanel from "../pages/ServiceModelCallRecordPanel";
 import SystemDictMemberTypePanel from "../pages/SystemDictMemberTypePanel";
+import SystemDictModelBillingUnitPanel from "../pages/SystemDictModelBillingUnitPanel";
 export const DEFAULT_MENU_ID = "welcome";
 export const MENU_COMPONENTS: Record<string, ComponentType> = {
   welcome: WelcomePanel,
@@ -35,13 +35,13 @@ export const MENU_COMPONENTS: Record<string, ComponentType> = {
   "system:job:list": SystemJobTitlePanel,
   "system:vendor:list": SystemVendorPanel,
   "system:vendor:model:list": SystemModelPanel,
+  "system:vendor:model:billing:list": SystemModelBillingPanel,
   "system:economy:billing:list": SystemBillingPanel,
   "system:economy:currency:list": SystemCurrencyPanel,
   "system:economy:exchange-rate:list": SystemExchangeRatePanel,
-  "system:economy:model-billing:list": SystemModelBillingPanel,
-  "system:economy:credit-rate:list": SystemCreditRatePanel,
   "system:operation-log:list": SystemOperationLogPanel,
   "system:dict:member-type:list": SystemDictMemberTypePanel,
+  "system:dict:model-billing-unit:list": SystemDictModelBillingUnitPanel,
   "business:user:list": ServiceUserPanel,
   "business:app:list": ServiceAppPanel,
   "business:tenant:list": ServiceTenantPanel,
@@ -49,6 +49,7 @@ export const MENU_COMPONENTS: Record<string, ComponentType> = {
   "business:integral:list": ServiceIntegralPanel,
   "business:member:list": ServiceMemberPanel,
   "business:recharge:member-recharge:list": ServiceMemberRechargeRecordPanel,
-  "business:recharge:integral-recharge:list": ServiceIntegralRechargeRecordPanel,
+  "business:recharge:integral-recharge:list":
+    ServiceIntegralRechargeRecordPanel,
   "business:call-record:list": ServiceModelCallRecordPanel,
 };

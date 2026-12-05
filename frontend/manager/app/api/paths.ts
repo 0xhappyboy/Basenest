@@ -84,6 +84,44 @@ export const API_PATHS = {
         update: (id: number | string) => `/system/dict/member-type/${id}`,
         delete: (id: number | string) => `/system/dict/member-type/${id}`,
     },
+    /* ----- System: dict model billing unit ----- */
+    systemDictModelBillingUnit: {
+        list: "/system/dict/model-billing-unit/list",
+        byId: (id: number | string) => `/system/dict/model-billing-unit/${id}`,
+        byModality: (modality: string) => `/system/dict/model-billing-unit/modality/${encodeURIComponent(modality)}`,
+        add: "/system/dict/model-billing-unit/add",
+        update: (id: number | string) => `/system/dict/model-billing-unit/${id}`,
+        delete: (id: number | string) => `/system/dict/model-billing-unit/${id}`,
+    },
+    /* ----- System: billing ----- */
+    systemBilling: {
+        list: "/system/billing/list",
+        byId: (id: number | string) => `/system/billing/${id}`,
+        byVendorId: (vendorId: number | string) => `/system/billing/vendor/${vendorId}`,
+        byModelId: (modelId: number | string) => `/system/billing/model/${modelId}`,
+        byVendorAndModel: (vendorId: number | string, modelId: number | string) => `/system/billing/vendor/${vendorId}/model/${modelId}`,
+        add: "/system/billing",
+        update: (id: number | string) => `/system/billing/${id}`,
+        delete: (id: number | string) => `/system/billing/${id}`,
+    },
+    /* ----- System: exchange rate ----- */
+    systemExchangeRate: {
+        list: "/system/exchange-rate/list",
+        byId: (id: number | string) => `/system/exchange-rate/${id}`,
+        byCurrencyId: (currencyId: number | string) => `/system/exchange-rate/currency/${currencyId}`,
+        add: "/system/exchange-rate",
+        update: (id: number | string) => `/system/exchange-rate/${id}`,
+        delete: (id: number | string) => `/system/exchange-rate/${id}`,
+    },
+    /* ----- System: currency ----- */
+    systemCurrency: {
+        list: "/system/currency/list",
+        byId: (id: number | string) => `/system/currency/${id}`,
+        byCode: (code: string) => `/system/currency/code/${encodeURIComponent(code)}`,
+        add: "/system/currency",
+        update: (id: number | string) => `/system/currency/${id}`,
+        delete: (id: number | string) => `/system/currency/${id}`,
+    },
     /* ----- AI: vendor ----- */
     aiVendor: {
         list: "/ai/vendor",
@@ -103,21 +141,12 @@ export const API_PATHS = {
     aiModelBilling: {
         list: "/ai/billing",
         byId: (id: number | string) => `/ai/billing/${id}`,
+        byVendorId: (vendorId: number | string) => `/ai/billing/vendor/${vendorId}`,
         byModelId: (modelId: number | string) => `/ai/billing/model/${modelId}`,
-        activeByModelId: (modelId: number | string) => `/ai/billing/active/${modelId}`,
-    },
-    /* ----- AI: model credit rate ----- */
-    aiModelCreditRate: {
-        list: "/ai/credit-rate",
-        byId: (id: number | string) => `/ai/credit-rate/${id}`,
-        byModelId: (modelId: number | string) => `/ai/credit-rate/model/${modelId}`,
-        activeByModelId: (modelId: number | string) => `/ai/credit-rate/active/${modelId}`,
-    },
-    /* ----- AI: currency exchange rate ----- */
-    aiCurrencyRate: {
-        list: "/ai/currency-rate",
-        byId: (id: number | string) => `/ai/currency-rate/${id}`,
-        byCode: (code: string) => `/ai/currency-rate/code/${encodeURIComponent(code)}`,
+        byVendorAndModel: (vendorId: number | string, modelId: number | string) => `/ai/billing/vendor/${vendorId}/model/${modelId}`,
+        add: "/ai/billing",
+        update: (id: number | string) => `/ai/billing/${id}`,
+        delete: (id: number | string) => `/ai/billing/${id}`,
     },
     /* ----- App: info ----- */
     appInfo: {

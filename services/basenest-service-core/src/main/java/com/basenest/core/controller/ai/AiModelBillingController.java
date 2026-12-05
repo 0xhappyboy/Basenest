@@ -11,7 +11,7 @@ import java.util.List;
 
 /**
  * @ClassName AiModelBillingController
- * @Description AI model billing controller
+ * @Description AI model billing controller (vendor model fiat price)
  * @Author happyboy
  * @Date 2026/11/19
  * @Version 1.0
@@ -26,8 +26,8 @@ public class AiModelBillingController {
 
     @SystemOperationLog(module = "model-billing", operation = "create")
     @PostMapping
-    public ResponseEntity<Long> create(@RequestBody AiModelBillingDO aiModelBilling) {
-        return ResponseEntity.ok(aiModelBillingService.addBilling(aiModelBilling));
+    public ResponseEntity<Long> create(@RequestBody AiModelBillingDO billing) {
+        return ResponseEntity.ok(aiModelBillingService.addBilling(billing));
     }
 
     @GetMapping("/{id}")
@@ -36,15 +36,14 @@ public class AiModelBillingController {
         return billing != null ? ResponseEntity.ok(billing) : ResponseEntity.notFound().build();
     }
 
-    @GetMapping("/active/{modelId}")
-    public ResponseEntity<AiModelBillingDO> getActiveByModelId(@PathVariable Long modelId) {
-        AiModelBillingDO billing = aiModelBillingService.getActiveBillingByModelId(modelId);
-        return billing != null ? ResponseEntity.ok(billing) : ResponseEntity.notFound().build();
-    }
-
     @GetMapping
     public ResponseEntity<List<AiModelBillingDO>> getAll() {
         return ResponseEntity.ok(aiModelBillingService.getAllBillings());
+    }
+
+    @GetMapping("/vendor/{vendorId}")
+    public ResponseEntity<List<AiModelBillingDO>> getByVendorId(@PathVariable Long vendorId) {
+        return ResponseEntity.ok(aiModelBillingService.getBillingsByVendorId(vendorId));
     }
 
     @GetMapping("/model/{modelId}")
@@ -52,11 +51,16 @@ public class AiModelBillingController {
         return ResponseEntity.ok(aiModelBillingService.getBillingsByModelId(modelId));
     }
 
+    @GetMapping("/vendor/{vendorId}/model/{modelId}")
+    public ResponseEntity<List<AiModelBillingDO>> getByVendorAndModel(@PathVariable Long vendorId, @PathVariable Long modelId) {
+        return ResponseEntity.ok(aiModelBillingService.getBillingsByVendorAndModel(vendorId, modelId));
+    }
+
     @SystemOperationLog(module = "model-billing", operation = "update")
     @PutMapping("/{id}")
-    public ResponseEntity<Boolean> update(@PathVariable Long id, @RequestBody AiModelBillingDO aiModelBilling) {
-        aiModelBilling.setId(id);
-        return ResponseEntity.ok(aiModelBillingService.updateBilling(aiModelBilling));
+    public ResponseEntity<Boolean> update(@PathVariable Long id, @RequestBody AiModelBillingDO billing) {
+        billing.setId(id);
+        return ResponseEntity.ok(aiModelBillingService.updateBilling(billing));
     }
 
     @SystemOperationLog(module = "model-billing", operation = "delete")

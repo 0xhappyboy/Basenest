@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.basenest.core.dao.mapper.system.SystemBillingMapper">
+
+    <resultMap id="BaseResultMap" type="com.basenest.core.dao.dos.system.SystemBillingDO">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="vendor_id" property="vendorId" jdbcType="BIGINT"/>
+        <result column="model_id" property="modelId" jdbcType="BIGINT"/>
+        <result column="billing_unit_id" property="billingUnitId" jdbcType="BIGINT"/>
+        <result column="credit_amount" property="creditAmount" jdbcType="DECIMAL"/>
+        <result column="status" property="status" jdbcType="TINYINT"/>
+        <result column="is_deleted" property="isDeleted" jdbcType="TINYINT"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_sys_billing (vendor_id, model_id, billing_unit_id, credit_amount, status, is_deleted)
+        VALUES (#{vendorId}, #{modelId}, #{billingUnitId}, #{creditAmount}, #{status}, #{isDeleted})
+    </insert>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_sys_billing
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_sys_billing
+        WHERE is_deleted = 0
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectByVendorId" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_sys_billing
+        WHERE vendor_id = #{vendorId}
+          AND is_deleted = 0
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectByModelId" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_sys_billing
+        WHERE model_id = #{modelId}
+          AND is_deleted = 0
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectByVendorAndModel" resultMap="BaseResultMap">
+        SELECT *
+        FROM t_sys_billing
+        WHERE vendor_id = #{vendorId}
+          AND model_id = #{modelId}
+          AND is_deleted = 0
+    </select>
+
+    <update id="update">
+        UPDATE t_sys_billing
+        SET vendor_id       = #{vendorId},
+            model_id        = #{modelId},
+            billing_unit_id = #{billingUnitId},
+            credit_amount   = #{creditAmount},
+            status          = #{status}
+        WHERE id = #{id}
+          AND is_deleted = 0
+    </update>
+
+    <update id="delete">
+        UPDATE t_sys_billing
+        SET is_deleted = 1
+        WHERE id = #{id}
+    </update>
+</mapper>

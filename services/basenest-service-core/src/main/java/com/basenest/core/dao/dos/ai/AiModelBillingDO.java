@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 
 /**
  * @ClassName AiModelBillingDO
- * @Description AI model billing table DO
+ * @Description AI model billing table DO (vendor model fiat price)
  * @Author happyboy
  * @Date 2026/11/19
  * @Version 1.0
@@ -23,11 +23,8 @@ public class AiModelBillingDO {
     private Long id;
     private Long vendorId;
     private Long modelId;
-    private String billingUnit;
-    private BigDecimal unitPriceUsd;
-    private String currency;
-    private LocalDateTime effectiveFrom;
-    private LocalDateTime effectiveTo;
+    private Long currencyId;
+    private BigDecimal fiatPrice;
     private Integer status;
     private Integer isDeleted;
     private LocalDateTime createTime;

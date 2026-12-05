@@ -59,54 +59,30 @@ CREATE TABLE
     ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'AI model table (chat / image / video / audio)';
 
 -- ============================================================
--- AI model billing table
+-- AI model billing table (vendor model fiat price)
 -- ============================================================
 CREATE TABLE
     IF NOT EXISTS `t_sys_ai_model_billing` (
         `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
         `vendor_id` BIGINT UNSIGNED NOT NULL COMMENT 'Vendor id (t_sys_ai_vendor.id)',
         `model_id` BIGINT UNSIGNED NOT NULL COMMENT 'Model id (t_sys_ai_model.id)',
-        `billing_unit` VARCHAR(16) NOT NULL COMMENT 'Billing unit: image / second / k_token',
-        `unit_price_usd` DECIMAL(16, 8) NOT NULL DEFAULT 0.00000000 COMMENT 'Unit price in USD',
-        `currency` VARCHAR(8) NOT NULL DEFAULT 'USD' COMMENT 'Pricing currency, default USD',
-        `effective_from` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Effective start time',
-        `effective_to` DATETIME DEFAULT NULL COMMENT 'Effective end time, NULL = currently active',
+        `currency_id` BIGINT UNSIGNED NOT NULL COMMENT 'Fiat currency id (t_sys_currency.id)',
+        `fiat_price` DECIMAL(16, 8) NOT NULL DEFAULT 0.00000000 COMMENT 'Fiat price per billing unit',
         `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status: 0-disabled 1-enabled',
         `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT 'Soft delete: 0-no 1-yes',
         `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
         `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
         PRIMARY KEY (`id`),
-        UNIQUE KEY `uk_model_billing_active` (`model_id`, `effective_from`),
+        UNIQUE KEY `uk_vendor_model_currency` (`vendor_id`, `model_id`, `currency_id`),
         KEY `idx_vendor_id` (`vendor_id`),
         KEY `idx_model_id` (`model_id`),
-        KEY `idx_billing_unit` (`billing_unit`),
+        KEY `idx_currency_id` (`currency_id`),
         KEY `idx_status` (`status`),
         KEY `idx_is_deleted` (`is_deleted`),
         CONSTRAINT `fk_ai_billing_vendor` FOREIGN KEY (`vendor_id`) REFERENCES `t_sys_ai_vendor` (`id`),
-        CONSTRAINT `fk_ai_billing_model` FOREIGN KEY (`model_id`) REFERENCES `t_sys_ai_model` (`id`)
-    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'AI model billing table (per-unit USD price)';
-
--- ============================================================
--- AI model credit rate table
--- ============================================================
-CREATE TABLE
-    IF NOT EXISTS `t_sys_ai_model_credit_rate` (
-        `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT 'Primary key',
-        `model_id` BIGINT UNSIGNED NOT NULL COMMENT 'Model id (t_sys_ai_model.id)',
-        `credit_per_unit` DECIMAL(16, 8) NOT NULL DEFAULT 1.00000000 COMMENT 'Credits consumed per billing unit of the model',
-        `effective_from` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Effective start time',
-        `effective_to` DATETIME DEFAULT NULL COMMENT 'Effective end time, NULL = currently active',
-        `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status: 0-disabled 1-enabled',
-        `is_deleted` TINYINT NOT NULL DEFAULT 0 COMMENT 'Soft delete: 0-no 1-yes',
-        `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Create time',
-        `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Update time',
-        PRIMARY KEY (`id`),
-        UNIQUE KEY `uk_model_credit_active` (`model_id`, `effective_from`),
-        KEY `idx_model_id` (`model_id`),
-        KEY `idx_status` (`status`),
-        KEY `idx_is_deleted` (`is_deleted`),
-        CONSTRAINT `fk_ai_credit_rate_model` FOREIGN KEY (`model_id`) REFERENCES `t_sys_ai_model` (`id`)
-    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'AI credit-to-model billing rate table (adjustable)';
+        CONSTRAINT `fk_ai_billing_model` FOREIGN KEY (`model_id`) REFERENCES `t_sys_ai_model` (`id`),
+        CONSTRAINT `fk_ai_billing_currency` FOREIGN KEY (`currency_id`) REFERENCES `t_sys_currency` (`id`)
+    ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'AI model billing table (vendor model fiat price)';
 
 -- ------------------------------------------------------------
 -- AI vendors
@@ -227,81 +203,53 @@ VALUES
     (`model_name`);
 
 -- ------------------------------------------------------------
--- AI model billing
--- Unit: image = per image, second = per video/audio second, k_token = per 1K tokens
--- Prices in USD where public; estimated values are industry-typical.
+-- AI model billing (vendor model fiat price)
 -- ------------------------------------------------------------
 INSERT INTO
-    `t_sys_ai_model_billing` (`id`, `vendor_id`, `model_id`, `billing_unit`, `unit_price_usd`, `currency`, `effective_from`, `status`, `is_deleted`)
+    `t_sys_ai_model_billing` (`id`, `vendor_id`, `model_id`, `currency_id`, `fiat_price`, `status`, `is_deleted`)
 VALUES
-    -- Chat: per 1K tokens (estimated typical mid-range pricing)
-    (1, 1, 1, 'k_token', 0.00500000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (2, 1, 2, 'k_token', 0.01500000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (3, 2, 3, 'k_token', 0.00300000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (4, 2, 4, 'k_token', 0.01500000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (5, 3, 5, 'k_token', 0.00125000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (6, 4, 6, 'k_token', 0.00027000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (7, 4, 7, 'k_token', 0.00055000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (8, 5, 8, 'k_token', 0.00250000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (9, 8, 9, 'k_token', 0.00200000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (10, 9, 10, 'k_token', 0.00059000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (11, 15, 11, 'k_token', 0.00240000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (12, 17, 12, 'k_token', 0.00140000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (13, 18, 13, 'k_token', 0.00100000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (14, 19, 14, 'k_token', 0.00120000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    -- Video: per second (USD)
-    (15, 23, 15, 'second', 0.09000000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (16, 23, 16, 'second', 0.05000000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (17, 24, 17, 'second', 0.15000000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (18, 24, 18, 'second', 0.08601200, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (19, 25, 19, 'second', 0.14700000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (20, 26, 20, 'second', 0.40000000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (21, 26, 21, 'second', 0.10000000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (22, 27, 22, 'second', 0.08000000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (23, 28, 23, 'second', 0.07000000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (24, 29, 24, 'second', 0.12600000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (25, 30, 25, 'second', 0.09000000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (26, 31, 26, 'second', 0.08000000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (27, 32, 27, 'second', 0.02500000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (28, 33, 28, 'second', 0.07000000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    -- Image: per image (USD, estimated where not public)
-    (29, 34, 29, 'image', 0.04000000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (30, 35, 30, 'image', 0.03000000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (31, 36, 31, 'image', 0.06500000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (32, 37, 32, 'image', 0.04000000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (33, 38, 33, 'image', 0.04000000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (34, 39, 34, 'image', 0.04000000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    -- Audio: per second (USD, estimated typical)
-    (35, 40, 35, 'second', 0.00010000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (36, 41, 36, 'second', 0.00020000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (37, 42, 37, 'second', 0.00015000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (38, 43, 38, 'second', 0.00010000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (39, 44, 39, 'second', 0.00030000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (40, 45, 40, 'second', 0.00020000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (41, 46, 41, 'second', 0.00025000, 'USD', '2025-01-01 00:00:00', 1, 0),
-    (42, 47, 42, 'second', 0.00015000, 'USD', '2025-01-01 00:00:00', 1, 0) ON DUPLICATE KEY
-UPDATE `unit_price_usd` =
+    (1, 1, 1, 1, 0.00500000, 1, 0),
+    (2, 1, 2, 1, 0.01500000, 1, 0),
+    (3, 2, 3, 1, 0.00300000, 1, 0),
+    (4, 2, 4, 1, 0.01500000, 1, 0),
+    (5, 3, 5, 1, 0.00125000, 1, 0),
+    (6, 4, 6, 1, 0.00027000, 1, 0),
+    (7, 4, 7, 1, 0.00055000, 1, 0),
+    (8, 5, 8, 1, 0.00250000, 1, 0),
+    (9, 8, 9, 1, 0.00200000, 1, 0),
+    (10, 9, 10, 1, 0.00059000, 1, 0),
+    (11, 15, 11, 1, 0.00240000, 1, 0),
+    (12, 17, 12, 1, 0.00140000, 1, 0),
+    (13, 18, 13, 1, 0.00100000, 1, 0),
+    (14, 19, 14, 1, 0.00120000, 1, 0),
+    (15, 23, 15, 1, 0.09000000, 1, 0),
+    (16, 23, 16, 1, 0.05000000, 1, 0),
+    (17, 24, 17, 1, 0.15000000, 1, 0),
+    (18, 24, 18, 1, 0.08601200, 1, 0),
+    (19, 25, 19, 1, 0.14700000, 1, 0),
+    (20, 26, 20, 1, 0.40000000, 1, 0),
+    (21, 26, 21, 1, 0.10000000, 1, 0),
+    (22, 27, 22, 1, 0.08000000, 1, 0),
+    (23, 28, 23, 1, 0.07000000, 1, 0),
+    (24, 29, 24, 1, 0.12600000, 1, 0),
+    (25, 30, 25, 1, 0.09000000, 1, 0),
+    (26, 31, 26, 1, 0.08000000, 1, 0),
+    (27, 32, 27, 1, 0.02500000, 1, 0),
+    (28, 33, 28, 1, 0.07000000, 1, 0),
+    (29, 34, 29, 1, 0.04000000, 1, 0),
+    (30, 35, 30, 1, 0.03000000, 1, 0),
+    (31, 36, 31, 1, 0.06500000, 1, 0),
+    (32, 37, 32, 1, 0.04000000, 1, 0),
+    (33, 38, 33, 1, 0.04000000, 1, 0),
+    (34, 39, 34, 1, 0.04000000, 1, 0),
+    (35, 40, 35, 1, 0.00010000, 1, 0),
+    (36, 41, 36, 1, 0.00020000, 1, 0),
+    (37, 42, 37, 1, 0.00015000, 1, 0),
+    (38, 43, 38, 1, 0.00010000, 1, 0),
+    (39, 44, 39, 1, 0.00030000, 1, 0),
+    (40, 45, 40, 1, 0.00020000, 1, 0),
+    (41, 46, 41, 1, 0.00025000, 1, 0),
+    (42, 47, 42, 1, 0.00015000, 1, 0) ON DUPLICATE KEY
+UPDATE `fiat_price` =
 VALUES
-    (`unit_price_usd`);
-
--- ------------------------------------------------------------
--- AI model credit rate
--- Default 1:1 (1 credit per billing unit) for all models.
--- Adjust individual rows to change credit consumption.
--- ------------------------------------------------------------
-INSERT INTO
-    `t_sys_ai_model_credit_rate` (`id`, `model_id`, `credit_per_unit`, `effective_from`, `status`, `is_deleted`)
-SELECT
-    `id`,
-    `id`,
-    1.00000000,
-    '2025-01-01 00:00:00',
-    1,
-    0
-FROM
-    `t_sys_ai_model`
-WHERE
-    `is_deleted` = 0 ON DUPLICATE KEY
-UPDATE `credit_per_unit` =
-VALUES
-    (`credit_per_unit`);
+    (`fiat_price`);
